@@ -48,7 +48,7 @@ function openMenu(e: MouseEvent) {
 </script>
 
 <template>
-  <div ref="host" class="box" @contextmenu.prevent="openMenu">
+  <div ref="host" class="box g-dots" @contextmenu.prevent="openMenu">
     <p class="note">{{ tr('Right click or long press the piece, or the background.', 'Clic droit ou appui long sur la pièce, ou sur le fond.') }} {{ done }}</p>
     <button type="button" class="piece" :style="{ background: colour }" :aria-label="tr('Piece menu', 'Menu de la pièce')" @click="openMenu">P1</button>
     <!-- Teleported to the body. Give it the same icons as MLayout. -->
@@ -65,7 +65,7 @@ function openMenu(e: MouseEvent) {
   isolation: isolate;
   border-radius: 12px;
   color: var(--foreground);
-  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--chart-3) 24%, var(--background)), var(--background) 75%);
+  background-color: var(--background);
 }
 .note { position: absolute; top: 14px; left: 16px; right: 16px; margin: 0; text-align: center; font-size: 13px; color: var(--muted-foreground); }
 .piece { position: absolute; left: calc(50% - 60px); top: 90px; width: 120px; height: 90px; border: 0; border-radius: 18px; color: var(--background); font: 700 20px system-ui; cursor: context-menu; }

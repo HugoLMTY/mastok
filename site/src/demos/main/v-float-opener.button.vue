@@ -19,7 +19,7 @@ function reopen() {
 </script>
 
 <template>
-  <div ref="root" class="box">
+  <div ref="root" class="box g-dots">
     <button v-float-opener="'opener-layers'" type="button" class="open" :aria-expanded="open" @click="reopen">
       <Layers :size="16" /> {{ t('Layers', 'Calques') }}
     </button>
@@ -39,10 +39,7 @@ function reopen() {
   overflow: hidden;
   isolation: isolate;
   border-radius: 12px;
-  background:
-    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(135deg, color-mix(in srgb, var(--chart-3) 28%, var(--background)), var(--background) 70%);
+  background-color: var(--background);
 }
 .open { position: absolute; top: 16px; left: 16px; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; cursor: pointer; }
 .hint { position: absolute; top: 60px; left: 16px; right: 16px; margin: 0; font-size: 13px; color: var(--muted-foreground); }

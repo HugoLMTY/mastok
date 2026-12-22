@@ -38,7 +38,7 @@ onBeforeUnmount(() => { observer.disconnect(); space.destroy(); apps.destroy() }
 </script>
 
 <template>
-  <div ref="root" class="scene">
+  <div ref="root" class="scene g-dots">
     <MSpacePage :space="space" :icons="icons" />
   </div>
 </template>
@@ -46,9 +46,6 @@ onBeforeUnmount(() => { observer.disconnect(); space.destroy(); apps.destroy() }
 <style scoped>
 .scene {
   position: relative; overflow: hidden; width: 100%; height: var(--demo-h, 560px);
-  background:
-    radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--chart-5) 26%, transparent), transparent 70%),
-    radial-gradient(60% 60% at 100% 0%, color-mix(in srgb, var(--chart-3) 22%, transparent), transparent 70%),
-    var(--background);
+  background-color: var(--background);
 }
 </style>
