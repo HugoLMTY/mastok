@@ -213,7 +213,9 @@ function rangeNow(): number {
 }
 function onDown(e: PointerEvent) {
   if (e.button !== 0) return
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId) } catch { /* a synthetic or lost pointer: no capture */ }
+  // Without a capture, a drag released off the handle gets no click there: the flag must not eat the next real one.
+  swallow = false
   const range = rangeNow()
   hold = { y: e.clientY, pos: open.value ? 0 : range, range, last: e.clientY, lastT: performance.now(), v: 0, moved: false }
 }

@@ -341,7 +341,7 @@ const sheetStyle = computed(() => {
 
 function onDown(e: PointerEvent) {
   if ((e.target as Element).closest('button, a, input, textarea, select, [data-gos-no-drag]')) return
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId) } catch { /* a synthetic or lost pointer: no capture */ }
   clearTimeout(settle)
   if (hasStops.value) measure()
   const h = el.value?.offsetHeight ?? 0
