@@ -10,7 +10,7 @@
 
 Mastok est un ensemble de composants Vue 3 pour les applications qu'on manipule directement : des fenêtres sur une carte,
 des menus autour d'une vue 3D, un écran d'accueil au mur, une vue qu'on lance vers l'écran d'à côté. Mastok dessine, et
-[**GestureOS**](https://www.npmjs.com/package/gesture-os) s'occupe des gestes.
+[**GestureOS**](https://github.com/HugoLMTY/gesture-os) s'occupe des gestes.
 
 <p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
@@ -90,7 +90,7 @@ messages. Le glisser-déposer a son équivalent au clavier, une feuille « Dépl
 
 ## Propulsé par GestureOS
 
-[**GestureOS**](https://www.npmjs.com/package/gesture-os) (`gesture-os` sur npm) est le moteur de Mastok, une bibliothèque à
+[**GestureOS**](https://github.com/HugoLMTY/gesture-os) (`gesture-os` sur npm) est le moteur de Mastok, une bibliothèque à
 part entière, sans dépendance ni framework. Il ramène la souris, le doigt, le stylet, la manette ou la main nue aux mêmes
 quelques gestes, et donne à chacun un seul destinataire : une fenêtre qu'on déplace ne se bat jamais avec la carte dessous.
 
@@ -183,7 +183,7 @@ Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
 
 ## Fait avec
 
-[Vue](https://vuejs.org), [GestureOS](https://www.npmjs.com/package/gesture-os) et, au choix,
+[Vue](https://vuejs.org), [GestureOS](https://github.com/HugoLMTY/gesture-os) et, au choix,
 [anubis-ui](https://github.com/HugoLMTY/anubis-ui). Les icônes dessinées par les composants viennent de
 [Lucide](https://lucide.dev) (licence ISC), dont quelques-unes de Feather (MIT) : [mentions](THIRD_PARTY_LICENSES.md).
 
