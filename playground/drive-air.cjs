@@ -3,8 +3,6 @@
  * and dark. Needs the playground served and a gesture-os with `createAirPointer` in node_modules.
  *
  *   node drive-air.cjs <dir> [baseUrl]
- *
- * A line starting with KNOWN is a defect of gesture-os seen during the run: it does not fail the script.
  */
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
@@ -19,7 +17,6 @@ if (!out) {
 const WIDE = { width: 1280, height: 800 }
 const NARROW = { width: 390, height: 844 }
 const wait = (page, ms = 600) => page.waitForTimeout(ms)
-const known = []
 const problems = []
 
 function note(line) {
@@ -180,17 +177,13 @@ async function space(browser, theme) {
   const landed = await edge()
   const followed = Math.abs(landed.x + landed.width / 2 - to[0]) < 200 && Math.abs(landed.y + landed.height / 2 - to[1]) < 60
   await shot(page, `${theme}-4-zone-out`)
-  if (!followed) {
-    await move(page, [600, 700])
-    await wait(page)
-    const later = await edge()
-    const sticks = later.x !== landed.x || later.y !== landed.y
-    known.push(`${theme}: space, a zone dragged out by its grip (MLayoutGrip): it left the window but stayed at ${landed.x},${landed.y} instead of following to ${to}; after the release it ${sticks ? `still follows the cursor with no button (now ${later.x},${later.y})` : 'did not move again'}`)
-    note('KNOWN ' + known.at(-1))
-    await shot(page, `${theme}-4-zone-stuck`)
-    // a press and release on the page ends the grab that is still held
-    await tap(page, [1150, 600])
-  } else note(`zone: the dock followed the cursor to ${landed.x},${landed.y}`)
+  assert.ok(followed, `the dock dragged out by its grip follows the cursor (at ${landed.x},${landed.y}, wanted near ${to})`)
+  // released: it no longer follows
+  await move(page, [600, 700])
+  await wait(page)
+  const later = await edge()
+  assert.deepEqual([later.x, later.y], [landed.x, landed.y], 'the released zone stays where it was dropped')
+  note(`zone: the dock followed the cursor to ${landed.x},${landed.y}`)
 
   // its buttons work outside the window
   const had = await tool()
@@ -361,7 +354,7 @@ async function floats(browser, theme) {
     }
     // 7
     assert.deepEqual(problems, [], 'no error nor warning in the console')
-    console.log(`all checks passed, console clean, ${known.length} KNOWN line(s)`)
+    console.log('all checks passed, console clean')
   } finally {
     await browser.close()
   }
