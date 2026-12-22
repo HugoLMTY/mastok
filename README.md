@@ -180,6 +180,12 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Hands](docs/hands.md) | Status, preview, viewfinder, HUD |
 | [Contributing](CONTRIBUTING.md) | Tests, playground, docs site, releases |
 
+## Contributing
+
+Mastok is a side project, and for now I keep the code in my own hands: pull requests from outside are not accepted yet.
+Issues are welcome, for a bug, a question or an idea. And feel free to fork the project: it is MIT-licensed.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the set-up, the commands and where things are.
+
 ## Built with
 
 [Vue](https://vuejs.org), [GestureOS](https://github.com/HugoLMTY/gesture-os), and optionally

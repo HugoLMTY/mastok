@@ -1,6 +1,14 @@
 # Contributing
 
-How to work on mastok: repository layout, commands, the playground, the docs site and releases.
+Mastok is a side project, and for now I keep the code in my own hands: **pull requests from outside are not accepted
+yet**. What helps today:
+
+- an issue, for a bug, a question or an idea;
+- a fork: the project is MIT-licensed, so take it where you need it;
+- telling what you built with it.
+
+The rest of this page is for working on the code in a fork, and is also how the repository itself is worked on:
+repository layout, commands, the playground, the docs site, releases and bug reports.
 
 - [Repository layout](#repository-layout)
 - [Develop](#develop)
@@ -9,6 +17,7 @@ How to work on mastok: repository layout, commands, the playground, the docs sit
 - [Playground](#playground)
 - [Docs site](#docs-site)
 - [Releasing](#releasing)
+- [Reporting a bug](#reporting-a-bug)
 
 ## Repository layout
 
@@ -26,14 +35,29 @@ Mastok only draws. Gesture and state logic belongs to gesture-os.
 
 ## Develop
 
+Node 24 is what CI uses.
+
 ```sh
-npm install
-npm test
-npm run typecheck
-npm pack
+git clone https://github.com/HugoLMTY/mastok.git
+cd mastok
+npm ci
 ```
 
 gesture-os and anubis-ui come from npm.
+
+To check a change:
+
+```sh
+npm run typecheck
+npm test
+```
+
+CI runs both on this repository's branches. `npm pack` shows what would be published.
+
+A change to a component's API (props, events, slots, exports) comes with its page in `docs/` in the same change.
+Add a line about your change to `CHANGELOG.md`, under an *Unreleased* heading at the top (create it if it is not there),
+and do not change `version` in `package.json` unless you are preparing a release. The current version lives on `main`; work for
+the coming minor version goes to `next` (see [Releasing](#releasing)).
 
 ## Tests
 
@@ -60,12 +84,17 @@ npm run dev             # port 5199; also: npm run build, npm run typecheck
 
 `sync.sh` also writes the tarball's name into `playground/package.json`.
 
+`npm run typecheck` in `playground/` currently reports type errors on `data-*` attributes; it is not part of CI. The dev
+server and the build may rewrite `playground/src/css/_anubis.scss`: leave that change out of your commit unless you meant
+it.
+
 `node shoot.cjs <dir>` takes screenshots and `node drive.cjs` sends real pointer events. Both need the dev server
-on port 5199.
+on port 5199, and Playwright installed on your machine (it is not a dependency of the playground).
 
 The address picks the page. The default one shows `MFloat`. `#hands` shows the hands components with made-up data
 (`?light` for the light theme) and `#layout` shows `MLayout`. `?pages=1`, `?apps=1`, `?home=1`, `?space=1`, `?drag=1`,
-`?handoff=1`, `?spatial=1`, `?placement=1`, `?bridge=1`, `?presence=1` and `?places=1` show the matching entry.
+`?handoff=1`, `?spatial=1`, `?placement=1`, `?bridge=1`, `?presence=1` and `?places=1` show the matching entry, and
+`?stress=1` stresses the windows.
 
 ## Docs site
 
@@ -100,3 +129,11 @@ the release candidate's version). The minor is released by merging `next` into `
 The workflow holds no npm token: it is the package's *trusted publisher* (npm, OIDC). The very first version of a
 package is published by hand (`npm publish` from a clone of `main`, with two-factor authentication). Then, on the
 package's npm page, *Settings* → *Trusted publishing*: GitHub Actions, the repository and the workflow `release.yml`.
+
+## Reporting a bug
+
+Use the bug report form. What helps most: the versions of `mastok`, `gesture-os` and Vue; the browser, the device and
+the input (mouse, touch, pen, hands); the smallest component that shows the problem, and the steps; what you expected,
+and what happened instead. The known bugs are listed in [`TODO.md`](TODO.md).
+
+For a security problem, do not open an issue: see [`SECURITY.md`](SECURITY.md).
