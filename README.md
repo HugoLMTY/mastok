@@ -5,11 +5,11 @@
 
 <p align="center">
   <b>English</b> · <a href="README.fr.md">Français</a><br>
-  <a href="#quick-start">Quick start</a> · <a href="#every-component-live">Components</a> · <a href="#documentation">Documentation</a> · <a href="#status">Status</a>
+  <a href="#quick-start">Quick start</a> · <a href="#powered-by-gestureos">GestureOS</a> · <a href="#every-component-live">Components</a> · <a href="#documentation">Documentation</a> · <a href="#status">Status</a>
 </p>
 
 Mastok is a set of Vue 3 components for apps people handle directly: windows over a map, menus around a 3D view, a home
-screen on a wall, a view thrown to the next screen. Mastok draws, and [gesture-os](https://github.com/HugoLMTY/gesture-os)
+screen on a wall, a view thrown to the next screen. Mastok draws, and [**GestureOS**](https://www.npmjs.com/package/gesture-os)
 handles the gestures.
 
 <p><picture>
@@ -83,10 +83,25 @@ is on the table next to you, push the view through the edge.
 
 ## Hands, and a way without them
 
-With the hand tracking of gesture-os, Mastok shows what the hands are doing: status, viewfinder, hold rings, short
+With the hand tracking of GestureOS, Mastok shows what the hands are doing: status, viewfinder, hold rings, short
 messages. Drag and drop comes with its keyboard twin, a “Move to…” sheet.
 
 → [Hands](docs/hands.md) · [Drag and drop](docs/drag.md)
+
+## Powered by GestureOS
+
+[**GestureOS**](https://www.npmjs.com/package/gesture-os) (`gesture-os` on npm) is the engine under Mastok, a library of its
+own with no dependency and no framework. It turns a mouse, a finger, a pen, a gamepad or a bare hand into the same few
+gestures, and gives each one a single owner: a window you drag never fights with the map below it.
+
+| GestureOS decides | Mastok shows |
+|---|---|
+| Tap, long press, hold and drag | The ring that fills, the menu that opens |
+| Where a window may go, what it avoids | The window, its snap and its bump |
+| What a hand is doing in front of the camera | The viewfinder, the status, the messages |
+| Who is here, and which screen is next door | The cursors, and the view crossing the edge |
+
+Use it alone when you draw your own interface, or with Mastok to get the components as well.
 
 ## Every component, live
 
@@ -141,9 +156,9 @@ Version 0.6, a release candidate. Before you dive in:
 
 - **The API still moves** before 1.0. The [changelog](CHANGELOG.md) says what changed.
 - Mastok ships its **`.vue` and `.ts` sources**: your app compiles them, so it needs Vite or an equivalent.
-- It needs **gesture-os 0.9**, also a release candidate, hence `@next` on both.
+- It needs **GestureOS 0.9**, also a release candidate, hence `@next` on both.
 - It is not a form kit: no inputs, tables or date pickers.
-- Presence and handoff draw what gesture-os tells them. The connection between screens is yours to provide.
+- Presence and handoff draw what GestureOS tells them. The connection between screens is yours to provide.
 
 Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 
@@ -167,7 +182,7 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 
 ## Built with
 
-[Vue](https://vuejs.org), [gesture-os](https://github.com/HugoLMTY/gesture-os), and optionally
+[Vue](https://vuejs.org), [GestureOS](https://www.npmjs.com/package/gesture-os), and optionally
 [anubis-ui](https://github.com/HugoLMTY/anubis-ui). The icons drawn by the components come from [Lucide](https://lucide.dev)
 (ISC licence), a few of them from Feather (MIT): [notices](THIRD_PARTY_LICENSES.md).
 

@@ -5,12 +5,12 @@
 
 <p align="center">
   <a href="README.md">English</a> · <b>Français</b><br>
-  <a href="#démarrer">Démarrer</a> · <a href="#chaque-composant-en-direct">Composants</a> · <a href="#documentation">Documentation</a> · <a href="#état-du-projet">État du projet</a>
+  <a href="#démarrer">Démarrer</a> · <a href="#propulsé-par-gestureos">GestureOS</a> · <a href="#chaque-composant-en-direct">Composants</a> · <a href="#documentation">Documentation</a> · <a href="#état-du-projet">État du projet</a>
 </p>
 
 Mastok est un ensemble de composants Vue 3 pour les applications qu'on manipule directement : des fenêtres sur une carte,
 des menus autour d'une vue 3D, un écran d'accueil au mur, une vue qu'on lance vers l'écran d'à côté. Mastok dessine, et
-[gesture-os](https://github.com/HugoLMTY/gesture-os) s'occupe des gestes.
+[**GestureOS**](https://www.npmjs.com/package/gesture-os) s'occupe des gestes.
 
 <p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
@@ -83,10 +83,25 @@ l'autre écran est posé sur la table à côté, poussez la vue à travers le bo
 
 ## Les mains, et le moyen de s'en passer
 
-Avec le suivi des mains de gesture-os, Mastok montre ce que font les mains : état, viseur, anneaux d'appui, courts
+Avec le suivi des mains de GestureOS, Mastok montre ce que font les mains : état, viseur, anneaux d'appui, courts
 messages. Le glisser-déposer a son équivalent au clavier, une feuille « Déplacer vers… ».
 
 → [Mains](docs/hands.md) · [Glisser-déposer](docs/drag.md)
+
+## Propulsé par GestureOS
+
+[**GestureOS**](https://www.npmjs.com/package/gesture-os) (`gesture-os` sur npm) est le moteur de Mastok, une bibliothèque à
+part entière, sans dépendance ni framework. Il ramène la souris, le doigt, le stylet, la manette ou la main nue aux mêmes
+quelques gestes, et donne à chacun un seul destinataire : une fenêtre qu'on déplace ne se bat jamais avec la carte dessous.
+
+| GestureOS décide | Mastok montre |
+|---|---|
+| Appui, appui long, appui long puis glissement | L'anneau qui se remplit, le menu qui s'ouvre |
+| Où une fenêtre peut aller, ce qu'elle évite | La fenêtre, son aimantation et sa secousse |
+| Ce que fait une main devant la caméra | Le viseur, l'état, les messages |
+| Qui est là, et quel écran est à côté | Les curseurs, et la vue qui passe le bord |
+
+Utilisez-le seul si vous dessinez votre propre interface, ou avec Mastok pour avoir aussi les composants.
 
 ## Chaque composant, en direct
 
@@ -141,9 +156,9 @@ Version 0.6, en version candidate. Avant de plonger :
 
 - **L'API bouge encore** avant la 1.0. Le [journal des versions](CHANGELOG.md) dit ce qui change.
 - Mastok livre ses **sources `.vue` et `.ts`** : votre application les compile, il lui faut donc Vite ou un équivalent.
-- Il demande **gesture-os 0.9**, candidate elle aussi, d'où `@next` sur les deux.
+- Il demande **GestureOS 0.9**, candidate elle aussi, d'où `@next` sur les deux.
 - Ce n'est pas un kit de formulaires : ni champs, ni tableaux, ni calendriers.
-- La présence et le transfert dessinent ce que gesture-os leur dit. La connexion entre les écrans reste à fournir.
+- La présence et le transfert dessinent ce que GestureOS leur dit. La connexion entre les écrans reste à fournir.
 - La documentation technique est en anglais.
 
 Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
@@ -168,7 +183,7 @@ Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
 
 ## Fait avec
 
-[Vue](https://vuejs.org), [gesture-os](https://github.com/HugoLMTY/gesture-os) et, au choix,
+[Vue](https://vuejs.org), [GestureOS](https://www.npmjs.com/package/gesture-os) et, au choix,
 [anubis-ui](https://github.com/HugoLMTY/anubis-ui). Les icônes dessinées par les composants viennent de
 [Lucide](https://lucide.dev) (licence ISC), dont quelques-unes de Feather (MIT) : [mentions](THIRD_PARTY_LICENSES.md).
 
