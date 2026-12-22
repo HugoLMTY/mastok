@@ -152,7 +152,7 @@ Not shown before `data-gos-ready`; moves animate only with `data-gos-animate`; `
 
 ## MResizeHandle
 
-`corner` (`r` | `l`), `radius` (the window's corner radius, the arc is concentric), `axis` (`xy` | `x` | `y`, default
+`corner` (`r` | `l`), `radius` (the window's corner radius in px, the arc is concentric; left out, the arc follows the inherited `--mf-radius`, 20px without one), `axis` (`xy` | `x` | `y`, default
 `xy`: what the grip changes; `x` gives the `ew-resize` cursor and keeps only the horizontal arrows, `y` the reverse;
 MFloat passes `x` when only the width can change), `edge` (draws a short vertical bar on the parent's right edge instead of the corner arc: MFloat uses it while collapsed, where the grip changes the width only), `label`, `active`, `keyboard` (default true: arrows emit
 `nudge(dx, dy)`; MFloat turns it off because gesture-os handles pointer and arrows). The default `label` is the French

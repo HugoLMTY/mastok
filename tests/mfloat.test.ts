@@ -95,6 +95,15 @@ describe('MFloat', () => {
     expect(mountFloat({ id: 'ax2', scrollable: true }).find('.m-resize').classes()).not.toContain('m-resize--x')
   })
 
+  it('leaves the radius of the grip to the corner of the window (`--mf-radius`)', () => {
+    for (const size of ['sm', 'md', 'lg'] as const) {
+      const grip = mountFloat({ id: `rad-${size}`, size }).find('.m-resize')
+      expect(grip.attributes('style')).not.toContain('--m-resize-radius')
+      expect(grip.find('.m-resize__arc').attributes('width')).toBeUndefined()
+    }
+    expect(mount(MResizeHandle, { props: { radius: 32 } }).attributes('style')).toContain('--m-resize-radius: 32px')
+  })
+
   it('has no grip for resize none or while pinned; collapsed, it is a width-only edge grip', async () => {
     const w = mountFloat({ id: 'g' })
     expect(w.find('.m-resize').exists()).toBe(true)
@@ -560,7 +569,9 @@ describe('MResizeHandle', () => {
   it('follows the corner radius and mirrors on the left', () => {
     const w = mount(MResizeHandle, { props: { radius: 16, corner: 'l' } })
     expect(w.classes()).toContain('m-resize--l')
-    expect(w.find('path').attributes('d')).toBe('M 11 0 A 11 11 0 0 1 0 11')
+    // One quarter circle, sized by the style from the corner's radius (checked with Chromium: 16px gives 11px).
+    expect(w.attributes('style')).toContain('--m-resize-radius: 16px')
+    expect(w.find('path').attributes('vector-effect')).toBe('non-scaling-stroke')
   })
 })
 

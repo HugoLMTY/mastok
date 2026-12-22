@@ -164,7 +164,6 @@
         v-if="gripShown"
         ref="gripComp"
         corner="r"
-        :radius="metrics.radius"
         :keyboard="false"
         :axis="state.collapsed || resizeMode === 'x' ? 'x' : 'xy'"
         :edge="state.collapsed"
@@ -315,11 +314,11 @@ Portal.props = ['on', 'to', 'disabled']
 
 const TINTS = { success: 'var(--chart-2)', warning: 'var(--chart-4)', danger: 'var(--destructive)' } as const
 
-/** Sizes: `radius` is the window's corner radius (the grip's arc is concentric with it). */
+/** Sizes. The corner radius is `--mf-radius`, in the style: the grip's arc reads it too. */
 const METRICS = {
-  sm: { radius: 16, icon: 14, btnIcon: 16, grip: 36 },
-  md: { radius: 18, icon: 15, btnIcon: 17, grip: 44 },
-  lg: { radius: 20, icon: 16, btnIcon: 18, grip: 44 },
+  sm: { icon: 14, btnIcon: 16, grip: 36 },
+  md: { icon: 15, btnIcon: 17, grip: 44 },
+  lg: { icon: 16, btnIcon: 18, grip: 44 },
 } as const
 const metrics = computed(() => METRICS[props.size])
 
