@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "vueCompilerOptions": { "strictTemplates": false },
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "paths": {
+      "mastok": ["../src/index.ts"],
+      "mastok/*": ["../src/*/index.ts"],
+      "@pg/*": ["../playground/src/*"],
+      "vue": ["./node_modules/vue"],
+      "@lucide/vue": ["./node_modules/@lucide/vue"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue"]
+}

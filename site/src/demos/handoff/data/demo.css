@@ -1,0 +1,54 @@
+/* What the handoff demos share: the box of a screen, its title and its buttons. */
+.hd {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.hd-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  text-align: center;
+}
+.hd-body p {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--muted-foreground);
+}
+.hd-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.hd-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--card-foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hd-grip {
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 650;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}

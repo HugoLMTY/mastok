@@ -1,0 +1,44 @@
+@use "sass:color";
+
+$background-opacity: (
+  10: 0.1,
+  20: 0.2,
+  30: 0.3,
+  40: 0.4,
+  50: 0.5,
+  60: 0.6,
+  70: 0.7,
+  80: 0.8,
+  90: 0.9
+);
+
+// Mixin that will automatically generate colors for light and/or dark themes (with opacity variations)
+@mixin setRootColors ($name, $lightColor: null, $darkColor: null) {
+  :root {
+    @if $lightColor != null {
+      body.body--light {
+        #{"--"+$name}: $lightColor;
+
+        // Only generate opacity variations for non transparent colors
+        @if $lightColor != transparent {
+          @each $opacity, $multiplier in $background-opacity {
+            #{"--"+$name+"-"+$opacity}: #{color.change($lightColor, $alpha: $multiplier)};
+          }
+        }
+      }
+    }
+
+    @if $darkColor != null {
+      body.body--dark {
+        #{"--"+$name}: $darkColor;
+
+        // Only generate opacity variations for non transparent colors
+        @if $darkColor != transparent {
+          @each $opacity, $multiplier in $background-opacity {
+            #{"--"+$name+"-"+$opacity}: #{color.change($darkColor, $alpha: $multiplier)};
+          }
+        }
+      }
+    }
+  }
+}

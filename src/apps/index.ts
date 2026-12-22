@@ -1,0 +1,11 @@
+// mastok/apps: the renderers of gesture-os/apps. A separate entry so an app without applications never loads it.
+export { default as MAppStage } from './MAppStage.vue'
+export { default as MAppSwitcher } from './MAppSwitcher.vue'
+export { default as MAppIcon } from './MAppIcon.vue'
+export type { MAppIconApp } from './MAppIcon.vue'
+export { vueApp } from './vue-app'
+export type { VueAppDefinition } from './vue-app'
+export { provideMAppsTexts, useMAppsTexts, MAPPS_DEFAULT_TEXTS, MAPPS_TEXTS_FR, MAPPS_TEXTS_EN } from './texts'
+export type { MAppsTexts } from './texts'
+export { createMastok, provideMastokLocale, useMastokLocale, resolveLocale } from '../locale'
+export type { MastokLocale, MastokLocaleChoice, MastokOptions } from '../locale'

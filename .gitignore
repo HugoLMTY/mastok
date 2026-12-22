@@ -1,0 +1,10 @@
+node_modules/
+*.tgz
+dist/
+.DS_Store
+playground/dist/
+playground/node_modules/
+playground/vendor/
+playground/.vite/
+playground/package-lock.json
+site/src/generated/

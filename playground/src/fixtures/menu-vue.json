@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "narrow": 640,
+  "zones": {},
+  "items": {
+    "vueSuivante":   { "type": "action", "icon": "eye",            "label": "Vue suivante",             "key": "V" },
+    "recadrer":      { "type": "action", "icon": "scan",           "label": "Recadrer",                 "key": "R" },
+    "glisserVue":    { "type": "toggle", "icon": "move",           "label": "Glisser déplace la vue",   "key": "T", "setting": "glisserVue" },
+    "eclate":        { "type": "toggle",                           "label": "Éclaté",                   "key": "E", "setting": "eclate" },
+    "rayonsX":       { "type": "toggle",                           "label": "Rayons X",                 "key": "X", "setting": "rayonsX" },
+    "tousLesFils":   { "type": "toggle",                           "label": "Tous les fils",            "key": "F", "setting": "tousLesFils" },
+    "groupesAuto":   { "type": "action", "icon": "wand-sparkles",  "label": "Groupes auto" },
+    "toutChoisir":   { "type": "action", "icon": "square-dashed",  "label": "Choisir toutes les pièces", "key": "Mod+A", "when": "hasPieces" },
+    "annuler":       { "type": "action", "icon": "undo-2",         "label": "Annuler",                  "key": "Mod+Z", "when": "canUndo" },
+    "retablir":      { "type": "action", "icon": "redo-2",         "label": "Rétablir",                 "key": "Shift+Mod+Z", "when": "canRedo" },
+    "raccourcis":    { "type": "action",                           "label": "Tous les raccourcis",      "key": "?" }
+  },
+  "menus": {
+    "*": {
+      "label": "Vue",
+      "items": [
+        "vueSuivante", "recadrer", "glisserVue", "|",
+        "eclate", "rayonsX", "tousLesFils", "groupesAuto", "|",
+        "toutChoisir", "|",
+        "annuler", "retablir", "|",
+        "raccourcis"
+      ]
+    }
+  },
+  "modes": {}
+}

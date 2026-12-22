@@ -1,0 +1,168 @@
+<template>
+  <div class="demo">
+    <header class="demo__bar">
+      <button type="button" class="demo__btn" @click="dark = !dark">{{ dark ? 'Clair' : 'Sombre' }}</button>
+      <span class="demo__title">mastok/home · trois pages de tuiles, une page application, un fond, la vue d'ensemble</span>
+      <button type="button" class="demo__btn demo__shape" @click="portrait = !portrait">{{ portrait ? 'Paysage' : 'Portrait' }}</button>
+      <button type="button" class="demo__btn demo__doc" @click="changeDoc">Changer le document</button>
+      <button type="button" class="demo__btn demo__home" @click="controller.home()">Accueil</button>
+    </header>
+
+    <div class="room">
+      <div ref="frame" class="frame" :class="{ 'frame--portrait': portrait, 'frame--free': free }">
+        <MHome v-model:overview="overview" overview-button overview-editable :home="home" :apps="controller" :icons="resolveIcon">
+          <template #widget="{ tile, cols, rows, active }">
+            <section class="card" :class="`card--${tile.ref}`" :data-active="active">
+              <h3 class="card__name">{{ NAMES[tile.ref] ?? tile.ref }}</h3>
+              <p v-if="tile.ref === 'time'" class="card__big">{{ time }}</p>
+              <p v-else-if="tile.ref === 'weather'" class="card__big">18°</p>
+              <p v-else class="card__text">Une tuile de {{ cols }} × {{ rows }} cases.</p>
+            </section>
+          </template>
+        </MHome>
+        <MAppStage class="frame__apps" :apps="controller" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { defineComponent, h, onBeforeUnmount, ref, shallowRef, watchEffect } from 'vue'
+import * as lucide from '@lucide/vue'
+import { createApps, PROFILES } from 'gesture-os/apps'
+import { createHome, type HomeDoc } from 'gesture-os/home'
+import { MAppStage, vueApp } from 'mastok/apps'
+import { MHome } from 'mastok/home'
+import { pascalCase, provideMLayoutIcons } from 'mastok/layout'
+
+const dark = ref(!location.search.includes('light'))
+watchEffect(() => {
+  document.body.classList.toggle('body--dark', dark.value)
+  document.body.classList.toggle('body--light', !dark.value)
+})
+const resolveIcon = (name: string) => (lucide as unknown as Record<string, never>)[pascalCase(name)]
+provideMLayoutIcons(resolveIcon)
+
+const NAMES: Record<string, string> = { time: 'Heure', weather: 'Météo', note: 'Note', lights: 'Lumières', music: 'Musique', agenda: 'Agenda' }
+const time = ref('')
+const tick = () => (time.value = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
+tick()
+const timer = setInterval(tick, 10_000)
+onBeforeUnmount(() => clearInterval(timer))
+
+// _ the applications: a counter and a notepad (Vue, in front), a canvas (its own `mount`, a page), a sky (Vue, the backdrop)
+const Counter = defineComponent({ props: { active: Boolean }, setup: () => { const n = ref(0); return () => h('div', { class: 'app app--counter' }, [h('h2', 'Compteur'), h('p', { class: 'app__n' }, String(n.value)), h('button', { type: 'button', class: 'demo__btn', onClick: () => n.value++ }, 'Ajouter un')]) } })
+const Notes = defineComponent({ props: { active: Boolean }, setup: () => () => h('div', { class: 'app app--notes' }, [h('h2', 'Notes'), h('textarea', { class: 'notes', placeholder: 'Écrivez ici…' })]) })
+const Sky = defineComponent({ props: { active: Boolean, backdrop: Boolean }, setup: (p) => () => h('div', { class: ['sky', { 'sky--on': p.active }] }) })
+const paint = {
+  id: 'paint',
+  name: 'Peinture',
+  icon: 'palette',
+  color: '#7c3aed',
+  mount(el: HTMLElement) {
+    const canvas = document.createElement('canvas')
+    canvas.style.cssText = 'display:block;width:100%;height:100%;background:#101828'
+    el.appendChild(canvas)
+    const g = canvas.getContext('2d')!
+    let raf = 0
+    let t = 0
+    const size = () => { canvas.width = Math.max(1, el.clientWidth); canvas.height = Math.max(1, el.clientHeight) }
+    const frame = () => {
+      t += 0.02
+      g.fillStyle = 'rgba(16,24,40,0.2)'
+      g.fillRect(0, 0, canvas.width, canvas.height)
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = `hsl(${(t * 40 + i * 50) % 360} 80% 60%)`
+        g.beginPath()
+        g.arc(canvas.width / 2 + Math.cos(t + i) * canvas.width * 0.3, canvas.height / 2 + Math.sin(t * 1.3 + i * 0.9) * canvas.height * 0.3, 18 + i * 3, 0, 7)
+        g.fill()
+      }
+      raf = requestAnimationFrame(frame)
+    }
+    size()
+    raf = requestAnimationFrame(frame)
+    return { pause: () => cancelAnimationFrame(raf), resume: () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame) }, resize: size, unmount: () => { cancelAnimationFrame(raf); canvas.remove() } }
+  },
+}
+
+const controller = createApps({ profile: PROFILES.wall })
+controller.register(vueApp({ id: 'counter', name: 'Compteur', icon: 'hash', color: '#0c7f78', component: Counter }))
+controller.register(vueApp({ id: 'notes', name: 'Notes', icon: 'file-text', color: '#b45309', component: Notes }))
+controller.register(vueApp({ id: 'sky', name: 'Ciel', component: Sky }))
+controller.register(paint)
+
+// _ the document, in portrait cells (6 × 12); the second page has a layout of its own for landscape
+const app = (id: string, ref: string, col: number, row: number) => ({ id, type: 'app' as const, ref, col, row, width: 1, height: 1 })
+const widget = (id: string, ref: string, col: number, row: number, width: number, height: number) => ({ id, type: 'widget' as const, ref, col, row, width, height })
+const DOC_A: HomeDoc = {
+  v: 1,
+  pages: [
+    {
+      id: 'main', name: 'Maison', icon: 'house', kind: 'grid', backdrop: 'sky',
+      tiles: [app('counter', 'counter', 0, 0), app('notes', 'notes', 1, 0), app('paint', 'paint', 2, 0), widget('time', 'time', 0, 1, 3, 2), widget('weather', 'weather', 3, 1, 3, 4), widget('lights', 'lights', 0, 3, 3, 3), widget('note', 'note', 0, 6, 6, 3)],
+    },
+    {
+      id: 'more', name: 'Plus', icon: 'layout-grid', kind: 'grid',
+      tiles: [widget('music', 'music', 0, 0, 6, 4), widget('agenda', 'agenda', 0, 4, 3, 4), widget('lights2', 'lights', 3, 4, 3, 4)],
+      landscape: [widget('music', 'music', 0, 0, 5, 3), widget('agenda', 'agenda', 5, 0, 3, 3), widget('lights2', 'lights', 8, 0, 4, 3)],
+    },
+    { id: 'canvas', name: 'Peinture', icon: 'palette', kind: 'app', app: 'paint', tiles: [] },
+    {
+      id: 'family', name: 'Famille', icon: 'users', kind: 'grid',
+      tiles: [app('counter2', 'counter', 0, 0), app('notes2', 'notes', 1, 0), widget('time2', 'time', 0, 1, 4, 3), widget('weather2', 'weather', 0, 4, 6, 3)],
+    },
+  ],
+}
+// The same document with a tile gone, another moved and a widget added: the tiles glide, one fades in, one out.
+const DOC_B: HomeDoc = {
+  v: 1,
+  pages: [
+    {
+      ...DOC_A.pages[0]!,
+      tiles: [app('counter', 'counter', 5, 0), app('notes', 'notes', 1, 0), app('paint', 'paint', 2, 0), widget('time', 'time', 0, 1, 6, 2), widget('weather', 'weather', 3, 3, 3, 3), widget('agenda', 'agenda', 0, 3, 3, 3), widget('note', 'note', 0, 6, 6, 3)],
+    },
+    DOC_A.pages[1]!,
+    DOC_A.pages[2]!,
+    DOC_A.pages[3]!,
+  ],
+}
+const rules = { limits: { columns: 6, rows: 12 } }
+const home = createHome({ rules, apps: controller, doc: DOC_A })
+// The overview proposes a new document (a card moved, a page made or removed): this host keeps it.
+home.on('commit', (e) => home.setDoc(e.doc))
+let b = false
+function changeDoc() {
+  b = !b
+  home.setDoc(b ? DOC_B : DOC_A)
+}
+onBeforeUnmount(() => { home.destroy(); controller.destroy() })
+
+// The shape of the home: a portrait or a landscape frame (`?free` lets the window decide).
+const overview = ref(location.search.includes('overview'))
+const portrait = ref(location.search.includes('portrait'))
+const free = shallowRef(location.search.includes('free'))
+const frame = ref<HTMLElement | null>(null)
+;(window as unknown as { __home: unknown }).__home = { home, apps: controller }
+</script>
+
+<style scoped>
+.demo { display: flex; flex-direction: column; height: 100dvh; background: var(--background); color: var(--foreground); }
+.demo__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.demo__title { flex: 1 1 200px; font-size: 13px; color: var(--muted-foreground); }
+.demo__btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 22px; corner-shape: round; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
+.room { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
+/* The home fills this frame: landscape by default (16:9), portrait (9:16) on the button, as large as the room allows. */
+.frame { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; corner-shape: squircle; background: var(--background); aspect-ratio: 16 / 9; width: min(100%, calc((100dvh - 80px) * 16 / 9)); max-height: 100%; }
+.frame--portrait { aspect-ratio: 9 / 16; width: auto; height: 100%; max-width: 100%; }
+.frame--free { aspect-ratio: auto; width: 100%; height: 100%; }
+.frame__apps { position: absolute; inset: 0; pointer-events: none; }
+.card { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 14px; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 18px; corner-shape: squircle; background: var(--glass-card, color-mix(in srgb, var(--card) 70%, transparent)); backdrop-filter: blur(10px); overflow: hidden; }
+.card__name { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.card__big { margin: 0; font-size: clamp(20px, 22cqmin, 64px); font-weight: 700; }
+.card__text { margin: 0; font-size: 12px; color: var(--muted-foreground); }
+:deep(.sky) { width: 100%; height: 100%; background: linear-gradient(160deg, var(--chart-5), var(--primary) 55%, var(--chart-3)); }
+:deep(.app) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100%; padding: 24px; background: var(--background); color: var(--foreground); text-align: center; box-sizing: border-box; }
+:deep(.app h2) { margin: 0; font-size: 28px; }
+:deep(.app__n) { margin: 0; font-size: 72px; font-weight: 700; }
+:deep(.notes) { width: min(480px, 100%); height: 40%; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 16px; resize: none; }
+</style>

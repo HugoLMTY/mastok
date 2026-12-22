@@ -1,0 +1,6 @@
+{
+  "extends": "shadcn",
+  "packages": ["mastok"],
+  "global": { "silent": false },
+  "files": { "targets": ["**/*.vue"] }
+}
