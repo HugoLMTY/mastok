@@ -21,5 +21,5 @@ export default defineConfig({
   optimizeDeps: { include: ['vue', '@lucide/vue', 'gesture-os', 'gesture-os/apps', 'gesture-os/apps/vue', 'gesture-os/drag', 'gesture-os/grid', 'gesture-os/hands', 'gesture-os/home', 'gesture-os/home/vue', 'gesture-os/layout', 'gesture-os/layout/vue', 'gesture-os/pages', 'gesture-os/pages/vue', 'gesture-os/panels', 'gesture-os/panels/vue', 'gesture-os/presence', 'gesture-os/space', 'gesture-os/transport'] },
   css: { preprocessorOptions: { scss: { loadPaths: [here('../playground/src/css')] } } },
   server: { port: 5198, fs: { allow: [here('..')] } },
-  build: { rollupOptions: { input: { index: here('index.html'), stage: here('stage.html') } } },
+  build: { rollupOptions: { input: { index: here('index.html'), stage: here('stage.html'), discover: here('discover/index.html') } } },
 })

@@ -79,7 +79,8 @@ Each push to `main` builds it and puts it on [GitHub Pages](https://hugolmty.git
 ([`site.yml`](.github/workflows/site.yml)). The site reads the library's own sources and the playground's scenes: nothing to pack first.
 
 The animated scenes of its home page are in `site/src/home/scenes`. A scene is a list of beats named after components
-(`scenes/index.ts`): when an entry gets a new component, give it a beat there, or its link never lights up.
+(`scenes/index.ts`): when an entry gets a new component, give it a beat there, or its link never lights up. The public page
+(`/discover/`, in `site/src/discover`) works the same way, on a wider stage.
 
 ## Releasing
 
