@@ -5,7 +5,7 @@
 
 <p align="center">
   <b>English</b> · <a href="README.fr.md">Français</a><br>
-  <a href="#quick-start">Quick start</a> · <a href="#powered-by-gestureos">GestureOS</a> · <a href="#every-component-live">Components</a> · <a href="#documentation">Documentation</a> · <a href="#status">Status</a>
+  <a href="#quick-start">Quick start</a> · <a href="#powered-by-gestureos">GestureOS</a> · <a href="#every-component-live">Components</a> · <a href="#documentation">Documentation</a> · <a href="#status">Status</a> · <a href="docs/compare.md">Compared to</a> · <a href="https://stackblitz.com/github/HugoLMTY/mastok/tree/main/examples/starter">Starter on StackBlitz</a>
 </p>
 
 Mastok is a set of Vue 3 components for apps people handle directly: windows over a map, menus around a 3D view, a home
