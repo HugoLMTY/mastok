@@ -37,7 +37,7 @@ onBeforeUnmount(() => { clearInterval(timer); fake.stop() })
 </script>
 
 <template>
-  <div class="scene">
+  <div class="scene g-dots">
     <header class="bar">
       <div>
         <h3>{{ lang ? 'Fête de quartier' : 'Summer street fair' }}</h3>
@@ -69,7 +69,7 @@ onBeforeUnmount(() => { clearInterval(timer); fake.stop() })
 .scene {
   container-type: size; display: flex; flex-direction: column; overflow: hidden; width: 100%; height: var(--demo-h, 560px);
   color: var(--foreground); font-size: clamp(12px, 1.5cqw, 18px);
-  background: radial-gradient(80% 60% at 90% 0%, color-mix(in srgb, var(--chart-3) 16%, transparent), transparent), var(--background);
+  background-color: var(--background);
 }
 .bar { position: relative; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 1.1em 1.4em 0.6em; }
 h3 { margin: 0; font-size: 1.5em; letter-spacing: -0.02em; }

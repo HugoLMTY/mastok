@@ -13,7 +13,7 @@ const count = ref(0)
 </script>
 
 <template>
-  <div class="box">
+  <div class="box g-dots">
     <p class="bar">
       <label><input v-model="open" type="checkbox" /> v-model:open</label>
       <span>{{ t('Opacity, lock and reset are in the title bar.', 'Opacité, verrou et remise en place sont dans la barre de titre.') }}</span>
@@ -39,10 +39,7 @@ const count = ref(0)
   overflow: hidden;
   isolation: isolate;
   border-radius: 12px;
-  background:
-    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(135deg, color-mix(in srgb, var(--chart-3) 28%, var(--background)), var(--background) 70%);
+  background-color: var(--background);
 }
 .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 14px 24px; font-size: 13px; color: var(--muted-foreground); }
 .bar label { color: var(--foreground); }

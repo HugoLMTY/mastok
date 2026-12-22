@@ -1,0 +1,33 @@
+// The shared ground, the same on the sister sites and in the README banner: flat theme tokens, never a colour
+// gradient or a glow. Relief comes from a pattern in the text colour. `g-dots`: round 2 px dots every 28 px, the
+// first one 14 px from the edge, at 14 % opacity in light and 12 % in dark. `g-lines`: 1 px lines every 56 px (two
+// dot pitches, falling on dots) at 6 % and 5 %. A pattern may fade towards one edge through an opacity mask, never
+// through a colour. Both classes only set a background image: give the element its ground with `background-color`
+// (the `background` shorthand would erase the pattern).
+:root {
+  --g-pitch: 28px;
+  --g-dot: 2px;
+}
+body.body--light {
+  --g-dot-ink: 14%;
+  --g-line-ink: 6%;
+}
+body.body--dark {
+  --g-dot-ink: 12%;
+  --g-line-ink: 5%;
+}
+
+.g-dots {
+  --g-ink: color-mix(in srgb, var(--foreground) var(--g-dot-ink), transparent);
+  // The quarter pixel on each side smooths the edge of the dot.
+  background-image: radial-gradient(circle, var(--g-ink) calc(var(--g-dot) / 2 - 0.25px), transparent calc(var(--g-dot) / 2 + 0.25px));
+  background-size: var(--g-pitch) var(--g-pitch);
+}
+.g-lines {
+  --g-ink: color-mix(in srgb, var(--foreground) var(--g-line-ink), transparent);
+  background-image:
+    linear-gradient(90deg, var(--g-ink) 1px, transparent 1px),
+    linear-gradient(var(--g-ink) 1px, transparent 1px);
+  background-position: calc(var(--g-pitch) / 2) calc(var(--g-pitch) / 2);
+  background-size: calc(var(--g-pitch) * 2) calc(var(--g-pitch) * 2);
+}

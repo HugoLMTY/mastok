@@ -25,7 +25,7 @@ watch(layout, () => nextTick(() => panels.get('parts')?.show()))
 </script>
 
 <template>
-  <div ref="host" class="box">
+  <div ref="host" class="box g-dots">
     <p class="note">{{ tr('Drag the grab bar, or use the arrow keys on it.', 'Tirez la poignée, ou utilisez les flèches dessus.') }}</p>
     <MLayout v-if="layout" :layout="layout" :icons="icons">
       <template #panel-parts>
@@ -44,7 +44,7 @@ watch(layout, () => nextTick(() => panels.get('parts')?.show()))
   isolation: isolate;
   border-radius: 12px;
   color: var(--foreground);
-  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--chart-3) 24%, var(--background)), var(--background) 75%);
+  background-color: var(--background);
 }
 .note { position: absolute; top: 14px; left: 16px; right: 16px; margin: 0; text-align: center; font-size: 13px; color: var(--muted-foreground); }
 .line { margin: 0; padding: 8px 16px; font-size: 14px; }

@@ -416,7 +416,7 @@ $ease: cubic-bezier(0.3, 1.15, 0.4, 1);
   }
 }
 .s-wall {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--s-blue) 26%, var(--s-frame)), var(--s-frame) 45%, color-mix(in srgb, var(--s-coral) 24%, var(--s-frame)));
+  background-color: var(--s-frame);
 }
 .s-screen {
   overflow: clip;

@@ -29,7 +29,7 @@ const tr = (en: string, fr: string) => (locale.value === 'fr' ? fr : en)
 </script>
 
 <template>
-  <div ref="host" class="box">
+  <div ref="host" class="box g-dots">
     <p class="note">{{ tr('Undo steps left', 'Annulations possibles') }}: {{ state.steps }}
       <button type="button" class="more" @click="state.steps = state.steps ? 0 : 2">{{ tr('change', 'changer') }}</button></p>
     <MLayout v-if="layout" :layout="layout" :icons="icons" />
@@ -45,7 +45,7 @@ const tr = (en: string, fr: string) => (locale.value === 'fr' ? fr : en)
   isolation: isolate;
   border-radius: 12px;
   color: var(--foreground);
-  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--chart-3) 24%, var(--background)), var(--background) 75%);
+  background-color: var(--background);
 }
 .note { position: absolute; top: 14px; left: 16px; right: 16px; margin: 0; text-align: center; font-size: 13px; color: var(--muted-foreground); }
 .more { height: 28px; margin-left: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; cursor: pointer; }

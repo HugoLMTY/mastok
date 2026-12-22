@@ -39,7 +39,7 @@ onBeforeUnmount(() => clearInterval(timer))
     <p>
       <button v-for="(_, name) in gestures" :key="name" type="button" :aria-pressed="current === name" @click="play(name)">{{ tr(names[name][0], names[name][1]) }}</button>
     </p>
-    <div class="layer">
+    <div class="layer g-dots">
       <!-- Over a positioned parent. Only the source mark, top right, takes clicks. -->
       <MHandsHud v-model:enabled="enabled" :hands="hands" :source="source" :unit="16" :notice="notice" />
     </div>
@@ -51,5 +51,5 @@ onBeforeUnmount(() => clearInterval(timer))
 p { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 button { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--foreground); font: inherit; cursor: pointer; }
 button[aria-pressed='true'] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
-.layer { position: relative; height: 320px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: radial-gradient(ellipse at 50% 40%, var(--muted), var(--background) 80%); }
+.layer { position: relative; height: 320px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background-color: var(--background); }
 </style>

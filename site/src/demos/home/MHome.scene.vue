@@ -33,7 +33,7 @@ onBeforeUnmount(() => { home.destroy(); apps.destroy() })
 <template>
   <div class="scene">
     <MHome :home="home" :apps="apps" :icons="icons" overview-button>
-      <template #backdrop><div class="scene__glow" /></template>
+      <template #backdrop><div class="scene__backdrop g-dots" /></template>
       <template #widget="{ tile }">
         <HomeWidget :kind="tile.ref" :locale="locale" :state="state" />
       </template>
@@ -45,11 +45,5 @@ onBeforeUnmount(() => { home.destroy(); apps.destroy() })
 <style scoped>
 .scene { position: relative; overflow: hidden; width: 100%; height: var(--demo-h, 560px); background: var(--background); --mhm-backdrop-opacity: 1; --ma-icon-ink: white; }
 .scene__apps { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.scene__glow {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(60% 70% at 12% 8%, color-mix(in srgb, var(--chart-5) 34%, transparent), transparent 70%),
-    radial-gradient(55% 65% at 92% 20%, color-mix(in srgb, var(--chart-3) 30%, transparent), transparent 70%),
-    radial-gradient(70% 70% at 55% 108%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 70%);
-}
+.scene__backdrop { position: absolute; inset: 0; }
 </style>

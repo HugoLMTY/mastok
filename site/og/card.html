@@ -23,6 +23,8 @@
       :root { --primary: #22aebd; --primary-foreground: #031a1d; }
       body { background: #090b0c; color: #eceef0; }
       body::before { content: ''; position: absolute; inset: 28px; border: 2px solid #2a3135; border-radius: 36px; background: #0f1214; }
+      /* The dot grid of the site (src/css/ground.scss): 2 px dots every 28 px, the text colour at the dark theme's 12 %. */
+      body::before { background-image: radial-gradient(circle, color-mix(in srgb, #eceef0 12%, transparent) 0.75px, transparent 1.25px); background-size: 28px 28px; }
       p { color: #abb5bb; }
       .address { color: var(--primary); }
       .ink { stroke: var(--primary); }

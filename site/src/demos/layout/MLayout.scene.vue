@@ -89,7 +89,7 @@ onBeforeUnmount(() => layout.value?.destroy())
   overflow: hidden;
   isolation: isolate;
   color: var(--foreground);
-  background: radial-gradient(ellipse at 50% 45%, var(--muted), var(--background) 75%);
+  background-color: var(--background);
 }
 .pill { flex: 1; min-width: 72px; height: 40px; border: 0; border-radius: 12px; background: var(--muted); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
 .range { flex: 1; min-width: 160px; margin: 0 10px; accent-color: var(--primary); }

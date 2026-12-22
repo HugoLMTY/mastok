@@ -1,6 +1,6 @@
 <template>
   <div class="s-o s-screen" :style="phone ? at(214, 14, 212, 372) : at(24, 20, 592, 360)">
-    <div class="s-o s-wall" :style="at(0, 0, 592, 372)" />
+    <div class="s-o s-wall g-dots" :style="at(0, 0, 592, 372)" />
     <Win v-for="w in wins" :key="w.title" :title="w.title" :tint="w.tint" :class="{ 's-lift': w.up }" :style="[w.box, { zIndex: w.z }]">
       <MapArt v-if="w.id === 'map'" />
       <div v-else-if="w.id === 'notes'" class="s-notes"><i v-for="(l, k) in [44, 88, 76, 84]" :key="k" class="s-ln" :style="{ width: `${l}%` }" /></div>
