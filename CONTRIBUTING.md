@@ -78,6 +78,9 @@ npm run dev             # http://localhost:5198
 Each push to `main` builds it and puts it on [GitHub Pages](https://hugolmty.github.io/mastok/)
 ([`site.yml`](.github/workflows/site.yml)). The site reads the library's own sources and the playground's scenes: nothing to pack first.
 
+The animated scenes of its home page are in `site/src/home/scenes`. A scene is a list of beats named after components
+(`scenes/index.ts`): when an entry gets a new component, give it a beat there, or its link never lights up.
+
 ## Releasing
 
 Bump `version` in `package.json` and move the CHANGELOG's *Unreleased* notes under that version, in a pull request.
