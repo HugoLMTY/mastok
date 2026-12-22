@@ -33,6 +33,48 @@ watchEffect(() => {
 })
 
 const picture = (color: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${color}"/><circle cx="90" cy="80" r="36" fill="white"/><path d="M0 200 130 90l70 70 50-40 70 80z" fill="black" opacity=".35"/></svg>`)}`
+/**
+ * The picture of an application for the card carried to the other screen: drawn small on a canvas with the theme's colours, a few KB
+ * (gesture-os keeps at most 64 KB).
+ */
+function snapshotPicture(draw: (g: CanvasRenderingContext2D, token: (name: string) => string) => void): string | null {
+  const canvas = document.createElement('canvas')
+  canvas.width = 240
+  canvas.height = 160
+  const g = canvas.getContext('2d')
+  if (!g) return null
+  const style = getComputedStyle(document.body)
+  draw(g, (name) => style.getPropertyValue(name).trim())
+  return canvas.toDataURL('image/png')
+}
+/** A title on a ground of the theme: what the plain applications show. */
+const titled = (text: string, color: string) => () => snapshotPicture((g, token) => {
+  g.fillStyle = token('--card')
+  g.fillRect(0, 0, 240, 160)
+  g.fillStyle = token(color)
+  g.fillRect(0, 0, 240, 36)
+  g.fillStyle = token('--foreground')
+  g.font = '600 28px sans-serif'
+  g.textAlign = 'center'
+  g.fillText(text, 120, 108)
+})
+const notesPicture = (text: string) => snapshotPicture((g, token) => {
+  g.fillStyle = token('--card')
+  g.fillRect(0, 0, 240, 160)
+  g.fillStyle = token('--chart-4')
+  g.fillRect(0, 0, 240, 20)
+  g.fillStyle = token('--foreground')
+  g.font = '18px sans-serif'
+  ;(text || 'Notes vides').split('\n').slice(0, 5).forEach((line, i) => g.fillText(line, 12, 48 + i * 24))
+})
+/** The photo itself, small, after a moment: an application may take some time to draw, the card shows its glyph until then. */
+const photoPicture = (source: string) => async (): Promise<string | null> => {
+  const image = new Image()
+  image.src = source
+  await Promise.all([image.decode(), new Promise((done) => setTimeout(done, 200))])
+  return snapshotPicture((g) => g.drawImage(image, 0, 0, 240, 160))
+}
+
 const apps = createApps({ box: elementBox })
 apps.register({
   id: 'notes', name: 'Notes', icon: 'file-text', color: 'var(--chart-4)',
@@ -45,23 +87,24 @@ apps.register({
     area.style.cssText = 'box-sizing:border-box;width:100%;height:100%;padding:12px;border:0;resize:none;background:var(--card);color:var(--foreground);font:inherit'
     area.value = (ctx.state as { text?: string } | null)?.text ?? ''
     el.appendChild(area)
-    return { snapshot: () => ({ text: area.value }), unmount: () => area.remove() }
+    return { snapshot: () => ({ text: area.value }), thumbnail: () => notesPicture(area.value), unmount: () => area.remove() }
   },
 })
-const simple = (id: string, name: string, icon: string, color: string, thumb: string | null = null) => ({
+const simple = (id: string, name: string, icon: string, color: string, thumbnail: () => string | null | Promise<string | null>, background: string | null = null) => ({
   id, name, icon, color,
   sizes: { min: { width: 180, height: 120 }, initial: { width: 260, height: 180 } },
   mount(el: HTMLElement) {
     const root = document.createElement('div')
-    root.style.cssText = `box-sizing:border-box;width:100%;height:100%;display:grid;place-items:center;background:${thumb ? `url("${thumb}") center / cover` : 'var(--card)'};color:var(--foreground);font:600 18px sans-serif`
-    root.textContent = thumb ? '' : name
+    root.style.cssText = `box-sizing:border-box;width:100%;height:100%;display:grid;place-items:center;background:${background ? `url("${background}") center / cover` : 'var(--card)'};color:var(--foreground);font:600 18px sans-serif`
+    root.textContent = background ? '' : name
     el.appendChild(root)
-    return { unmount: () => root.remove(), thumbnail: () => thumb }
+    return { unmount: () => root.remove(), thumbnail }
   },
 })
-apps.register(simple('photo', 'Photo', 'image', 'var(--chart-5)', picture('#2a7ab8')))
-apps.register(simple('clock', 'Horloge', 'clock', 'var(--chart-3)'))
-if (side === 'left') apps.register(simple('secret', 'Secret', 'lock', 'var(--chart-2)'))
+const photo = picture('#2a7ab8')
+apps.register(simple('photo', 'Photo', 'image', 'var(--chart-5)', photoPicture(photo), photo))
+apps.register(simple('clock', 'Horloge', 'clock', 'var(--chart-3)', titled('Horloge', '--chart-3')))
+if (side === 'left') apps.register(simple('secret', 'Secret', 'lock', 'var(--chart-2)', titled('Secret', '--chart-2')))
 
 const win = (id: string, app: string, x: number, y: number, width: number, height: number) => ({ id, kind: 'window' as const, app, width, height, at: { to: 'page' as const, corner: 'top-left' as const, x, y } })
 const START: SpacePage = {

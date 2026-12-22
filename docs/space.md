@@ -39,7 +39,7 @@ Both props are optional; without them nothing changes. They take the instances o
 - **`handoff`** (`createHandoff`): each window's bar gets a “Send to…” button with the list of screens. A window held by another screen
   does not offer it. When the other screen refuses, a notice says so and the window stays.
 - **`spatial`** (`createHandoffSpatial`, with a `size` that is the page's box): a window dragged to an edge goes to the neighbouring screen,
-  with the edges and the card of [handoff](handoff.md) over the page. The card shows the window's thumbnail, else its icon and name.
+  with the edges and the card of [handoff](handoff.md) over the page. The card shows the window's thumbnail, else its icon and name, and follows the `thumbnail` event while the window is carried (gesture-os 0.9.0-rc.8 and later ask the application for a fresh picture when the drag starts).
 - The node carries `data-msp-sending` while it leaves. The `actions` slot also receives `{ send, targets }`.
 - **`useSpaceSend(space, handoff, spatial, options?)`** is the same thing without the drawing, for a page with `frame=false`. It returns
   `view`, `targets`, `sendTo(id, target, { mode? })` and `sending`, and stops with the scope. A window that arrives is placed against the edge
