@@ -1,4 +1,4 @@
-# Builds the component docs (site/) and puts them on GitHub Pages: https://hugolmty.github.io/mastok/
+# Builds the component docs (site/) and puts them on GitHub Pages: https://mastok.gesture-os.com/
 # Needs Settings > Pages > Source: "GitHub Actions". Skipped while the repository is private (Pages needs a public one on
 # a free plan): once it is public, run it by hand from the Actions tab.
 name: Docs site

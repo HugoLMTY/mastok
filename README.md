@@ -105,7 +105,7 @@ Use it alone when you draw your own interface, or with Mastok to get the compone
 
 ## Every component, live
 
-**[hugolmty.github.io/mastok](https://hugolmty.github.io/mastok/)**: a page per component, with demos you can grab, their
+**[mastok.gesture-os.com](https://mastok.gesture-os.com/)**: a page per component, with demos you can grab, their
 code, and the props read from the source.
 
 <p><picture>
