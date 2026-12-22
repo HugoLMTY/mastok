@@ -33,9 +33,19 @@ export interface HandsLike {
 /** What the components read of a source (`HandSource`, or a fake with `status`, `error`, `onFrame`, `onStatus`). */
 export type SourceLike = Pick<HandSource, 'status' | 'error' | 'onStatus'> & Partial<Pick<HandSource, 'kind' | 'start' | 'stop' | 'onFrame'>>
 
-/** The pointer the viewfinder drives (`createVirtualPointer`): `MHandsAim` listens to its `down` for the click feedback. */
+/**
+ * The pointer the viewfinder drives (`createVirtualPointer` or `createAirPointer`): `MHandsAim` listens to its `down` for
+ * the click feedback. The optional members are those of an air pointer: with `on`, the viewfinder reads the rest by itself.
+ */
 export interface PointerLike {
   down(opts?: { mods?: { shift?: boolean } }): void
+  /** Something holds the press. */
+  readonly isDown?: boolean
+  /** What can be pressed under the cursor, or `null`. */
+  readonly control?: Element | null
+  /** Subscribes, and returns the unsubscribe. */
+  on?(type: 'over', fn: (now: { el: Element | null; control: Element | null }) => void): () => void
+  on?(type: 'down' | 'up' | 'cancel', fn: () => void): () => void
 }
 
 export type { HandFrame, SourceStatus }
