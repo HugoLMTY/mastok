@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.8 (2026-12-22)
+
+The card of a window sent to another screen shows its picture, with gesture-os 0.9.0-rc.8. Everything else of rc.7 below is unchanged.
 
 - Space: the card under the pointer of a window dragged to another screen follows the space's `thumbnail` event: a fresh picture of the window that arrives during the drag (or one that is removed) replaces what the card shows, with a short cross-fade (none with `prefers-reduced-motion`) and no change of size. gesture-os asks for that picture from 0.9.0-rc.8 on; with 0.9.0-rc.7 nothing breaks, there is simply no event during the drag. Dev dependency `gesture-os` 0.9.0-rc.8 exact; the peer range stays `>=0.9.0-rc.7 <1`.
-- Playground: the applications of `?space=1&send=1` have a `thumbnail()`.
+- Playground: the applications of `?space=1&send=1` have a `thumbnail()`; its gesture-os pin is now 0.9.0-rc.8.
 
 ## 0.6.0-rc.7 (2026-12-22)
 
