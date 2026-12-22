@@ -12,7 +12,7 @@ const drawer = ref(false)
 </script>
 
 <template>
-  <div class="box">
+  <div class="box g-dots">
     <!-- No window covers it: drag the window into it, it slides along and sticks. -->
     <nav v-float-obstacle="{ gap: 12 }" class="toolbar">
       <button type="button" :aria-pressed="drawer" @click="drawer = !drawer">{{ t('Drawer', 'Tiroir') }}</button>
@@ -34,10 +34,7 @@ const drawer = ref(false)
   overflow: hidden;
   isolation: isolate;
   border-radius: 12px;
-  background:
-    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(135deg, color-mix(in srgb, var(--chart-3) 28%, var(--background)), var(--background) 70%);
+  background-color: var(--background);
 }
 .toolbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; align-items: center; height: 48px; padding: 0 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); z-index: 2000; }
 .toolbar button { height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--muted); color: var(--foreground); font: inherit; cursor: pointer; }

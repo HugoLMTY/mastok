@@ -416,7 +416,7 @@ $ease: cubic-bezier(0.3, 1.15, 0.4, 1);
   }
 }
 .s-wall {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--s-blue) 26%, var(--s-frame)), var(--s-frame) 45%, color-mix(in srgb, var(--s-coral) 24%, var(--s-frame)));
+  background-color: var(--s-frame);
 }
 .s-screen {
   overflow: clip;
@@ -488,16 +488,16 @@ $ease: cubic-bezier(0.3, 1.15, 0.4, 1);
   stroke-width: 7;
 }
 .s-map path.s-map__route-edge {
-  stroke: #3c330e;
+  stroke: var(--primary-foreground);
   stroke-width: 7;
 }
 .s-map path.s-map__route {
-  stroke: #f5fb5f;
+  stroke: var(--primary);
   stroke-width: 4.5;
 }
 .s-map__stop {
-  fill: #f5fb5f;
-  stroke: #3c330e;
+  fill: var(--primary);
+  stroke: var(--primary-foreground);
 }
 
 // ---- menus
@@ -1271,7 +1271,7 @@ $ease: cubic-bezier(0.3, 1.15, 0.4, 1);
     transition: transform 0.7s $ease;
   }
   .tip {
-    fill: #f5fb5f;
+    fill: var(--primary);
   }
 }
 .s-aim {

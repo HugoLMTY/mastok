@@ -21,7 +21,7 @@ function start(e: PointerEvent) {
 </script>
 
 <template>
-  <div class="box">
+  <div class="box g-dots">
     <div class="card" :style="{ width: `${size.w}px`, height: `${size.h}px` }">
       {{ Math.round(size.w) }} × {{ Math.round(size.h) }}
       <MResizeHandle :radius="20" :active="active" :label="t('Resize', 'Redimensionner')"
@@ -38,10 +38,7 @@ function start(e: PointerEvent) {
   overflow: hidden;
   isolation: isolate;
   border-radius: 12px;
-  background:
-    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(135deg, color-mix(in srgb, var(--chart-3) 28%, var(--background)), var(--background) 70%);
+  background-color: var(--background);
 }
 .card { position: absolute; top: 20px; left: 20px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 20px; background: var(--card); color: var(--card-foreground); font-variant-numeric: tabular-nums; }
 </style>

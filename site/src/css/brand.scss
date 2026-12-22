@@ -1,0 +1,35 @@
+// The site's colour, on top of the playground's theme (whose primary belongs to another family of projects).
+// Imported after `_anubis.scss` by both entries, with the same selectors. The favicon (public/favicon.svg) and the
+// link preview card (og/card.html) repeat it: keep them in step.
+:root body.body--light {
+  --primary: #4B4FD9;
+  --primary-foreground: #FFFFFF;
+  // The light chart colours are a ramp of the primary; all carry white text (success and warning fills).
+  --chart-1: var(--primary);
+  --chart-2: color-mix(in srgb, var(--primary) 82%, #000);
+  --chart-3: color-mix(in srgb, var(--primary) 66%, #000);
+  --chart-4: color-mix(in srgb, var(--primary) 50%, #000);
+  --chart-5: color-mix(in srgb, var(--primary) 36%, #000);
+}
+// In dark, chart 2 to 5 are already other hues.
+:root body.body--dark {
+  --primary: #98A2FF;
+  --primary-foreground: #0D1033;
+  --chart-1: var(--primary);
+}
+
+// The theme also declares faded variants (--primary-10 to --primary-90, the same for the charts).
+:root body.body--light,
+:root body.body--dark {
+  @for $step from 1 through 9 {
+    --primary-#{$step * 10}: color-mix(in srgb, var(--primary) #{$step * 10%}, transparent);
+    --chart-1-#{$step * 10}: var(--primary-#{$step * 10});
+  }
+}
+:root body.body--light {
+  @for $chart from 2 through 5 {
+    @for $step from 1 through 9 {
+      --chart-#{$chart}-#{$step * 10}: color-mix(in srgb, var(--chart-#{$chart}) #{$step * 10%}, transparent);
+    }
+  }
+}

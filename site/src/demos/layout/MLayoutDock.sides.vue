@@ -26,7 +26,7 @@ const { layout } = useDemoLayout(host, spec)
 </script>
 
 <template>
-  <div ref="host" class="box">
+  <div ref="host" class="box g-dots">
     <MLayout v-if="layout" :layout="layout" :icons="icons" />
   </div>
 </template>
@@ -40,7 +40,7 @@ const { layout } = useDemoLayout(host, spec)
   isolation: isolate;
   border-radius: 12px;
   color: var(--foreground);
-  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--chart-3) 24%, var(--background)), var(--background) 75%);
+  background-color: var(--background);
 }
 .note { position: absolute; top: 14px; left: 16px; right: 16px; margin: 0; text-align: center; font-size: 13px; color: var(--muted-foreground); }
 </style>

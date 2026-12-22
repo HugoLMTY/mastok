@@ -1,5 +1,5 @@
 <template>
-  <div class="s-o s-wall" :style="at(0, 0, 640, 400)" />
+  <div class="s-o s-wall g-dots" :style="at(0, 0, 640, 400)" />
   <div v-for="(a, i) in APPS" :key="i" class="s-o s-appicon s-appicon--named" :class="{ press: is('MAppIcon:2') && i === 1 }" :style="iconAt(i)">
     <i :style="{ background: a.color, color: a.ink }">{{ a.letter }}</i><span>{{ fr ? a.fr : a.en }}</span>
   </div>

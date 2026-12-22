@@ -8,6 +8,8 @@ import { createApp, type Component } from 'vue'
 import { createMastok, type MastokLocale } from 'mastok'
 import '@pg/css/_anubis.scss'
 import '@pg/css/app.scss'
+import './css/brand.scss'
+import './css/ground.scss'
 import { locale } from '@pg/locale'
 import type { StageId } from './contract'
 

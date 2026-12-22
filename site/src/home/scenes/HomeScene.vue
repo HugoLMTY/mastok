@@ -1,5 +1,5 @@
 <template>
-  <div class="s-o s-wall" :style="at(0, 0, 640, 400)" />
+  <div class="s-o s-wall g-dots" :style="at(0, 0, 640, 400)" />
   <div v-for="(p, i) in 2" :key="p" class="s-o s-homepage" :class="{ card: over }" :style="pageAt(i)">
     <template v-if="i === 0">
       <div v-for="tile in tiles" :key="tile.id" class="s-o s-tile" :class="tile.id" :style="cell(tile.at)">

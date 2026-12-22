@@ -7,7 +7,8 @@
     "dev": "npm run api && vite",
     "build": "npm run api && vite build",
     "typecheck": "vue-tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "og": "node og/make.mjs"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.0.0",
