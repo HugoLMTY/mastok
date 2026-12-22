@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="common.css" />
+<style>
+  .ground { height: 622.5px; bottom: auto; }
+  .shot {
+    position: absolute;
+    top: 28.5px;
+    left: 29px;
+    width: 942px;
+    height: 530px;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 9%, transparent), 0 18px 44px -8px rgb(0 0 0 / 0.16);
+  }
+  .shot img { display: block; width: 942px; height: 530px; }
+  p {
+    position: absolute;
+    top: 579px;
+    left: 29px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 24px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    letter-spacing: 0.215px;
+    white-space: nowrap;
+  }
+  b {
+    display: grid;
+    place-items: center;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 13px;
+    font-weight: 500;
+  }
+</style>
+<body>
+  <div class="ground">
+    <div class="shot"><img id="shot" alt="" /></div>
+    <p class="mono"><b id="badge"></b><span id="caption"></span></p>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    const CAPTIONS = {
+      windows: ['01', 'windows · three MFloat over a map', 'fenêtres · trois MFloat sur une carte'],
+      layout: ['02', 'menus · one MLayout, described in data', 'menus · un seul MLayout, décrit par des données'],
+      home: ['03', 'home · tiles, applications, page dots', 'accueil · tuiles, applications, barre de pages'],
+      presence: ['04', 'presence · cursors, avatars, chat at the pointer', 'présence · curseurs, avatars, message au pointeur'],
+      handoff: ['05', 'handoff · a view crosses from one screen to the next', 'transfert · une vue passe d’un écran à l’autre'],
+      site: ['docs', 'the component docs, every demo live', 'la doc des composants, chaque démo en direct'],
+    }
+    const [badge, en, french] = CAPTIONS[DATA.family]
+    document.getElementById('badge').textContent = badge
+    document.getElementById('caption').textContent = fr ? french : en
+    document.getElementById('shot').src = DATA.shot
+  </script>
+</body>

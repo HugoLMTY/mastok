@@ -1,0 +1,37 @@
+@import url('/fonts/@fontsource-variable/sora/index.css');
+@import url('/fonts/@fontsource-variable/ibm-plex-sans/index.css');
+@import url('/fonts/@fontsource/ibm-plex-mono/400.css');
+@import url('/fonts/@fontsource/ibm-plex-mono/500.css');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  overflow: hidden;
+  background: transparent;
+}
+body {
+  color: var(--foreground);
+  font-family: 'IBM Plex Sans Variable', sans-serif;
+}
+/* The ground of the framed pictures and of the banner: a flat neutral, a step away from the page's. */
+.ground {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ground);
+}
+.ground::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  border-radius: inherit;
+  content: '';
+}
+.mono {
+  font-family: 'IBM Plex Mono', monospace;
+}

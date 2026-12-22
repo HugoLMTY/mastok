@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="common.css" />
+<style>
+  article {
+    position: absolute;
+    top: 4px;
+    width: 189px;
+    height: 229px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
+  }
+  img { position: absolute; top: 8px; left: 8px; width: 171px; height: 164px; border-radius: 9px; }
+  p { position: absolute; top: 186px; left: 8px; display: flex; align-items: center; gap: 8px; height: 20px; }
+  b {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 20px;
+    border-radius: 7px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  span { font: 600 16.5px 'Sora Variable', sans-serif; }
+</style>
+<body>
+  <script src="common.js"></script>
+  <script>
+    const TITLES = fr ? ['Fenêtres', 'Menus', 'Accueil', 'Présence', 'Transfert'] : ['Windows', 'Menus', 'Home', 'Presence', 'Handoff']
+    TITLES.forEach((title, i) => {
+      const card = el('article', {}, document.body)
+      card.style.left = `${1 + i * 202.25}px`
+      el('img', { src: DATA.shots[i], alt: '' }, card)
+      const line = el('p', {}, card)
+      el('b', { className: 'mono', textContent: `0${i + 1}` }, line)
+      el('span', { textContent: title }, line)
+    })
+  </script>
+</body>
