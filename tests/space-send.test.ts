@@ -306,6 +306,70 @@ describe('MSpacePage, sending a window', () => {
   })
 })
 
+describe('MSpacePage, the picture of the window carried', () => {
+  const picture = (w: VueWrapper<any>) => w.find('.msp__handoff img.msp-carried--image')
+  const name = (w: VueWrapper<any>) => w.find('.msp__handoff .msp-carried__name')
+  /** The space's own `thumbnail` event, told by the test: its listeners are kept by wrapping `on`. */
+  function withThumbnails(space: Space) {
+    const fns = new Set<(e: { id: string; thumbnail: string | null }) => void>()
+    const on = space.on.bind(space)
+    vi.spyOn(space, 'on').mockImplementation(((type: any, fn: any) => {
+      const off = on(type, fn)
+      if (type !== 'thumbnail') return off
+      fns.add(fn)
+      return () => { fns.delete(fn); off() }
+    }) as Space['on'])
+    return async (id: string, thumbnail: string | null) => {
+      fns.forEach((fn) => fn({ id, thumbnail }))
+      await nextTick()
+    }
+  }
+  async function carrying() {
+    const s = make()
+    const tell = withThumbnails(s)
+    const w = page({ space: s, handoff: fakeHandoff(), spatial: fakeSpatial([{ peer: null }, { peer: { id: 'p2' } }]) })
+    await settle()
+    const grab = s.grab('a', { at: { x: 40, y: 270 } })!
+    await settle()
+    return { s, w, tell, grab }
+  }
+  const PNG = 'data:image/png;base64,AAAA'
+  const PNG2 = 'data:image/png;base64,BBBB'
+
+  it('puts a picture that arrives during the drag in the card, replaces it and takes it away', async () => {
+    const { w, tell } = await carrying()
+    expect(picture(w).exists()).toBe(false)
+    expect(name(w).text()).toBe('Horloge')
+    await tell('a', PNG)
+    expect(picture(w).attributes('src')).toBe(PNG)
+    expect(name(w).exists()).toBe(false)
+    await tell('a', PNG2)
+    expect(w.findAll('.msp__handoff img')).toHaveLength(1)
+    expect(picture(w).attributes('src')).toBe(PNG2)
+    await tell('a', null)
+    expect(picture(w).exists()).toBe(false)
+    expect(name(w).text()).toBe('Horloge')
+  })
+
+  it('ignores the picture of another window', async () => {
+    const { w, tell } = await carrying()
+    await tell('b', PNG)
+    expect(picture(w).exists()).toBe(false)
+    expect(name(w).text()).toBe('Horloge')
+  })
+
+  it.each(['drop', 'cancel'] as const)('follows nothing after the %s', async (end) => {
+    const { w, tell, grab } = await carrying()
+    await tell('a', PNG)
+    grab[end]()
+    await settle()
+    await tell('a', PNG2)
+    expect(picture(w).attributes('src')).toBe(PNG)
+    await tell('a', null)
+    expect(picture(w).attributes('src')).toBe(PNG)
+  })
+})
+
 describe('with the real gesture-os handoff', () => {
   it('a window dragged to the right edge opens next door against its left edge', async () => {
     const hub = createMemoryHub()

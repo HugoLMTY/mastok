@@ -39,7 +39,8 @@
     exists). gesture-os decides (which edge, how far, the throw, the refusal), this component draws. With both, `useSpaceSend` is wired: windows
     are received, and a window dragged to the edge goes to the neighbour.
     With `spatial`, a `MHandoffSpatial` is laid over the stage (same box, so give `createHandoffSpatial` a `size` that is the page's; no distortion):
-    the card under the pointer shows the window's thumbnail, else its glyph and name, and is not drawn while no screen is placed next to this one and
+    the card under the pointer shows the window's thumbnail, else its glyph and name (it follows the space's `thumbnail` event while the window is
+    carried, so a fresh picture that arrives during the drag cross-fades in, and a removed one gives the glyph back), and is not drawn while no screen is placed next to this one and
     online; the edge aimed at lights with the neighbour's name.
     With `handoff`, a window's bar gains a "Send to…" button before maximise (44 / 48 px). It opens a list of the screens over the window (form icon,
     name, bridge mark); Escape or a press beside it closes it. With no screen it keeps its place, faded and `inert`; a window held from another screen
@@ -226,11 +227,16 @@
       distort="off"
     >
       <template #card>
-        <img v-if="carried?.thumb" class="msp-carried msp-carried--image" :src="carried.thumb" alt="" draggable="false" />
-        <span v-else-if="carried" class="msp-carried">
-          <MAppGlyph v-if="carried.def" :app="carried.def" :icons="icons" :size="32" />
-          <MFloatIcon v-else name="app-window" :size="32" />
-          <span class="msp-carried__name">{{ carried.name }}</span>
+        <!-- One box per drag: the picture of the previous drag never fades into the next one. Its layers are stacked, so the card keeps its size. -->
+        <span v-if="carried" :key="carried.drag" class="msp-carried-box">
+          <Transition name="msp-carried">
+            <img v-if="carried.thumb" :key="carried.thumb" class="msp-carried msp-carried--image" :src="carried.thumb" alt="" draggable="false" />
+            <span v-else key="glyph" class="msp-carried">
+              <MAppGlyph v-if="carried.def" :app="carried.def" :icons="icons" :size="32" />
+              <MFloatIcon v-else name="app-window" :size="32" />
+              <span class="msp-carried__name">{{ carried.name }}</span>
+            </span>
+          </Transition>
         </span>
       </template>
     </MHandoffSpatial>
@@ -432,10 +438,16 @@ const explain = (e: TransferEventLike) =>
   e.reason === 'failed' || e.reason === 'refused' || e.reason === 'unsupported-kind' ? fillSpaceText(t.value.sendFailed, e.peer.name) : null
 
 /** The window being dragged, for the card under the pointer; kept after the drop, while the card leaves. */
-const carried = shallowRef<{ pointer: string; id: string; thumb: string | null; name: string; def: AppDefinition<any, any> | null } | null>(null)
+const carried = shallowRef<{ drag: number; pointer: string; id: string; thumb: string | null; name: string; def: AppDefinition<any, any> | null } | null>(null)
 /** No screen is next to this one: the drag goes nowhere, so no card. */
 const alone = ref(true)
 let carrying = false
+let drags = 0
+/** A picture that arrives (or goes) while its window is carried; after the drop the card keeps what it showed. */
+function followPicture(e: { id: string; thumbnail: string | null }) {
+  const c = carried.value
+  if (carrying && c?.id === e.id && c.thumb !== e.thumbnail) carried.value = { ...c, thumb: e.thumbnail }
+}
 function followCarried(s: Space) {
   if (!props.spatial) return
   const grabs = s.grabs()
@@ -446,7 +458,7 @@ function followCarried(s: Space) {
     if (g.kind !== 'move' || f?.kind !== 'window') continue
     carrying = true
     alone.value = !props.spatial.neighbours().some((n) => n.peer !== null)
-    carried.value = { pointer: g.pointer, id: g.id, thumb: s.thumbnailOf(g.id), name: nameOf(f), def: appOf(f) }
+    carried.value = { drag: ++drags, pointer: g.pointer, id: g.id, thumb: s.thumbnailOf(g.id), name: nameOf(f), def: appOf(f) }
     return
   }
 }
@@ -892,6 +904,7 @@ function build() {
     s.on('layout', () => reconcile(s)),
     s.on('grab', () => { markTargets(s); followCarried(s); if (pop.value) closePop() }),
     s.on('refused', (e) => emit('refused', e)),
+    s.on('thumbnail', followPicture),
   ]
   reconcile(s)
   teardown = () => {
@@ -904,6 +917,8 @@ function build() {
     timers.forEach((id) => clearTimeout(id))
     timers.clear()
     pop.value = null
+    carrying = false
+    carried.value = null
     cancelAnimationFrame(frame1)
     cancelAnimationFrame(frame2)
     still.value = false
@@ -1002,6 +1017,27 @@ defineExpose({
 }
 .msp > .msp__notice {
   --mh-z: var(--msp-z-handoff, 9000);
+}
+.msp-carried-box {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+/* The two layers of a cross-fade add up (`plus-lighter`): one picture over another never dips towards the card's ground. */
+.msp-carried-box > .msp-carried {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: plus-lighter;
+}
+.msp-carried-enter-active,
+.msp-carried-leave-active {
+  transition: opacity calc(var(--msp-ms) / 2) var(--msp-ease);
+}
+.msp-carried-enter-from,
+.msp-carried-leave-to {
+  opacity: 0;
 }
 .msp-carried {
   box-sizing: border-box;
@@ -1791,7 +1827,9 @@ defineExpose({
     animation: none;
   }
   .msp-held-fade-enter-active,
-  .msp-held-fade-leave-active {
+  .msp-held-fade-leave-active,
+  .msp-carried-enter-active,
+  .msp-carried-leave-active {
     transition: none;
   }
   .msp-pop-enter-active,
