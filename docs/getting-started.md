@@ -62,15 +62,15 @@ A block to copy, light by default and dark with the system setting:
   --accent: #FAFAFA;
   --border: #E4E6E8;
   --ring: #9FA7AD;
-  --primary: #F5FB5F;
-  --primary-foreground: #3C330E;
+  --primary: #0E7C86;
+  --primary-foreground: #FFFFFF;
   --destructive: #D33730;
   --destructive-foreground: #FBF1F0;
-  --chart-1: #F5FB5F;
-  --chart-2: #E3E74D;
-  --chart-3: #C4BD3D;
-  --chart-4: #9A8F30;
-  --chart-5: #7C6E25;
+  --chart-1: #0E7C86;
+  --chart-2: #0B666E;
+  --chart-3: #095258;
+  --chart-4: #073E43;
+  --chart-5: #052D30;
   --glass-filter: blur(18px) saturate(160%) brightness(1.08);
   --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.5);
 }
@@ -88,11 +88,11 @@ A block to copy, light by default and dark with the system setting:
     --accent: #242A2D;
     --border: #333B3F;
     --ring: #55636A;
-    --primary: #E9F149;
-    --primary-foreground: #17180E;
+    --primary: #22AEBD;
+    --primary-foreground: #031A1D;
     --destructive: #F1565C;
     --destructive-foreground: #FFD1CE;
-    --chart-1: #E9F149;
+    --chart-1: #22AEBD;
     --chart-2: #5AD151;
     --chart-3: #00F4C4;
     --chart-4: #F0965E;
@@ -103,7 +103,7 @@ A block to copy, light by default and dark with the system setting:
 }
 ```
 
-Yellow (`--primary`) is meant as a background under `--primary-foreground`, not as a text colour.
+`--primary` is meant as a background under `--primary-foreground`.
 
 ## A first window
 

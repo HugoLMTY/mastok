@@ -60,9 +60,11 @@ try {
 
   const favicon = readFileSync(join(site, 'public/favicon.svg'), 'utf8')
     .replace(' rx="8"', '')
+  // The icon's ground is the tile's colour.
+  const ground = favicon.match(/<rect[^>]*fill="(#[0-9a-f]+)"/i)[1]
   await page.setViewportSize({ width: 180, height: 180 })
   await page.setContent(
-    `<body style="margin:0;height:180px;display:grid;place-items:center;background:#F5FB5F">
+    `<body style="margin:0;height:180px;display:grid;place-items:center;background:${ground}">
       <img width="180" height="180" src="data:image/svg+xml,${encodeURIComponent(favicon)}" />`,
     { waitUntil: 'load' },
   )
