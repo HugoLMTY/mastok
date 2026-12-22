@@ -104,10 +104,12 @@ const t = useMAppsTexts(() => props.texts)
 .ma-icon__tile .ma-glyph {
   font-size: max(10px, calc(var(--_size) * 0.34));
 }
-.ma-icon:hover .ma-icon__tile {
+.ma-icon:hover .ma-icon__tile,
+.ma-icon[data-gos-air] .ma-icon__tile {
   filter: brightness(1.06);
 }
-.ma-icon:active .ma-icon__tile {
+.ma-icon:active .ma-icon__tile,
+.ma-icon[data-gos-air="down"] .ma-icon__tile {
   transform: scale(0.94);
 }
 .ma-icon:focus-visible {
@@ -129,7 +131,8 @@ const t = useMAppsTexts(() => props.texts)
   .ma-icon__tile {
     transition: none;
   }
-  .ma-icon:active .ma-icon__tile {
+  .ma-icon:active .ma-icon__tile,
+  .ma-icon[data-gos-air="down"] .ma-icon__tile {
     transform: none;
   }
 }

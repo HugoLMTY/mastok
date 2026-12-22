@@ -610,6 +610,14 @@ defineExpose({ bridge: b })
     background: color-mix(in srgb, var(--mh-fill, var(--primary, #3d6be5)) 88%, #000);
   }
 }
+.mhb-btn[data-gos-air]:not(:disabled),
+.mhb-near[data-gos-air]:not(:disabled),
+.mhb-iconbtn[data-gos-air]:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
+}
+.mhb-btn--primary[data-gos-air]:not(:disabled) {
+  background: color-mix(in srgb, var(--mh-fill, var(--primary, #3d6be5)) 88%, #000);
+}
 .mhb-panel button:focus-visible,
 .mhb-input:focus-visible {
   outline: 2px solid var(--ring, #3d6be5);

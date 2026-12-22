@@ -94,7 +94,8 @@ function onKey(e: KeyboardEvent) {
 }
 
 .m-resize:hover,
-.m-resize--active {
+.m-resize--active,
+.m-resize[data-gos-air] {
   opacity: 1;
 }
 

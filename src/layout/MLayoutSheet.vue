@@ -540,6 +540,9 @@ function onKey(e: KeyboardEvent) {
     background: var(--muted);
   }
 }
+.ml-sheet__close[data-gos-air] {
+  background: var(--muted);
+}
 .ml-sheet__body {
   flex: 1 1 auto;
   min-height: 0;

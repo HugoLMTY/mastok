@@ -194,12 +194,16 @@ function onClick(e: MouseEvent) {
     background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
   }
 }
+.mh-handle[data-gos-air] {
+  background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
+}
 .mh-handle:focus-visible {
   outline: 2px solid var(--ring, #3d6be5);
   outline-offset: 2px;
 }
 .mh-handle.mh-handle--open,
-.mh-handle.mh-handle--open:hover {
+.mh-handle.mh-handle--open:hover,
+.mh-handle.mh-handle--open[data-gos-air] {
   background: var(--primary, #3d6be5);
   color: var(--primary-foreground, #fff);
 }

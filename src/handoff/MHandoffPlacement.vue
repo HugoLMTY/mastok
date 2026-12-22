@@ -839,6 +839,13 @@ async function doReset() {
     background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
   }
 }
+.mhpl-dev[data-gos-air],
+.mhpl-chip[data-gos-air] {
+  border-color: var(--foreground, #18181b);
+}
+.mhpl-btn[data-gos-air]:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
+}
 @media (prefers-reduced-motion: reduce) {
   .mhpl-dev,
   .mhpl-tray {

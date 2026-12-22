@@ -520,6 +520,9 @@ onBeforeUnmount(() => {
     background: color-mix(in srgb, var(--card, #fff) 96%, transparent);
   }
 }
+.mp-ping-chip[data-gos-air] {
+  background: color-mix(in srgb, var(--card, #fff) 96%, transparent);
+}
 .mp-ping-chip:focus-visible {
   outline: 2px solid var(--mp-color, #3d6be5);
   outline-offset: 2px;

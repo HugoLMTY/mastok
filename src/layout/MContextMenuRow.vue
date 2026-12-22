@@ -135,7 +135,8 @@ function onEnter(ev: PointerEvent): void {
 }
 .mcm-row:not(.is-disabled):hover,
 .mcm-row.is-focused,
-.mcm-row.is-open {
+.mcm-row.is-open,
+.mcm-row:not(.is-disabled)[data-gos-air] {
   background: color-mix(in srgb, var(--foreground) 11%, transparent);
 }
 .mcm-row.is-focused {

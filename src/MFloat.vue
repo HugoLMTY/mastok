@@ -857,7 +857,8 @@ defineExpose({ panel, state, el: rootEl })
   border-radius: 12px;
 }
 
-.m-float__btn:hover {
+.m-float__btn:hover,
+.m-float__btn[data-gos-air] {
   background: var(--mf-glass-accent);
   color: var(--foreground);
 }
@@ -1005,7 +1006,8 @@ defineExpose({ panel, state, el: rootEl })
 }
 
 /* The grip shows a little more while the window is hovered. */
-.m-float:hover > .m-resize:not(:hover):not(.m-resize--active) {
+.m-float:hover > .m-resize:not(:hover):not([data-gos-air]):not(.m-resize--active),
+.m-float[data-gos-air] > .m-resize:not(:hover):not([data-gos-air]):not(.m-resize--active) {
   opacity: 0.8;
 }
 

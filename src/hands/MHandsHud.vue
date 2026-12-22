@@ -643,7 +643,8 @@ onBeforeUnmount(() => {
 }
 
 .m-hands-hud__cam:hover,
-.m-hands-hud__cam:focus-visible { opacity: 1; }
+.m-hands-hud__cam:focus-visible,
+.m-hands-hud__cam[data-gos-air] { opacity: 1; }
 .m-hands-hud__cam:focus-visible { outline: 2px solid var(--ring, #3d6be5); outline-offset: calc(var(--u) * -0.6); }
 .m-hands-hud__cam--off { opacity: 0.4; }
 .m-hands-hud__cam--soft { animation: m-hands-pulse 1800ms ease-in-out infinite; }

@@ -211,7 +211,8 @@ onBeforeUnmount(() => clearTimeout(beatTimer))
   transition: background-color 0.15s ease, opacity 0.2s ease;
 }
 
-.m-hands-chip__main:hover {
+.m-hands-chip__main:hover,
+.m-hands-chip__main[data-gos-air] {
   background: color-mix(in srgb, var(--foreground, #18181b) 8%, transparent);
 }
 
@@ -318,7 +319,8 @@ onBeforeUnmount(() => clearTimeout(beatTimer))
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.m-hands-chip__side:hover {
+.m-hands-chip__side:hover,
+.m-hands-chip__side[data-gos-air] {
   color: var(--foreground, #18181b);
 }
 

@@ -490,6 +490,11 @@ defineExpose({
     background: var(--muted);
   }
 }
+.msp-card__close[data-gos-air],
+.msp-card--add[data-gos-air],
+.msp-card--app[data-gos-air] {
+  background: var(--muted);
+}
 .msp-fade-enter-active,
 .msp-fade-leave-active {
   transition: opacity var(--msp-ms, 300ms) var(--msp-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
