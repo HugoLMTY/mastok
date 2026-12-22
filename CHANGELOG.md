@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- MHome: the page bar keeps its place whatever the order of the style sheets in the bundle. It could fall under the home when `MPagesNav`'s own rule came last (as in the built documentation site); the page track was exposed to the same order.
+
+## 0.6.0-rc.9 (2026-12-22)
+
+The resize grip follows the corner of its window. Everything else of rc.8 below is unchanged.
+
+- MFloat, MResizeHandle: the arc of the grip follows `--mf-radius`, live, instead of a radius fixed by the window's size. A theme that changes the corners of the windows no longer leaves the grip behind.
+- MResizeHandle: `radius` has no default any more. Left out, the arc reads the inherited `--mf-radius` (20px without one, as before); a value in px wins.
+
 ## 0.6.0-rc.8 (2026-12-22)
 
 The card of a window sent to another screen shows its picture, with gesture-os 0.9.0-rc.8. Everything else of rc.7 below is unchanged.

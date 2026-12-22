@@ -1,0 +1,52 @@
+/* The theme variables of mastok's getting-started guide. */
+:root {
+  --background: #FFFFFF;
+  --foreground: #080A0B;
+  --card: #FFFFFF;
+  --card-foreground: #080A0B;
+  --popover: #FFFFFF;
+  --popover-foreground: #080A0B;
+  --muted: #F4F5F5;
+  --muted-foreground: #6F777D;
+  --accent: #FAFAFA;
+  --border: #E4E6E8;
+  --ring: #9FA7AD;
+  --primary: #F5FB5F;
+  --primary-foreground: #3C330E;
+  --destructive: #D33730;
+  --destructive-foreground: #FBF1F0;
+  --chart-1: #F5FB5F;
+  --chart-2: #E3E74D;
+  --chart-3: #C4BD3D;
+  --chart-4: #9A8F30;
+  --chart-5: #7C6E25;
+  --glass-filter: blur(18px) saturate(160%) brightness(1.08);
+  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #090B0C;
+    --foreground: #ECEEF0;
+    --card: #15181A;
+    --card-foreground: #ECEEF0;
+    --popover: #1E2325;
+    --popover-foreground: #ECEEF0;
+    --muted: #1E2325;
+    --muted-foreground: #ABB5BB;
+    --accent: #242A2D;
+    --border: #333B3F;
+    --ring: #55636A;
+    --primary: #E9F149;
+    --primary-foreground: #17180E;
+    --destructive: #F1565C;
+    --destructive-foreground: #FFD1CE;
+    --chart-1: #E9F149;
+    --chart-2: #5AD151;
+    --chart-3: #00F4C4;
+    --chart-4: #F0965E;
+    --chart-5: #57C0F3;
+    --glass-filter: blur(18px) saturate(160%) brightness(0.72);
+    --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  }
+}

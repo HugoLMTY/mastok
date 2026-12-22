@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="common.css" />
+<style>
+  .ground { height: 375px; }
+  /* The floor: a line grid seen from above, faded out by a mask. */
+  .floor { position: absolute; inset: 0; overflow: hidden; mask-image: radial-gradient(65% 55% at 62% 100%, #000 20%, transparent 100%); }
+  .floor::before {
+    content: '';
+    position: absolute;
+    top: 210px;
+    left: -500px;
+    width: 2000px;
+    height: 500px;
+    background-image:
+      linear-gradient(90deg, color-mix(in srgb, var(--foreground) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--foreground) 6%, transparent) 1px, transparent 1px);
+    background-size: 34px 34px;
+    transform-origin: 50% 0;
+    transform: perspective(600px) rotateX(48deg) rotateZ(-17deg);
+  }
+  .plane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    transform-origin: 0 0;
+  }
+  .map { width: 1440px; height: 810px; border-radius: 30px; box-shadow: 0 30px 80px rgb(0 0 0 / 0.22); }
+  .window { box-shadow: 0 34px 50px -6px rgb(0 0 0 / 0.28), 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent); }
+  .mark { position: absolute; top: 92.5px; left: 53px; width: 47.5px; height: 47.5px; }
+  h1 { position: absolute; top: 85px; left: 116px; font: 700 52px/62px 'Sora Variable', sans-serif; letter-spacing: -0.032em; }
+  .lead { position: absolute; z-index: 1; top: 167px; left: 53px; color: var(--muted-foreground); font-size: 20.8px; line-height: 28px; white-space: pre; }
+  ul { position: absolute; top: 248px; left: 53px; display: flex; gap: 7px; list-style: none; }
+  li {
+    display: grid;
+    place-items: center;
+    height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+  li:first-child { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); font-weight: 500; }
+</style>
+<body>
+  <div class="ground">
+    <div class="floor"></div>
+    <!-- The site's favicon, the mark of the brand. -->
+    <img class="mark" src="/public/favicon.svg" alt="" />
+    <h1>mastok</h1>
+    <p class="lead"></p>
+    <ul class="mono"></ul>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    const ground = document.querySelector('.ground')
+    document.querySelector('.lead').textContent = fr
+      ? 'Des composants Vue pour les interfaces\nque l’on prend en main.'
+      : 'Vue components for interfaces\nyou can pick up and move.'
+    for (const chip of fr ? ['fenêtres', 'menus', 'accueil', 'présence', 'mains'] : ['windows', 'menus', 'home', 'presence', 'hands'])
+      el('li', { textContent: chip }, document.querySelector('ul'))
+
+    /** The CSS transform that takes a w × h box to four points (top left, top right, bottom right, bottom left). */
+    function project(w, h, to) {
+      const from = [[0, 0], [w, 0], [w, h], [0, h]]
+      const rows = from.flatMap(([x, y], i) => {
+        const [u, v] = to[i]
+        return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]]
+      })
+      for (let col = 0; col < 8; col++) {
+        const pivot = rows.slice(col).reduce((best, row, i) => (Math.abs(row[col]) > Math.abs(rows[best][col]) ? col + i : best), col)
+        ;[rows[col], rows[pivot]] = [rows[pivot], rows[col]]
+        for (let r = 0; r < 8; r++) {
+          if (r === col) continue
+          const k = rows[r][col] / rows[col][col]
+          rows[r] = rows[r].map((value, c) => value - k * rows[col][c])
+        }
+      }
+      const [a, b, c, d, e, f, g, i] = rows.map((row, n) => row[8] / row[n])
+      return `matrix3d(${[a, d, 0, g, b, e, 0, i, 0, 0, 1, 0, c, f, 0, 1].join(',')})`
+    }
+    // Corners in the pixels of the 2000 × 750 picture.
+    const css = (points) => points.map(([x, y]) => [x / 2, y / 2])
+    const map = el('img', { src: DATA.map, alt: '', className: 'plane map' }, ground)
+    map.style.transform = project(1440, 810, css([[798, 326], [1859, 24], [2220, 414], [962, 884]]))
+    const QUADS = {
+      'scene-match': [[872, 268], [1274, 163], [1332, 262], [916, 392]],
+      'scene-layers': [[1552, 103], [1806, 32], [1960, 212], [1694, 302]],
+      'scene-log': [[970, 457], [1368, 341], [1484, 557], [1062, 696]],
+    }
+    for (const { id, shot, box, radius } of DATA.windows) {
+      const window = el('img', { src: shot, alt: '', className: 'plane window' }, ground)
+      Object.assign(window.style, { width: `${box.width}px`, height: `${box.height}px`, borderRadius: radius })
+      window.style.transform = project(box.width, box.height, css(QUADS[id]))
+    }
+  </script>
+</body>

@@ -5,7 +5,8 @@
 
   Props
   - corner   'r' (bottom right, default) or 'l' (bottom left, mirrored)
-  - radius   the parent's corner radius in px (default 20): the arc follows it
+  - radius   the parent's corner radius in px. Left out, the arc follows the CSS variable `--mf-radius` it inherits (20px
+             without one), so a theme that rounds the windows more or less, live, moves the arc with them
   - label    name read by screen readers, and tooltip
   - active   while it is being dragged (fully visible)
   - axis     what the grip changes: 'xy' (default), 'x' (width only) or 'y' (height only); sets the cursor
@@ -27,6 +28,7 @@
     type="button"
     class="m-resize"
     :class="[`m-resize--${corner}`, { 'm-resize--active': active, 'm-resize--edge': edge, 'm-resize--x': axis === 'x', 'm-resize--y': axis === 'y' }]"
+    :style="radius === undefined ? undefined : { '--m-resize-radius': `${radius}px` }"
     :aria-label="label"
     :title="label"
     v-bind="NO_DRAG"
@@ -35,29 +37,22 @@
     @contextmenu.prevent
     @keydown="onKey"
   >
-    <svg class="m-resize__arc" :width="box" :height="box" :viewBox="`0 0 ${box} ${box}`" aria-hidden="true">
-      <path :d="`M ${arc} 0 A ${arc} ${arc} 0 0 1 0 ${arc}`" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+    <!-- A quarter circle drawn once and sized by CSS; the stroke keeps its width whatever the radius. -->
+    <svg class="m-resize__arc" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M 100 0 A 100 100 0 0 1 0 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
     </svg>
     <span class="m-resize__bar" aria-hidden="true" />
   </button>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { NO_DRAG } from './types'
 
 const props = withDefaults(
   defineProps<{ corner?: 'l' | 'r'; radius?: number; label?: string; active?: boolean; keyboard?: boolean; axis?: 'xy' | 'x' | 'y'; edge?: boolean }>(),
-  { corner: 'r', radius: 20, label: 'Redimensionner', active: false, keyboard: true, axis: 'xy', edge: false },
+  { corner: 'r', radius: undefined, label: 'Redimensionner', active: false, keyboard: true, axis: 'xy', edge: false },
 )
 const emit = defineEmits<{ nudge: [dx: number, dy: number] }>()
-
-/** Distance of the arc from the window's edge, in px. */
-const INSET = 4
-/** Inner radius of the parent's corner (its 1 px border excluded) = side of the box the arc is drawn in. */
-const box = computed(() => Math.max(8, props.radius - 1))
-/** The arc is centred on the parent's corner centre: radius = corner radius minus the inset. */
-const arc = computed(() => Math.max(4, box.value - INSET))
 
 const ARROWS: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }
 function onKey(e: KeyboardEvent) {
@@ -127,10 +122,14 @@ function onKey(e: KeyboardEvent) {
   cursor: ns-resize;
 }
 
+/* 4 px from the window's edge and centred on its corner's centre: the radius is the corner's, minus its 1 px border and
+   those 4 px. */
 .m-resize__arc {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: 4px;
+  bottom: 4px;
+  width: max(4px, calc(var(--m-resize-radius, var(--mf-radius, 20px)) - 5px));
+  height: max(4px, calc(var(--m-resize-radius, var(--mf-radius, 20px)) - 5px));
   overflow: visible;
   pointer-events: none;
 }
@@ -169,7 +168,7 @@ function onKey(e: KeyboardEvent) {
 
 .m-resize--l .m-resize__arc {
   right: auto;
-  left: 0;
+  left: 4px;
   transform: scaleX(-1);
 }
 

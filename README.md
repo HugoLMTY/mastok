@@ -5,7 +5,7 @@
 
 <p align="center">
   <b>English</b> · <a href="README.fr.md">Français</a><br>
-  <a href="#quick-start">Quick start</a> · <a href="#powered-by-gestureos">GestureOS</a> · <a href="#every-component-live">Components</a> · <a href="#documentation">Documentation</a> · <a href="#status">Status</a>
+  <a href="#quick-start">Quick start</a> · <a href="#powered-by-gestureos">GestureOS</a> · <a href="#every-component-live">Components</a> · <a href="#documentation">Documentation</a> · <a href="#status">Status</a> · <a href="docs/compare.md">Compared to</a> · <a href="https://stackblitz.com/github/HugoLMTY/mastok/tree/main/examples/starter">Starter on StackBlitz</a>
 </p>
 
 Mastok is a set of Vue 3 components for apps people handle directly: windows over a map, menus around a 3D view, a home
@@ -179,6 +179,12 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Bridges](docs/bridges.md) | Linking the screen of another account |
 | [Hands](docs/hands.md) | Status, preview, viewfinder, HUD |
 | [Contributing](CONTRIBUTING.md) | Tests, playground, docs site, releases |
+
+## Contributing
+
+Mastok is a side project, and for now I keep the code in my own hands: pull requests from outside are not accepted yet.
+Issues are welcome, for a bug, a question or an idea. And feel free to fork the project: it is MIT-licensed.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the set-up, the commands and where things are.
 
 ## Built with
 
