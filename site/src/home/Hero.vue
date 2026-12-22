@@ -12,7 +12,7 @@
         <pre tabindex="0"><code>{{ INSTALL }}</code></pre>
         <CopyButton :text="INSTALL" />
       </div>
-      <a class="s-hero__more" href="https://hugolmty.github.io/gesture-os/" target="_blank" rel="noopener">{{ locale === 'fr' ? 'Voir tout ce qu’on peut en faire' : 'See what you can make with it' }} →</a>
+      <a class="s-hero__more" href="https://gesture-os.com/" target="_blank" rel="noopener">{{ locale === 'fr' ? 'Voir tout ce qu’on peut en faire' : 'See what you can make with it' }} →</a>
     </div>
 
     <div class="s-hero__scene" :class="{ 's-hero__scene--still': stopped }" aria-hidden="true">

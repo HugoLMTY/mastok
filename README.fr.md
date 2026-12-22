@@ -105,7 +105,7 @@ Utilisez-le seul si vous dessinez votre propre interface, ou avec Mastok pour av
 
 ## Chaque composant, en direct
 
-**[hugolmty.github.io/mastok](https://hugolmty.github.io/mastok/)** : une page par composant, avec des démos à prendre en
+**[mastok.gesture-os.com](https://mastok.gesture-os.com/)** : une page par composant, avec des démos à prendre en
 main, leur code, et les props lues dans les sources.
 
 <p><picture>

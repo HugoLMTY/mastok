@@ -1,7 +1,7 @@
 # The docs site
 
 The component docs and live demos, put online from `main` by `.github/workflows/site.yml`:
-https://hugolmty.github.io/mastok/
+https://mastok.gesture-os.com/
 
 ```sh
 npm ci            # at the root of the repository

@@ -18,7 +18,7 @@
     "type": "git",
     "url": "git+https://github.com/HugoLMTY/mastok.git"
   },
-  "homepage": "https://hugolmty.github.io/mastok/",
+  "homepage": "https://mastok.gesture-os.com/",
   "bugs": "https://github.com/HugoLMTY/mastok/issues",
   "publishConfig": {
     "access": "public"
