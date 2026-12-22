@@ -91,6 +91,12 @@ it.
 `node shoot.cjs <dir>` takes screenshots and `node drive.cjs` sends real pointer events. Both need the dev server
 on port 5199, and Playwright installed on your machine (it is not a dependency of the playground).
 
+`?air=mouse` and `?air=hands` on any page put an air pointer over it (the mouse, or a drawn hand that aims at the mouse).
+`node drive-air.cjs <dir>` checks this and takes screenshots. Both need a gesture-os with `createAirPointer` in
+`playground/node_modules` (the release after 0.9.0-rc.9, or a local build of it).
+
+A new `:hover` or `:active` rule needs its `[data-gos-air]` twin: `tests/air-twins.test.ts` says which one is missing.
+
 The address picks the page. The default one shows `MFloat`. `#hands` shows the hands components with made-up data
 (`?light` for the light theme) and `#layout` shows `MLayout`. `?pages=1`, `?apps=1`, `?home=1`, `?space=1`, `?drag=1`,
 `?handoff=1`, `?spatial=1`, `?placement=1`, `?bridge=1`, `?presence=1` and `?places=1` show the matching entry, and

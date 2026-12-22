@@ -84,7 +84,8 @@ l'autre écran est posé sur la table à côté, poussez la vue à travers le bo
 ## Les mains, et le moyen de s'en passer
 
 Avec le suivi des mains de GestureOS, Mastok montre ce que font les mains : état, viseur, anneaux d'appui, courts
-messages. Le glisser-déposer a son équivalent au clavier, une feuille « Déplacer vers… ».
+messages. Le glisser-déposer a son équivalent au clavier, une feuille « Déplacer vers… ». Les styles de survol répondent
+aussi à un curseur gestuel qui vise à distance.
 
 → [Mains](docs/hands.md) · [Glisser-déposer](docs/drag.md)
 
