@@ -180,6 +180,10 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Hands](docs/hands.md) | Status, preview, viewfinder, HUD |
 | [Contributing](CONTRIBUTING.md) | Tests, playground, docs site, releases |
 
+## Contributing
+
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Built with
 
 [Vue](https://vuejs.org), [GestureOS](https://github.com/HugoLMTY/gesture-os), and optionally
