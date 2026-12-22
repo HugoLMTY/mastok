@@ -405,11 +405,13 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview })
   /* What the bar takes at the bottom: its buttons, its padding and border, and its distance from the edge. */
   --_navroom: var(--mhm-nav-room, calc(var(--mpg-target) + 14px + var(--_u) * 3));
 }
-.mhm__pages {
+/* Two classes: each of these is also the root of a component whose own one-class rule sets `position`, and the order of the
+   two style sheets in a bundle must not decide which wins. */
+.mhm .mhm__pages {
   position: absolute;
   inset: 0;
 }
-.mhm__nav {
+.mhm .mhm__nav {
   position: absolute;
   left: var(--mhm-nav-left, 50%);
   top: var(--mhm-nav-top, auto);
