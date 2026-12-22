@@ -1,6 +1,14 @@
 # Contributing
 
-How to work on mastok: repository layout, commands, the playground, the docs site, releases and bug reports.
+Mastok is a side project, and for now I keep the code in my own hands: **pull requests from outside are not accepted
+yet**. What helps today:
+
+- an issue, for a bug, a question or an idea;
+- a fork: the project is MIT-licensed, so take it where you need it;
+- telling what you built with it.
+
+The rest of this page is for working on the code in a fork, and is also how the repository itself is worked on:
+repository layout, commands, the playground, the docs site, releases and bug reports.
 
 - [Repository layout](#repository-layout)
 - [Develop](#develop)
@@ -37,19 +45,19 @@ npm ci
 
 gesture-os and anubis-ui come from npm.
 
-Before a pull request:
+To check a change:
 
 ```sh
 npm run typecheck
 npm test
 ```
 
-CI runs both on every pull request. `npm pack` shows what would be published.
+CI runs both on this repository's branches. `npm pack` shows what would be published.
 
-A change to a component's API (props, events, slots, exports) comes with its page in `docs/` in the same pull request.
+A change to a component's API (props, events, slots, exports) comes with its page in `docs/` in the same change.
 Add a line about your change to `CHANGELOG.md`, under an *Unreleased* heading at the top (create it if it is not there),
-and do not change `version` in `package.json` unless you are preparing a release. Pull requests target `main`; work for
-the coming minor version targets `next` (see [Releasing](#releasing)).
+and do not change `version` in `package.json` unless you are preparing a release. The current version lives on `main`; work for
+the coming minor version goes to `next` (see [Releasing](#releasing)).
 
 ## Tests
 

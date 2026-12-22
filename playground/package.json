@@ -12,7 +12,7 @@
     "@lucide/vue": "^1.0.0",
     "anubis-ui": "^1.5.0",
     "gesture-os": "0.9.0-rc.8",
-    "mastok": "file:vendor/mastok-0.6.0-rc.8.tgz",
+    "mastok": "file:vendor/mastok-0.6.0-rc.9.tgz",
     "vue": "^3.5.0"
   },
   "devDependencies": {

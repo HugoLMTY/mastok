@@ -1,7 +1,7 @@
 {
   "name": "mastok",
-  "version": "0.6.0-rc.8",
-  "description": "Vue 3 components for apps you handle directly: floating windows, menus as data, a home screen, presence cursors, handoff between screens. Driven by GestureOS.",
+  "version": "0.6.0-rc.9",
+  "description": "Vue 3 components for windows, menus, home screens, shared cursors, screen-to-screen handoff and hand tracking. Mastok draws, gesture-os handles the gestures.",
   "keywords": [
     "vue",
     "vue3",
