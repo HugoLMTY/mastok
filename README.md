@@ -9,7 +9,7 @@
 </p>
 
 Mastok is a set of Vue 3 components for apps people handle directly: windows over a map, menus around a 3D view, a home
-screen on a wall, a view thrown to the next screen. Mastok draws, and [**GestureOS**](https://www.npmjs.com/package/gesture-os)
+screen on a wall, a view thrown to the next screen. Mastok draws, and [**GestureOS**](https://github.com/HugoLMTY/gesture-os)
 handles the gestures.
 
 <p><picture>
@@ -90,7 +90,7 @@ messages. Drag and drop comes with its keyboard twin, a “Move to…” sheet.
 
 ## Powered by GestureOS
 
-[**GestureOS**](https://www.npmjs.com/package/gesture-os) (`gesture-os` on npm) is the engine under Mastok, a library of its
+[**GestureOS**](https://github.com/HugoLMTY/gesture-os) (`gesture-os` on npm) is the engine under Mastok, a library of its
 own with no dependency and no framework. It turns a mouse, a finger, a pen, a gamepad or a bare hand into the same few
 gestures, and gives each one a single owner: a window you drag never fights with the map below it.
 
@@ -182,7 +182,7 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 
 ## Built with
 
-[Vue](https://vuejs.org), [GestureOS](https://www.npmjs.com/package/gesture-os), and optionally
+[Vue](https://vuejs.org), [GestureOS](https://github.com/HugoLMTY/gesture-os), and optionally
 [anubis-ui](https://github.com/HugoLMTY/anubis-ui). The icons drawn by the components come from [Lucide](https://lucide.dev)
 (ISC licence), a few of them from Feather (MIT): [notices](THIRD_PARTY_LICENSES.md).
 

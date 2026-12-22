@@ -60,6 +60,14 @@ $ease: cubic-bezier(0.3, 1.15, 0.4, 1);
   min-width: 0;
   padding: 32px 24px 0;
 }
+.s-hero__more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--s-target);
+  margin-top: 10px;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
 .s-hero__scene {
   container-type: inline-size;
   min-width: 0;

@@ -10,7 +10,7 @@ Install mastok, give it its theme variables and put a first floating window on s
 - [Language](#language)
 
 Mastok only draws. It has no gesture logic of its own: windows, layouts and the other behaviours come from
-[gesture-os](https://www.npmjs.com/package/gesture-os). It needs no component framework and no icon package: the few
+[gesture-os](https://github.com/HugoLMTY/gesture-os). It needs no component framework and no icon package: the few
 Lucide icons it draws are inline SVG (from lucide-static 1.91.0, ISC license).
 
 ## Install
