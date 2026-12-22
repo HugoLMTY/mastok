@@ -666,52 +666,6 @@ td.s-empty {
   text-align: right;
 }
 
-// ---- home
-.s-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.s-card {
-  padding: 16px;
-  border: 1px solid var(--s-line);
-  border-radius: 16px;
-  background: var(--card);
-  color: var(--card-foreground);
-}
-.s-card h3 {
-  margin: 0;
-  font: 500 13px var(--s-mono);
-}
-.s-card p {
-  margin: 6px 0 10px;
-  color: var(--s-dim);
-  font-size: 14px;
-}
-.s-card__links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.s-card__links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--s-target);
-  font-size: 14px;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--s-line);
-  overflow-wrap: anywhere;
-}
-.s-card__links a:hover {
-  text-decoration-color: currentColor;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .s-drawer[open] {
     animation: none;

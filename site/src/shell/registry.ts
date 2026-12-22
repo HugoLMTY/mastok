@@ -1,55 +1,65 @@
 import type { Component } from 'vue'
 import type { Api, ComponentPage, Entry, Text } from '../contract'
 
-export const ENTRIES: { id: Entry; path: string; summary: Text }[] = [
+export const ENTRIES: { id: Entry; path: string; title: Text; summary: Text }[] = [
   {
     id: 'main',
     path: 'mastok',
+    title: { en: 'Windows', fr: 'Fenêtres' },
     summary: { en: 'A floating window drawn over a map or a 3D view.', fr: 'Une fenêtre flottante posée sur une carte ou une vue 3D.' },
   },
   {
     id: 'layout',
     path: 'mastok/layout',
+    title: { en: 'Menus', fr: 'Menus' },
     summary: { en: 'The menus of a view: dock, rail, strips, launcher, bottom sheet.', fr: 'Les menus d’une vue : dock, rail, bandeaux, lanceur, tiroir du bas.' },
   },
   {
     id: 'pages',
     path: 'mastok/pages',
+    title: { en: 'Pages', fr: 'Pages' },
     summary: { en: 'Pages that glide side by side, with a bar of dots.', fr: 'Des pages qui glissent côte à côte, avec une barre de points.' },
   },
   {
     id: 'home',
     path: 'mastok/home',
+    title: { en: 'Home', fr: 'Accueil' },
     summary: { en: 'A home screen: tiles, pages of tiles and their overview.', fr: 'Un écran d’accueil : tuiles, pages de tuiles et leur vue d’ensemble.' },
   },
   {
     id: 'apps',
     path: 'mastok/apps',
+    title: { en: 'Apps', fr: 'Applications' },
     summary: { en: 'Applications in one page: stage, switcher and icons.', fr: 'Des applications dans une page : scène, sélecteur et icônes.' },
   },
   {
     id: 'space',
     path: 'mastok/space',
+    title: { en: 'Space', fr: 'Espace' },
     summary: { en: 'A free page of application windows.', fr: 'Une page libre de fenêtres d’applications.' },
   },
   {
     id: 'drag',
     path: 'mastok/drag',
+    title: { en: 'Drag and drop', fr: 'Glisser-déposer' },
     summary: { en: 'Drag and drop of cards onto folders, with a way without dragging.', fr: 'Glisser des cartes vers des dossiers, avec une voie sans glisser.' },
   },
   {
     id: 'presence',
     path: 'mastok/presence',
+    title: { en: 'Presence', fr: 'Présence' },
     summary: { en: 'Who is on a shared view: cursors, avatars, follow.', fr: 'Qui est sur une vue partagée : curseurs, avatars, suivi.' },
   },
   {
     id: 'handoff',
     path: 'mastok/handoff',
+    title: { en: 'Handoff', fr: 'Transfert' },
     summary: { en: 'Send a view to another screen, or link with another account.', fr: 'Envoyer une vue vers un autre écran, ou se relier à un autre compte.' },
   },
   {
     id: 'hands',
     path: 'mastok/hands',
+    title: { en: 'Hands', fr: 'Mains' },
     summary: { en: 'The display of hand tracking: status, preview, viewfinder, HUD.', fr: 'L’affichage du suivi des mains : état, aperçu, viseur, HUD.' },
   },
 ]
