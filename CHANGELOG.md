@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Space: the card under the pointer of a window dragged to another screen follows the space's `thumbnail` event: a fresh picture of the window that arrives during the drag (or one that is removed) replaces what the card shows, with a short cross-fade (none with `prefers-reduced-motion`) and no change of size. gesture-os asks for that picture in a version after 0.9.0-rc.7; with 0.9.0-rc.7 nothing breaks, there is simply no event during the drag. No new version, no dependency change.
+- Playground: the applications of `?space=1&send=1` have a `thumbnail()`.
+
 ## 0.6.0-rc.7 (2026-12-22)
 
 No change in the components since rc.6: the first version under the MIT licence.
