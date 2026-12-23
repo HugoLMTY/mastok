@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0-rc.16 (2026-12-23)
+
+The overview of the pages from the editing, and the fists of gesture-os 0.9.0-rc.15 in the HUD. Everything else of rc.15 below is unchanged.
+
+- Home: `MHome` gains `editPages`. The editing bar then has a *Pages* button (new text `pages`; under 420 px its icon alone) that opens the overview of the pages; once the overview has closed, a page chosen or not, the editing starts again when the page shown is a grid. With `editPages` and no `overviewButton`, the overview is reached from the editing only. Without the prop nothing changes.
+- Hands: `MHandsHud` draws the fists of gesture-os 0.9.0-rc.15. The hold ring knows `fists` (two fists held; icon `hand-grab`, or `holdIcons.fists`); the long-press ring also follows `wall.grabHold`, the fist that grabbed and stays still; `hand:grabTap` and `hand:grabHold` ripple like a pinch and a long pinch. `holdsOff` takes `'fists'`, and `true` hides that ring too. `HandsLike.wall` has `hold.kind: 'fists'` and an optional `grabHold`. With an older gesture-os nothing changes.
+
 ## 0.6.0-rc.15 (2026-12-23)
 
 Fixes to the sticky notes, with gesture-os 0.9.0-rc.14 (which gives the reason of a refused note).
