@@ -84,6 +84,8 @@ export function useHandoffArrival(
     (h, _o, onCleanup) => {
       if (!h) return
       const off = h.on('received', (e) => {
+        // a note (`mastok/notes`) is not a view: it enters on its own layer, and the app's view does not move
+        if (e.kind === 'note') return
         const el = toValue(host)
         const ev = e as ReceivedEventLike
         opts.onArrive?.(ev)

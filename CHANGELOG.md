@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0-rc.12 (2026-12-23)
+
+Sticky notes, over `createNotes` of `gesture-os/handoff` (gesture-os 0.9.0-rc.12 or later). Everything else of rc.11 below is unchanged.
+
+- New entry `mastok/notes`: `MNotes` (the layer: floating notes and the pinned ones of the page), `MNote`, `MNoteButton`, `useNotes`, `notesLocalStore` (each tab keeps its notes, those of closed tabs are adopted), `notePreview` (the small picture a neighbour sees), texts in French and English. See [docs/notes.md](docs/notes.md).
+- A note is written or drawn on, pinned to a page, sent to another screen (from its menu, or by dragging it to an edge) and answered.
+- `MHandoffBar`: new props `notes` and `noteTexts`, event `note`: a "New note" button beside the handle. Without `notes` nothing changes.
+- The arrival animation of `MHandoff` (`useHandoffArrival`) leaves received items of kind `note` alone.
+- `MHandoffEdges`: the incoming card of a note says so (new texts `incomingNoteMove`, `incomingNoteCopy`).
+
 ## 0.6.0-rc.11 (2026-12-23)
 
 A tile of the home turns over to show its back, with gesture-os 0.9.0-rc.11. Everything else of rc.10 below is unchanged.
