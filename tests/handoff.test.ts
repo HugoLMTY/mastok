@@ -399,6 +399,19 @@ describe('MHandoffTargets', () => {
     expect(w.find('[data-target="a"]').attributes('data-state')).toBe('idle')
   })
 
+  it('a note on its way leaves the chips and `sending` alone', async () => {
+    const f = fakeHandoff([T('a')])
+    const { w, drag } = draw(f)
+    await w.find('.mh-handle').trigger('click')
+    f.emit.transfer({ kind: 'note', phase: 'offering' })
+    await flush()
+    expect(w.find('[data-target="a"]').attributes('data-state')).toBe('idle')
+    expect(drag().sending).toBeNull()
+    f.emit.transfer({ kind: 'note', phase: 'failed', reason: 'failed' })
+    await flush()
+    expect(w.find('[data-target="a"]').attributes('data-state')).toBe('idle')
+  })
+
   it('a send that throws is a failure, not an unhandled rejection', async () => {
     const f = fakeHandoff([T('a')])
     f.send.mockImplementationOnce(() => Promise.reject(new Error('boom')))
@@ -439,6 +452,16 @@ describe('MHandoffNotice', () => {
     f.emit.received()
     await nextTick()
     expect(line(w)).toBe('Reçu de Tablette')
+  })
+
+  it('says nothing about a note: it tells itself', async () => {
+    const f = fakeHandoff([T('a')])
+    const w = mountIt(MHandoffNotice, { handoff: f.handoff })
+    f.emit.sent({ kind: 'note' })
+    f.emit.received({ kind: 'note' })
+    f.emit.transfer({ kind: 'note', phase: 'failed', reason: 'failed' })
+    await flush()
+    expect(w.find('.mh-notice').exists()).toBe(false)
   })
 
   it('says why a send failed, one line per reason, and nothing for a cancel', async () => {

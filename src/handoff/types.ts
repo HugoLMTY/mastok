@@ -30,7 +30,9 @@ export interface TargetLike {
 
 export type TransferResultLike =
   | { ok: true; id: string; mode: TransferMode }
-  | { ok: false; id: string | null; reason: FailReason; message?: string }
+  | { ok: false; id: string | null; reason: FailReason; message?: string
+    /** The stable code of the other screen's refusal, when the view reads one (the notes). Absent: unknown. */
+    code?: string }
 
 export interface PeerLike {
   id: string
@@ -48,6 +50,8 @@ export interface TransferEventLike {
   reason?: FailReason
   /** Free text from the app or the library about a failure; may be technical (an error's message). */
   message?: string
+  /** As on the failed result. */
+  code?: string
 }
 
 /** `received` (on the target) and `sent` (on the source). */

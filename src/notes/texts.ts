@@ -25,6 +25,10 @@ export interface MNotesTexts {
   keepCopy: string
   reply: string
   replyGone: string
+  /** Why the other screen did not take the note (the `code` of a failed send). */
+  failSenderLimit: string
+  failLimit: string
+  failInvalid: string
   newNote: string
   notesFull: string
 }
@@ -49,6 +53,9 @@ export const DEFAULT_NOTES_TEXTS: MNotesTexts = {
   keepCopy: 'Garder une copie',
   reply: 'Répondre',
   replyGone: 'Cet écran n’est plus là',
+  failSenderLimit: '{name} a déjà trois notes de cet écran',
+  failLimit: '{name} a déjà 30 notes',
+  failInvalid: 'Note trop longue ou trop dessinée pour {name}',
   newNote: 'Nouvelle note',
   notesFull: 'Trop de notes : fermez-en une',
 }
@@ -77,6 +84,9 @@ export const MNOTES_TEXTS_EN: MNotesTexts = {
   keepCopy: 'Keep a copy',
   reply: 'Reply',
   replyGone: 'That screen is gone',
+  failSenderLimit: '{name} already has three notes from this screen',
+  failLimit: '{name} already has 30 notes',
+  failInvalid: 'Note too long or too detailed for {name}',
   newNote: 'New note',
   notesFull: 'Too many notes: close one',
 }

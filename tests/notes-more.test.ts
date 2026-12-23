@@ -146,6 +146,22 @@ describe('notesLocalStore', () => {
     expect(JSON.parse(storage.getItem('mastok.notes.gone')!).notes.map((n: { id: string }) => n.id)).toEqual(['b1'])
   })
 
+  it('destroyed while a lock is asked for: the other tab keeps its notes, nothing is restored', async () => {
+    const storage = memory({ 'mastok.notes.gone': saved('b') })
+    const inner = fakeLocks()
+    let store!: ReturnType<typeof notesLocalStore>
+    const request = ((name: string, o: unknown, fn: (lock: unknown) => unknown) => {
+      if (name === 'mastok.notes.gone') store.destroy()
+      return (inner.request as unknown as (n: string, o: unknown, f: (lock: unknown) => unknown) => Promise<unknown>)(name, o, fn)
+    }) as unknown as LockManager['request']
+    store = notesLocalStore({ storage, session: memory({ 'mastok.notes.tab': 'mine' }), locks: { request } })
+    const f = fakeNotes()
+    const restore = vi.spyOn(f.notes, 'restore')
+    expect(await store.adopt(f.notes)).toBe(0)
+    expect(restore).not.toHaveBeenCalled()
+    expect(storage.getItem('mastok.notes.gone')).toBe(saved('b'))
+  })
+
   it('without Web Locks adopts nothing', async () => {
     const storage = memory({ 'mastok.notes.gone': saved('b') })
     const store = notesLocalStore({ storage, session: memory(), locks: null })
