@@ -17,7 +17,7 @@
 
   Triggers: a `keydown` on `window` (capture) when `shortcut` is a string, with the pointer over the view
   (`presence.self.cursor` is not null), no Ctrl / Meta / Alt (Shift is allowed: `!` needs it on a QWERTY), not repeated, not
-  composing, not from an editable target. A middle click (`middleClick`) that starts inside the parent element and ends
+  composing, not from an editable target nor a sticky note. A middle click (`middleClick`) that starts inside the parent element and ends
   within 6 px of where it started; a longer middle drag stays the app's. A ⌘ + click (`modClick`; Ctrl + click off Apple
   devices, where Ctrl + click is the context menu), no other modifier, that starts with the pointer over the view (inside
   the parent element and `presence.self.cursor` not null), not on a mark, a chip, a control or an editable target, and ends
@@ -80,6 +80,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { editable, keepsKeys } from '../keys'
 import { readableInk } from './color'
 import { MPresenceIcon } from './icon'
 import { participantLabel } from './label'
@@ -227,19 +228,13 @@ watch(
 watch(() => [props.space, props.map] as const, refresh)
 
 // ---- triggers
-const editable = (target: EventTarget | null): boolean => {
-  const el = target as HTMLElement | null
-  if (!el || typeof el.tagName !== 'string') return false
-  const tag = el.tagName.toLowerCase()
-  return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true || el.getAttribute('contenteditable') === '' || el.getAttribute('contenteditable') === 'true' || el.getAttribute('role') === 'textbox'
-}
 const pointerOnView = () => props.presence?.self.cursor != null
 
 function onKey(e: KeyboardEvent) {
   const key = props.shortcut
   if (props.disabled || !props.pings || key === false || !key || e.key !== key) return
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return
-  if (editable(e.target) || !pointerOnView()) return
+  if (keepsKeys(e.target) || !pointerOnView()) return
   e.preventDefault()
   ping()
 }

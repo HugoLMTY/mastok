@@ -26,7 +26,7 @@
     role="group"
     :aria-label="author ? fill(t.noteFromLabel, author) : t.noteLabel"
     tabindex="-1"
-    v-bind="{ 'data-gos-no-drag': '' }"
+    v-bind="{ 'data-gos-no-drag': '', [KEEPS_KEYS]: '' }"
     @pointerdown="takeFocus"
   >
     <div class="mn-note__bar" @pointerdown="onBarDown">
@@ -130,6 +130,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { MFloatIcon } from '../icons'
+import { KEEPS_KEYS } from '../keys'
 import { MHandoffIcon } from '../handoff/icon'
 import { FAIL_TEXT, useMHandoffTexts, type MHandoffTexts } from '../handoff/texts'
 import type { HandoffSpatialLike } from '../handoff/spatial-types'

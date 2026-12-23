@@ -3,6 +3,8 @@ import { defineComponent, h, nextTick, reactive } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { MCursorChat, MPresence, MPresenceCursors, type ChatMessageLike, type CursorChatLike, type CursorLike, type ParticipantLike, type PresenceLike } from '../src/presence'
 import * as entry from '../src/presence'
+import { MNotes } from '../src/notes'
+import { fakeNotes } from './notes-fake'
 
 const P = (id: string, extra: Partial<ParticipantLike> = {}): ParticipantLike => ({
   id, name: `Nom ${id}`, color: '#3366cc', role: 'full', owner: false, self: false, cursor: null, following: null, kind: 'own', ...extra,
@@ -233,6 +235,27 @@ describe('MCursorChat', () => {
     expect(o.input()).toBeUndefined()
     o.key('.'); await flush()
     expect(o.input()).toBeTruthy()
+  })
+
+  it('does not open while the focus is on a sticky note, and still does elsewhere', async () => {
+    const f = fakeNotes()
+    f.put({ text: 'milk' })
+    wrappers.push(mount(MNotes, { props: { notes: f.notes }, attachTo: document.body }) as VueWrapper<any>)
+    const t = setup()
+    await flush()
+    t.move()
+    for (const sel of ['.mn-note', '.mn-note__pin']) {
+      const el = document.querySelector<HTMLElement>(sel)!
+      el.focus()
+      expect(document.activeElement).toBe(el)
+      expect(t.key('/', {}, el).defaultPrevented).toBe(false)
+      await flush()
+      expect(t.input()).toBeUndefined()
+    }
+    ;(document.activeElement as HTMLElement).blur()
+    expect(t.key('/').defaultPrevented).toBe(true)
+    await flush()
+    expect(t.input()).toBeTruthy()
   })
 
   it('does nothing without a chat', async () => {

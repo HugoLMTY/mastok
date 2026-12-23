@@ -11,7 +11,7 @@
 
   The key is listened to on `window` in the capture phase (taken, the app's own key handlers never see it, and Firefox's
   quick find does not open). It opens the input only when: it is `shortcut`, no Ctrl / Meta / Alt, not composing, not repeated, not already handled, the
-  target is not editable (input, textarea, select, contenteditable, `role="textbox"`), the pointer is inside the parent, `chat`
+  target does not keep its keys (input, textarea, select, contenteditable, `role="textbox"`, a sticky note), the pointer is inside the parent, `chat`
   is set and not `disabled`. The input is a native text field of 16 px (iOS Safari zooms below), `maxlength` = `chat.maxLength`,
   `enterkeyhint="send"`.
 
@@ -57,6 +57,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { keepsKeys } from '../keys'
 import { readableInk } from './color'
 import { useMPresenceTexts, type MPresenceTexts } from './texts'
 import type { ChatMessageLike, CursorChatLike, PresenceLike } from './types'
@@ -114,18 +115,11 @@ function onMove(e: PointerEvent) {
 }
 const onLeave = () => { inside = false }
 
-const editable = (t: EventTarget | null): boolean => {
-  const el = t as HTMLElement | null
-  if (!el || typeof el.tagName !== 'string') return false
-  const tag = el.tagName.toLowerCase()
-  return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true || el.getAttribute('contenteditable') === '' || el.getAttribute('contenteditable') === 'true' || el.getAttribute('role') === 'textbox'
-}
-
 function onWindowKey(e: KeyboardEvent) {
   const key = props.shortcut
   if (key === false || !key || e.key !== key) return
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat || e.defaultPrevented) return
-  if (editable(e.target) || !inside || !props.chat || props.disabled) return
+  if (keepsKeys(e.target) || !inside || !props.chat || props.disabled) return
   e.preventDefault()
   e.stopPropagation()
   open()
