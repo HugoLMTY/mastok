@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0-rc.13 (2026-12-23)
+
+- MHomeOverview: a page card being dragged follows the pointer again. Vue's TransitionGroup ran its own move animation on the cards, which are placed by their own `transform`: it emptied that `transform`, so the dragged card fell to the top left corner of the sheet. The group now has a `move-class` with no transform transition, so Vue leaves the cards alone; they still glide by their own transition.
+
 ## 0.6.0-rc.12 (2026-12-23)
 
 Sticky notes, over `createNotes` of `gesture-os/handoff` (gesture-os 0.9.0-rc.12 or later). Everything else of rc.11 below is unchanged.

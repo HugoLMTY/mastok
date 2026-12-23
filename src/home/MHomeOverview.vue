@@ -55,7 +55,7 @@
     </div>
     <div ref="scroller" class="mho__scroll" :class="{ 'mho__scroll--on': layout?.scrolls }">
       <div ref="sheet" class="mho__sheet" :style="{ height: `${layout?.sheetH ?? 0}px` }" @click.capture="onClickCapture">
-        <TransitionGroup v-if="layout" name="mho-card" tag="div" class="mho__cards" appear>
+        <TransitionGroup v-if="layout" name="mho-card" move-class="mho-card--placed" tag="div" class="mho__cards" appear>
           <div
             v-for="c in cards"
             :key="c.key"
@@ -797,6 +797,14 @@ defineExpose({ el: root, layout })
 }
 .mho--still .mho-card {
   transition: none;
+}
+/*
+ * The cards are placed by their own `transform`, so Vue's TransitionGroup must not move them too: its FLIP writes `style.transform`
+ * itself and empties it, which left a card being dragged (and the one it displaced) at the sheet's corner. This class is the
+ * group's `move-class`: Vue only looks at it on a clone to decide whether to run its FLIP, and with no transform transition it does not.
+ */
+.mho-card.mho-card--placed {
+  transition-property: opacity;
 }
 .mho-card--drag {
   z-index: 3;
