@@ -3,6 +3,8 @@ import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { MPresence, MPresencePings, type CursorMap, type ParticipantLike, type PingLike, type PingPointLike, type PingsLike, type PresenceLike } from '../src/presence'
 import * as entry from '../src/presence'
+import { MNotes } from '../src/notes'
+import { fakeNotes } from './notes-fake'
 
 const P = (id: string, extra: Partial<ParticipantLike> = {}): ParticipantLike => ({
   id, name: `Nom ${id}`, color: '#3366cc', role: 'full', owner: false, self: false, cursor: null, following: null, kind: 'own', ...extra,
@@ -244,6 +246,24 @@ describe('MPresencePings key shortcut', () => {
     key('!', {}, input)
     key('!', {}, ce)
     expect(f.pings.ping).not.toHaveBeenCalled()
+  })
+
+  it('does not ping while the focus is on a sticky note, and still does elsewhere', async () => {
+    const notes = fakeNotes()
+    notes.put({ text: 'milk' })
+    wrappers.push(mount(MNotes, { props: { notes: notes.notes }, attachTo: document.body }) as VueWrapper<any>)
+    const { f } = setup()
+    await flush()
+    for (const sel of ['.mn-note', '.mn-note__pin']) {
+      const el = document.querySelector<HTMLElement>(sel)!
+      el.focus()
+      expect(document.activeElement).toBe(el)
+      expect(key('!', {}, el).defaultPrevented).toBe(false)
+    }
+    expect(f.pings.ping).not.toHaveBeenCalled()
+    ;(document.activeElement as HTMLElement).blur()
+    key('!')
+    expect(f.pings.ping).toHaveBeenCalledTimes(1)
   })
 
   it('does not ping with Ctrl, Meta or Alt, on repeat, or while composing', () => {

@@ -40,6 +40,7 @@ A note carries its own buttons: pin, draw (then undo and erase), close, send, an
 Its header is the handle to move it. The text is plain text, never HTML. A press on a note gives it the focus (the card,
 or the text field where the field is what is pressed or already has it), without scrolling the page: the shortcuts of the
 app under it then do not act on what had the focus before, and drawing with a finger brings up no virtual keyboard.
+While the focus is anywhere in a note, `MCursorChat`'s `/` and `MPresencePings`' `!` do nothing.
 
 The notes a store already holds fade in when the layer appears (no animation under `prefers-reduced-motion`).
 

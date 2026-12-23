@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- With the focus on a sticky note, `/` no longer opens `MCursorChat` and `!` no longer pings (`MPresencePings`).
+
 ## 0.6.0-rc.15 (2026-12-23)
 
 Fixes to the sticky notes, with gesture-os 0.9.0-rc.14 (which gives the reason of a refused note).
