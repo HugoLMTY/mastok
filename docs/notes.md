@@ -50,7 +50,7 @@ not turn to sending or failed, and `MHandoffRipple` plays no wave (on the screen
 when the ripple also has the `handoff`, as in `MHandoffSpatial`). The sound and vibration of `handoffFeedback` **do** play
 for a note, sent or received: that is intended.
 
-A send that fails is said on the note. With a gesture-os that gives a `code`, the other screen's reason is named (it
+A copy that arrived is said on the note, which stays (`copiedTo`); a note that moved simply leaves. A send that fails is said on the note. With a gesture-os that gives a `code`, the other screen's reason is named (it
 already has three notes from this screen, it has 30 notes, the note is too long or too drawn for it, it refused);
 without one, the line of the transfer's reason ("sending failed", "timed out"…).
 

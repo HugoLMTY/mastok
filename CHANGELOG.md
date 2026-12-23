@@ -7,6 +7,7 @@ Fixes to the sticky notes.
 - The guides (`docs/*.md`) are in the package.
 - A transfer of kind `note` no longer shows in `MHandoffNotice`, no longer turns a chip of the band to sending or failed, and plays no wave in `MHandoffRipple`. The sound and vibration stay.
 - `MNote` says why the other screen did not take a note (three notes from this screen, 30 notes, too long or too drawn, refused), with a gesture-os that gives the `code` of the failure; without one, as before. New texts `failSenderLimit`, `failLimit`, `failInvalid` in French and English; `TransferResultLike` and `TransferEventLike` have an optional `code`.
+- A note sent as a copy says so on itself ("Copie envoyée à {name}", new text `copiedTo`), since the bar's notice no longer does.
 - A press on a note gives it the focus, without scrolling and without a virtual keyboard while drawing, so the keys of the app under it no longer act.
 - The notes already held fade in when `MNotes` appears (not under reduced motion).
 - `notesLocalStore().adopt`: destroyed while it waits for another tab's lock, it leaves that tab's notes where they are.

@@ -275,6 +275,25 @@ describe('MNotes', () => {
     await said('invalid', 'Note too long or too detailed for Salon')
   })
 
+  it('a copy that arrived says so on the note; a failure still says why', async () => {
+    const f = fakeNotes({ targets: [T('a', 'Salon')] })
+    f.put()
+    mountIt({ notes: f.notes })
+    await flush()
+    await click('.mn-note__send')
+    $<HTMLInputElement>('.mn-note__keep input').click()
+    await flush()
+    await click('[data-target="a"]')
+    f.pending.at(-1)!.settle()
+    await flush()
+    expect($('.mn-note__notice').textContent).toContain('Copie envoyée à Salon')
+    await click('.mn-note__send')
+    await click('[data-target="a"]')
+    f.pending.at(-1)!.settle({ ok: false, reason: 'timeout' })
+    await flush()
+    expect($('.mn-note__notice').textContent).not.toContain('Copie envoyée')
+  })
+
   it('a press gives the note the focus: not to the field for a finger that draws, without scrolling', async () => {
     const f = fakeNotes()
     f.put()
