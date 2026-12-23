@@ -74,6 +74,10 @@
       "types": "./src/layout/index.ts",
       "default": "./src/layout/index.ts"
     },
+    "./notes": {
+      "types": "./src/notes/index.ts",
+      "default": "./src/notes/index.ts"
+    },
     "./MFloat.vue": "./src/MFloat.vue",
     "./MResizeHandle.vue": "./src/MResizeHandle.vue",
     "./anubis.force.json": "./anubis.force.json",
