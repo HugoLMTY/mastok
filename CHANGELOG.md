@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0-rc.16 (2026-12-23)
+
+- `MResizeHandle` follows the corner of its parent by itself. Without `radius`, it reads the parent element's computed radius and border (again when the parent is resized, or on the exposed `measure()`); a parent with no radius of its own leaves it to `--m-resize-radius` then `--mf-radius`, as before, and `--m-resize-radius` set from outside still wins. Its arc also takes the parent's computed `corner-shape`: on a squircle or another superellipse it is the curve parallel to that edge instead of a circle, whatever gave the radius. New pure helpers `cornerArcPath`, `cornerArcPoints`, `cornerExponent`.
+
 ## 0.6.0-rc.15 (2026-12-23)
 
 Fixes to the sticky notes, with gesture-os 0.9.0-rc.14 (which gives the reason of a refused note).
