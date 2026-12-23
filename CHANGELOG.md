@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.15 (2026-12-23)
 
-Fixes to the sticky notes.
+Fixes to the sticky notes, with gesture-os 0.9.0-rc.14 (which gives the reason of a refused note).
 
 - The guides (`docs/*.md`) are in the package.
 - A transfer of kind `note` no longer shows in `MHandoffNotice`, no longer turns a chip of the band to sending or failed, and plays no wave in `MHandoffRipple`. The sound and vibration stay.
