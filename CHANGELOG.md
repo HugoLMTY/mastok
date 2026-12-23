@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.12 (2026-12-23)
 
-Sticky notes, over `createNotes` of `gesture-os/handoff`.
+Sticky notes, over `createNotes` of `gesture-os/handoff` (gesture-os 0.9.0-rc.12 or later). Everything else of rc.11 below is unchanged.
 
 - New entry `mastok/notes`: `MNotes` (the layer: floating notes and the pinned ones of the page), `MNote`, `MNoteButton`, `useNotes`, `notesLocalStore` (each tab keeps its notes, those of closed tabs are adopted), `notePreview` (the small picture a neighbour sees), texts in French and English. See [docs/notes.md](docs/notes.md).
 - A note is written or drawn on, pinned to a page, sent to another screen (from its menu, or by dragging it to an edge) and answered.

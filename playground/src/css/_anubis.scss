@@ -115,6 +115,8 @@
 .bg-sidebar-foreground { background: var(--sidebar-foreground) !important; }
 .blur { backdrop-filter: blur(3px) !important; }
 .rounded { border-radius: 8px !important; }
+.smooth { transition-duration: 0.1s !important; }
+.smooth { transition-duration: 0.1s !important; }
 .text-accent { color: var(--accent) !important; }
 .text-accent-foreground { color: var(--accent-foreground) !important; }
 .text-background { color: var(--background) !important; }
