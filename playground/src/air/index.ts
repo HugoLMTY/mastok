@@ -6,8 +6,8 @@
  *   hands   a drawn hand makes the L of the viewfinder and aims at the mouse in a closed loop; a press of the mouse button
  *           lowers the index, which is the viewfinder's click. Shift: two fingers.
  *
- * Needs a gesture-os with `createAirPointer` in the playground's node_modules (the release after 0.9.0-rc.9, or a local
- * build of it). `window.__air` drives it from a script (`drive-air.cjs`).
+ * Needs a gesture-os with `createAirPointer` in the playground's node_modules (0.9.0-rc.10 or later). `window.__air`
+ * drives it from a script (`drive-air.cjs`).
  */
 import { createApp, reactive } from 'vue'
 import { createAirPointer, type AirPointer, type Button } from 'gesture-os'

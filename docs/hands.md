@@ -77,7 +77,7 @@ its `down()` is wrapped, then given back at unmount, to ring on each click, shif
 
 ### With an air pointer
 
-An air pointer (`createAirPointer`, in the gesture-os release after 0.9.0-rc.9) is a `pointer` that has `on`. Then:
+An air pointer (`createAirPointer`, in gesture-os 0.9.0-rc.10 or later) is a `pointer` that has `on`. Then:
 
 - without `over`, the ring takes the colour when `pointer.control` is not null;
 - without `label`, it shows `name(pointer.control)`. The default `name` is `aimName`: the nearest `aria-label`, else the

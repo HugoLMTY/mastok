@@ -93,7 +93,7 @@ on port 5199, and Playwright installed on your machine (it is not a dependency o
 
 `?air=mouse` and `?air=hands` on any page put an air pointer over it (the mouse, or a drawn hand that aims at the mouse).
 `node drive-air.cjs <dir>` checks this and takes screenshots. Both need a gesture-os with `createAirPointer` in
-`playground/node_modules` (the release after 0.9.0-rc.9, or a local build of it).
+`playground/node_modules` (0.9.0-rc.10 or later).
 
 A new `:hover` or `:active` rule needs its `[data-gos-air]` twin: `tests/air-twins.test.ts` says which one is missing.
 

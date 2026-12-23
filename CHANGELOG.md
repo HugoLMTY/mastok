@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.10 (2026-12-23)
 
 - Hover and press styles work with a gesture cursor: every `:hover` and `:active` rule now has a `[data-gos-air]` twin (`[data-gos-air="down"]` for `:active`). An air pointer sends events but cannot turn these CSS states on, so it writes the attribute. A test (`tests/air-twins.test.ts`) refuses a new rule without its twin.
 - MLayoutSheet, MSpaceDrawer: a refused `setPointerCapture` no longer stops the drag. A synthetic pointer cannot be captured.
 - MHandsAim: it reads an air pointer by itself (over, name of the control, held press, `hit` or `miss` ring). New prop `name`; new export `aimName` from `mastok/hands`. A prop that is given still wins.
 - Playground: `?air=mouse` and `?air=hands` put an air pointer on any demo page, and `drive-air.cjs` checks it.
-- To be useful, these need a gesture-os with `createAirPointer` (the release after 0.9.0-rc.9). Without it nothing changes, and no dependency changes.
+- To be useful, these need a gesture-os with `createAirPointer` (0.9.0-rc.10 or later). Without it nothing changes; the range of the peer dependency is unchanged.
 
 - MHome: the page bar keeps its place whatever the order of the style sheets in the bundle. It could fall under the home when `MPagesNav`'s own rule came last (as in the built documentation site); the page track was exposed to the same order.
 
