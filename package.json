@@ -26,6 +26,7 @@
   "type": "module",
   "files": [
     "src",
+    "docs/*.md",
     "anubis.force.json",
     "README.md",
     "CHANGELOG.md",
