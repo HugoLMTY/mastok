@@ -66,6 +66,8 @@ describe('home edit plan', () => {
     const tiles = [tile('a', 0, 0, 2, 1), tile('b', 0, 1)]
     const small = addedTile(tiles, { type: 'widget', ref: 'clock', name: 'Clock', width: 2, height: 1 }, sized)
     expect(small).toMatchObject({ col: 1, row: 1, width: 1, height: 1 })
+    // The largest size under the one asked that still fits: 3 × 2 asked, a 2 × 2 hole left.
+    expect(addedTile([tile('a', 0, 0, 4, 2), tile('b', 0, 2, 2, 2)], { type: 'widget', ref: 'big', name: 'Big', width: 3, height: 2 }, limits)).toMatchObject({ col: 2, row: 2, width: 2, height: 2 })
     expect(addedTile([tile('a', 0, 0, 2, 2)], { type: 'widget', ref: 'clock', name: 'Clock' }, sized)).toBeNull()
     expect(addedTile([tile('clock', 0, 0)], { type: 'widget', ref: 'clock', name: 'Clock' }, limits)!.id).toBe('clock-2')
   })

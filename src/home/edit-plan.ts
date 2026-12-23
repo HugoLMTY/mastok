@@ -65,13 +65,20 @@ export function openChoices(choices: readonly HomeTileChoice[], tiles: readonly 
 
 /**
  * The tile a choice becomes on a page: at the first free place, at the size asked for or, when that does not fit anywhere,
- * at the smallest size allowed. `null`: the page has no room left.
+ * at the largest allowed size under it that does (the most cells first, then the widest). `null`: the page has no room left.
  */
 export function addedTile(tiles: readonly HomeTile[], choice: HomeTileChoice, limits: GridLimits): HomeTile | null {
   const id = choice.id ?? freeTileId(tiles, choice.ref)
   const asked = fitSize(id, limits, choice.width ?? 1, choice.height ?? 1)
-  const least = fitSize(id, limits, 1, 1)
-  for (const size of [asked, least]) {
+  const sizes = new Map<string, { width: number; height: number }>()
+  for (let w = asked.width; w >= 1; w--) {
+    for (let h = asked.height; h >= 1; h--) {
+      const size = fitSize(id, limits, w, h)
+      if (size.width <= asked.width && size.height <= asked.height) sizes.set(`${size.width}x${size.height}`, size)
+    }
+  }
+  const byRoom = [...sizes.values()].sort((a, b) => b.width * b.height - a.width * a.height || b.width - a.width)
+  for (const size of [asked, ...byRoom]) {
     const spot = firstFreeSpot(tiles, size, limits)
     if (spot) return { id, type: choice.type, ref: choice.ref, ...spot, ...size, ...(choice.options ? { options: choice.options } : {}) }
   }
