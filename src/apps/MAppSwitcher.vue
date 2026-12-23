@@ -195,7 +195,8 @@ function open(run: AppRun) {
   outline: calc(var(--_u) * 2) solid var(--primary, currentColor);
   outline-offset: calc(var(--_u) * 2);
 }
-.ma-card__open:active .ma-card__view {
+.ma-card__open:active .ma-card__view,
+.ma-card__open[data-gos-air="down"] .ma-card__view {
   transform: scale(0.97);
 }
 .ma-card__open:focus-visible .ma-card__view {
@@ -353,7 +354,8 @@ function open(run: AppRun) {
   .ma-card__view {
     transition: none;
   }
-  .ma-card__open:active .ma-card__view {
+  .ma-card__open:active .ma-card__view,
+  .ma-card__open[data-gos-air="down"] .ma-card__view {
     transform: none;
   }
 }

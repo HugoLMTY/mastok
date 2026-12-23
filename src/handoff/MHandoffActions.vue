@@ -300,6 +300,9 @@ function onKey(e: KeyboardEvent) {
     background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
   }
 }
+.mh-action[data-gos-air]:not([aria-disabled='true']):not([data-active]) {
+  background: color-mix(in srgb, var(--foreground, #18181b) 8%, var(--card, #fff));
+}
 .mh-action:focus-visible {
   outline: 2px solid var(--ring, #3d6be5);
   outline-offset: 2px;

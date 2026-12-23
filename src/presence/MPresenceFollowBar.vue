@@ -104,6 +104,9 @@ const followedBy = computed(() => {
     background: color-mix(in srgb, var(--mp-ink, #fff) 30%, transparent);
   }
 }
+.mp-follow__stop[data-gos-air] {
+  background: color-mix(in srgb, var(--mp-ink, #fff) 30%, transparent);
+}
 .mp-follow__stop:focus-visible {
   outline: 2px solid var(--mp-ink, #fff);
   outline-offset: -3px;

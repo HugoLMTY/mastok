@@ -4,13 +4,19 @@
   Over something (`over`) it takes the primary colour and shows `label`; with two fingers the ring is dashed; a click makes a
   ring go out of it (a tap of the virtual pointer, or `click()`).
 
+  With an air pointer (`createAirPointer` of gesture-os, a `pointer` that has `on`) the viewfinder reads it by itself:
+  without `over`, the ring is over something when `pointer.control` is not null; without `label`, it shows the name of that
+  control (`name`). Its ring goes out as `hit` when something took the press and `miss` when nothing did, and it shrinks
+  while the press is held. A prop that is given always wins (`over` as `false`, `label` as `''` too).
+
   Props   hands      a `gesture-os/hands` instance (reads `hands.finder`, and `hands.pose('hand').handedness` to put the label on the
                      side away from the main hand)
           source     optional: its frames drive the updates (otherwise one read per animation frame)
-          pointer    optional: the virtual pointer the finder drives (`createVirtualPointer`): its `down()` is the click, the ring goes
-                     out of the viewfinder (shift held = two fingers). Without it call `click()` yourself
-          label      the name of what is aimed at ("Isoler · Porte"); `over` says there is something
-          over       the aim is over something (colours the ring)
+          pointer    optional: the pointer the finder drives (`createVirtualPointer`, or `createAirPointer`): its `down()` is the
+                     click, the ring goes out of the viewfinder (shift held = two fingers). Without it call `click()` yourself
+          label      the name of what is aimed at ("Isoler · Porte"). Default with an air pointer: `name(pointer.control)`
+          over       the aim is over something (colours the ring). Default with an air pointer: `pointer.control` is not null
+          name       the name of the aimed control, for an air pointer (default `aimName`: aria-label, title or text)
           side       'auto' | 'left' | 'right': where the label goes (auto: away from the main hand, else away from the screen edge)
           fixed      position: fixed over the window instead of absolute over the parent (default true)
   Expose  click(kind?)  kind: 'hit' (default) | 'clear' | 'miss'
@@ -21,12 +27,17 @@
       <div v-if="active" ref="at" class="m-hands-aim__at">
         <div
           class="m-hands-aim__cursor"
-          :class="{ 'm-hands-aim__cursor--two': two, 'm-hands-aim__cursor--over': over || two, 'm-hands-aim__cursor--flip': flip }"
+          :class="{
+            'm-hands-aim__cursor--two': two,
+            'm-hands-aim__cursor--over': isOver || two,
+            'm-hands-aim__cursor--down': held,
+            'm-hands-aim__cursor--flip': flip,
+          }"
         >
           <span class="m-hands-aim__ring" />
           <span class="m-hands-aim__dot" />
           <span v-if="pulse" :key="pulse.n" class="m-hands-aim__pulse" :class="`m-hands-aim__pulse--${pulse.kind}`" @animationend="pulse = null" />
-          <span class="m-hands-aim__label" :class="{ 'm-hands-aim__label--on': !!label }">{{ kept }}</span>
+          <span class="m-hands-aim__label" :class="{ 'm-hands-aim__label--on': !!text }">{{ kept }}</span>
         </div>
       </div>
     </Transition>
@@ -34,7 +45,8 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { aimName } from './aim-name'
 import { useHandsLoop } from './loop'
 import type { HandsLike, PointerLike, SourceLike } from './types'
 
@@ -47,10 +59,12 @@ const props = withDefaults(
     pointer?: PointerLike
     label?: string
     over?: boolean
+    name?: (el: Element | null) => string
     side?: 'auto' | 'left' | 'right'
     fixed?: boolean
   }>(),
-  { side: 'auto', fixed: true },
+  // `over: undefined`, or Vue makes an absent boolean `false` and the air pointer could never be read.
+  { over: undefined, name: aimName, side: 'auto', fixed: true },
 )
 
 const root = ref<HTMLElement>()
@@ -59,8 +73,20 @@ const active = ref(false)
 const two = ref(false)
 const flip = ref(false)
 
-const kept = ref(props.label ?? '')
-watch(() => props.label, (l) => { if (l) kept.value = l })
+// What an air pointer says: read at its events, never at each frame.
+const control = shallowRef<Element | null>(null)
+const held = ref(false)
+/** Bumped after a press, so a control whose name changed with it is read again. */
+const read = ref(0)
+const isAir = computed(() => !!props.pointer?.on)
+const isOver = computed(() => props.over ?? (isAir.value && control.value !== null))
+const text = computed(() => {
+  void read.value
+  return props.label ?? (isAir.value ? props.name(control.value) : '')
+})
+
+const kept = ref('')
+watch(text, (t) => { if (t) kept.value = t }, { immediate: true })
 
 // The label goes to the left of the ring when told so, or away from the main hand, or away from the screen's right edge.
 function flipFor(x: number): boolean {
@@ -104,7 +130,28 @@ function click(kind: 'hit' | 'clear' | 'miss' = 'hit'): void {
   pulse.value = { n: ++n, kind }
 }
 
-// The virtual pointer's `down` is the viewfinder's click: wrap it (put back when unmounted).
+watch(
+  () => props.pointer,
+  (p, _old, onCleanup) => {
+    control.value = p?.on ? (p.control ?? null) : null
+    held.value = !!p?.on && !!p.isDown
+    if (!p?.on) return
+    const release = () => {
+      held.value = false
+      void nextTick(() => read.value++)
+    }
+    const offs = [
+      p.on('over', (now) => { control.value = now.control }),
+      p.on('down', () => { held.value = true }),
+      p.on('up', release),
+      p.on('cancel', release),
+    ]
+    onCleanup(() => offs.forEach((off) => off()))
+  },
+  { immediate: true },
+)
+
+// The pointer's `down` is the viewfinder's click: wrap it (put back when unmounted).
 let restore: (() => void) | undefined
 watch(
   () => props.pointer,
@@ -114,8 +161,12 @@ watch(
     if (!p) return
     const orig = p.down
     p.down = function (this: unknown, opts) {
-      click(opts?.mods?.shift ? 'clear' : 'hit')
-      return orig.call(p, opts)
+      const shift = !!opts?.mods?.shift
+      // An air pointer only knows after the press whether something took it.
+      if (!p.on) click(shift ? 'clear' : 'hit')
+      const out = orig.call(p, opts)
+      if (p.on) click(shift ? 'clear' : p.isDown ? 'hit' : 'miss')
+      return out
     }
     restore = () => { p.down = orig }
   },
@@ -182,6 +233,11 @@ defineExpose({ click })
 
 .m-hands-aim__cursor--over .m-hands-aim__ring {
   scale: 1.12;
+}
+
+.m-hands-aim__cursor--down .m-hands-aim__ring {
+  scale: 0.88;
+  background: color-mix(in srgb, var(--c) 28%, transparent);
 }
 
 .m-hands-aim__cursor--two .m-hands-aim__ring {
@@ -274,7 +330,8 @@ defineExpose({ click })
     transition: none;
   }
 
-  .m-hands-aim__cursor--over .m-hands-aim__ring {
+  .m-hands-aim__cursor--over .m-hands-aim__ring,
+  .m-hands-aim__cursor--down .m-hands-aim__ring {
     scale: 1;
   }
 

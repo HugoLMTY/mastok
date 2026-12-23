@@ -1288,6 +1288,9 @@ defineExpose({
     background: var(--muted);
   }
 }
+.msp-bar__btn[data-gos-air]::before {
+  background: var(--muted);
+}
 /* What the controller would refuse keeps its place and fades: the bar never jumps. */
 .msp-bar__btn--off {
   opacity: 0;
@@ -1510,6 +1513,9 @@ defineExpose({
     background: var(--muted);
   }
 }
+.msp-zone__btn[data-gos-air] {
+  background: var(--muted);
+}
 /* What the page would refuse is not offered, and keeps its place. */
 .msp-zone__btn--off {
   opacity: 0;
@@ -1662,6 +1668,9 @@ defineExpose({
     background: var(--muted);
   }
 }
+.msp-ctl__btn[data-gos-air] {
+  background: var(--muted);
+}
 .msp-seg {
   display: flex;
   margin: 0 8px 0 -8px;
@@ -1789,6 +1798,10 @@ defineExpose({
   .msp-pop__close:hover {
     background: var(--muted);
   }
+}
+.msp-pop__main[data-gos-air],
+.msp-pop__close[data-gos-air] {
+  background: var(--muted);
 }
 .msp-pop-enter-active,
 .msp-pop-leave-active,

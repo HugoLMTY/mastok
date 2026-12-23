@@ -38,6 +38,17 @@ says *read in the code*. The most annoying first.
   still get them hidden, so the two cases have to be told apart.
 - **Test**: close, mount again, the window is visible; restore a saved hidden window, it stays hidden.
 
+### 9. `MSpacePage` without a frame: resizing a window is a bit broken
+
+- **Reported** by hand on 2026-12-23, in the playground's space page (`?space=1&air=mouse`, the "Sans cadre" button, which sets
+  `frame=false`), on the branch that brings the air pointer. What exactly breaks was not said.
+- **Not reproduced**: in headless Chromium at 1280 × 800, with a real mouse and with the air cursor, a window without a frame resizes by its
+  right, bottom, left and top edges exactly as with a frame (same sizes, empty console). Not tried: the corners, a touch screen, a window at
+  its minimum or maximum size, a window anchored to an edge, a zone or a panel out of its window, the other profiles (tablet, phone, wall).
+- **To look at first**: without a frame nothing shows where an edge can be taken (no border, no cursor), and a window whose host draws
+  nothing has no bar, so a press meant for an edge may land on the body or on the neighbour.
+- **Test**: once the steps are known.
+
 ## Handoff
 
 ### 4. `MHandoffTargets`: no screen to choose in a narrow host

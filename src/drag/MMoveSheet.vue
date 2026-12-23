@@ -274,7 +274,8 @@ onBeforeUnmount(() => clearTimeout(clearTimer))
   border-radius: 999px;
   cursor: pointer;
 }
-.mms-close:hover {
+.mms-close:hover,
+.mms-close[data-gos-air] {
   background: var(--muted, rgb(255 255 255 / 0.08));
 }
 .mms-close:focus-visible {

@@ -320,6 +320,9 @@ watch(
     background: color-mix(in srgb, var(--foreground, #18181b) 12%, transparent);
   }
 }
+.mh-chip[data-gos-air] {
+  background: color-mix(in srgb, var(--foreground, #18181b) 12%, transparent);
+}
 .mh-chip:focus-visible,
 .mh-switch__opt:focus-visible {
   outline: 2px solid var(--ring, #3d6be5);

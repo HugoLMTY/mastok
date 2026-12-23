@@ -289,6 +289,9 @@ function onClick(e: MouseEvent) {
     background: var(--muted);
   }
 }
+.ml-item:not(:disabled):not(.is-solid)[data-gos-air] {
+  background: var(--muted);
+}
 /* An item that wears its colour at rest (`tint: always`): a soft ground and a ring of it, over the glass if any. */
 .ml-item--tinted:not(.is-solid) {
   background-image: linear-gradient(color-mix(in srgb, var(--ml-fill) 22%, transparent), color-mix(in srgb, var(--ml-fill) 22%, transparent));
@@ -301,6 +304,9 @@ function onClick(e: MouseEvent) {
   .ml-item--tinted:not(:disabled):not(.is-solid):hover {
     background-color: color-mix(in srgb, var(--muted) 60%, transparent);
   }
+}
+.ml-item--tinted:not(:disabled):not(.is-solid)[data-gos-air] {
+  background-color: color-mix(in srgb, var(--muted) 60%, transparent);
 }
 
 .ml-item__icon {

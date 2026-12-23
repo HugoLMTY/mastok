@@ -27,7 +27,7 @@ progress straight to CSS variables, and sets a reactive value only when it chang
 | --- | --- |
 | `MHandsChip` | `source.status` / `error` / `onStatus` (and `start` / `stop` with `manage`), `hands.dominant` |
 | `MHandsPreview` | `source.onFrame` (the 21 points per hand), `hands.poses()` to tell the main hand from the other |
-| `MHandsAim` | `hands.finder` (`active`, `x`, `y`, `two`), `hands.pose('hand').handedness`, the virtual pointer's `down()` |
+| `MHandsAim` | `hands.finder` (`active`, `x`, `y`, `two`), `hands.pose('hand').handedness`, the pointer's `down()`; with an air pointer also `control`, `isDown` and `on()` |
 | `MHandsHud` | `hands.wall(role)` (`engaged`, `x`, `y`, `pose`, `hold`, `drag`, `pinched`, `pinchHold`), else `hands.pose(role)`; `hands.on('<role>:pinch' / 'pinchHold')` |
 
 The event's `role` and `hand` are used: the HUD's ripples carry `data-role` / `data-hand` and the offhand's is smaller; every
@@ -70,9 +70,28 @@ Expose `draw()`.
 The viewfinder: a ring at `hands.finder` (0..1 of the layer), over everything, no room, no pointer.
 `over` colours it, `two` makes it dashed, `label` names what is aimed at, a click sends a ring out of it.
 
-Props: `hands` (required), `source`, `pointer` (the `createVirtualPointer` the finder drives: its `down()` is wrapped, then
-given back at unmount, to ring on each click, shift = two fingers = `clear`; or call `click(kind)`), `label`, `over`, `side`
+Props: `hands` (required), `source`, `pointer` (the pointer the finder drives, `createVirtualPointer` or `createAirPointer`:
+its `down()` is wrapped, then given back at unmount, to ring on each click, shift = two fingers = `clear`; or call
+`click(kind)`), `label`, `over`, `name` (see below), `side`
 (`auto` | `left` | `right`), `fixed` (true: `position: fixed`, else absolute over its parent), `texts`. Expose `click('hit' | 'clear' | 'miss')`.
+
+### With an air pointer
+
+An air pointer (`createAirPointer`, in gesture-os 0.9.0-rc.10 or later) is a `pointer` that has `on`. Then:
+
+- without `over`, the ring takes the colour when `pointer.control` is not null;
+- without `label`, it shows `name(pointer.control)`. The default `name` is `aimName`: the nearest `aria-label`, else the
+  `title`, else a short text of the control;
+- the ring is `hit` when something took the press and `miss` when nothing did (the page's own background is something);
+- the ring shrinks while the press is held.
+
+An air pointer cannot turn on the CSS states `:hover` and `:active`. It writes `data-gos-air="over"` or `"down"`, and the
+styles of Mastok answer to it too. In your own styles, add the same twin next to `:hover`:
+
+```css
+.tile:hover, .tile[data-gos-air] { background: var(--muted); }
+.tile:active, .tile[data-gos-air="down"] { scale: 0.98; }
+```
 
 ## MHandsHud
 

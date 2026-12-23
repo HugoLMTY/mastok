@@ -102,7 +102,8 @@ function onDown(e: PointerEvent) {
   outline: 2px solid var(--foreground);
   outline-offset: -2px;
 }
-.ml-grip:active {
+.ml-grip:active,
+.ml-grip[data-gos-air="down"] {
   cursor: grabbing;
 }
 @media (hover: hover) {
@@ -110,6 +111,10 @@ function onDown(e: PointerEvent) {
     background: color-mix(in srgb, var(--foreground) 8%, transparent);
     color: var(--foreground);
   }
+}
+.ml-grip[data-gos-air] {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--foreground);
 }
 
 /* A row (dock, strip): a column of the zone's own height at its start. */

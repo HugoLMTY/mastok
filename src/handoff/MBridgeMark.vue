@@ -257,6 +257,9 @@ watch(() => b.open.value.length, (n) => { if (!n) menuOpen.value = false })
     background: color-mix(in srgb, var(--foreground, #18181b) 8%, transparent);
   }
 }
+.mhb-item[data-gos-air] {
+  background: color-mix(in srgb, var(--foreground, #18181b) 8%, transparent);
+}
 .mhb-live {
   min-height: 0;
 }

@@ -84,7 +84,8 @@ is on the table next to you, push the view through the edge.
 ## Hands, and a way without them
 
 With the hand tracking of GestureOS, Mastok shows what the hands are doing: status, viewfinder, hold rings, short
-messages. Drag and drop comes with its keyboard twin, a “Move to…” sheet.
+messages. Drag and drop comes with its keyboard twin, a “Move to…” sheet. Hover styles also answer to a gesture cursor
+that points in the air.
 
 → [Hands](docs/hands.md) · [Drag and drop](docs/drag.md)
 

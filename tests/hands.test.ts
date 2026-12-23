@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
-import { MHandsAim, MHandsChip, MHandsHud, MHandsPreview, provideMHandsTexts } from '../src/hands'
-import type { HandsLike, SourceLike } from '../src/hands'
+import { aimName, MHandsAim, MHandsChip, MHandsHud, MHandsPreview, provideMHandsTexts } from '../src/hands'
+import type { HandsLike, PointerLike, SourceLike } from '../src/hands'
 import * as main from '../src'
 
 type Pose = ReturnType<HandsLike['pose']>
@@ -463,5 +463,199 @@ describe('MHandsHud', () => {
       const rules = css.match(/[^{}]*\{[^{}]*border-radius: (?:50%|999px)[^{}]*\}/g) ?? []
       for (const r of rules) expect(r, `${f}: ${r}`).toContain('corner-shape: round')
     }
+  })
+})
+
+/** An air pointer made of plain objects: `down` takes the press when `takes` says something is there. */
+function fakeAir() {
+  const fns = new Map<string, Set<(...a: any[]) => void>>()
+  const state = { isDown: false, control: null as Element | null, takes: true }
+  const pointer = {
+    down: (_o?: { mods?: { shift?: boolean } }) => {
+      state.isDown = state.takes
+      if (state.takes) emit('down')
+    },
+    get isDown() { return state.isDown },
+    get control() { return state.control },
+    on: (type: string, fn: (...a: any[]) => void) => {
+      if (!fns.has(type)) fns.set(type, new Set())
+      fns.get(type)!.add(fn)
+      return () => { fns.get(type)!.delete(fn) }
+    },
+  }
+  const emit = (type: string, ...a: unknown[]) => fns.get(type)?.forEach((fn) => fn(...a))
+  return {
+    pointer: pointer as PointerLike,
+    state,
+    emit,
+    aim(control: Element | null) { state.control = control; emit('over', { el: control, control }) },
+    listeners: () => [...fns.values()].reduce((n, s) => n + s.size, 0),
+  }
+}
+const button = (label: string) => {
+  const b = document.createElement('button')
+  b.setAttribute('aria-label', label)
+  return b
+}
+
+describe('MHandsAim with an air pointer', () => {
+  const show = async (props: Record<string, unknown>, air = fakeAir()) => {
+    const { hands, state } = fakeHands()
+    state.finder = { active: true, x: 0.5, y: 0.5, two: false }
+    const w = mountIt(MHandsAim, { hands, pointer: air.pointer, ...props })
+    await wait()
+    const isOver = () => w.find('.m-hands-aim__cursor--over').exists()
+    const label = () => w.find('.m-hands-aim__label')
+    return { w, air, isOver, label, hands }
+  }
+
+  it('reads what it is over, and its name, from the pointer', async () => {
+    const { air, isOver, label } = await show({})
+    expect(isOver()).toBe(false)
+    expect(label().classes()).not.toContain('m-hands-aim__label--on')
+    air.aim(button('Isoler'))
+    await nextTick()
+    expect(isOver()).toBe(true)
+    expect(label().text()).toBe('Isoler')
+    expect(label().classes()).toContain('m-hands-aim__label--on')
+    air.aim(null)
+    await nextTick()
+    expect(isOver()).toBe(false)
+    // the words stay while the label fades
+    expect(label().classes()).not.toContain('m-hands-aim__label--on')
+    expect(label().text()).toBe('Isoler')
+  })
+
+  it('starts from the control the pointer already has', async () => {
+    const air = fakeAir()
+    air.state.control = button('Plier')
+    const { isOver, label } = await show({}, air)
+    expect(isOver()).toBe(true)
+    expect(label().text()).toBe('Plier')
+  })
+
+  it('lets the given props win, `false` and an empty string too', async () => {
+    const { w, air, isOver, label } = await show({ over: false, label: '' })
+    air.aim(button('Isoler'))
+    await nextTick()
+    expect(isOver()).toBe(false)
+    expect(label().classes()).not.toContain('m-hands-aim__label--on')
+    await w.setProps({ over: true, label: 'Porte' })
+    air.aim(null)
+    await nextTick()
+    expect(isOver()).toBe(true)
+    expect(label().text()).toBe('Porte')
+    await w.setProps({ over: undefined, label: undefined })
+    air.aim(button('Vis'))
+    await nextTick()
+    expect(isOver()).toBe(true)
+    expect(label().text()).toBe('Vis')
+  })
+
+  it('takes the name from `name`, and reads it again after a press', async () => {
+    let word = 'Ouvrir'
+    const { air, label } = await show({ name: (el: Element | null) => (el ? word : '') })
+    air.aim(button('x'))
+    await nextTick()
+    expect(label().text()).toBe('Ouvrir')
+    word = 'Fermer'
+    air.emit('up')
+    await wait()
+    expect(label().text()).toBe('Fermer')
+  })
+
+  it('unsubscribes when the pointer changes and when it goes', async () => {
+    const first = fakeAir()
+    const second = fakeAir()
+    const { w, label } = await show({}, first)
+    expect(first.listeners()).toBe(4)
+    second.state.control = button('Deux')
+    await w.setProps({ pointer: second.pointer })
+    expect(first.listeners()).toBe(0)
+    expect(second.listeners()).toBe(4)
+    first.aim(button('Un'))
+    await nextTick()
+    expect(label().text()).toBe('Deux')
+    w.unmount()
+    wrappers = []
+    expect(second.listeners()).toBe(0)
+  })
+
+  it('rings out hit, miss or clear according to what took the press', async () => {
+    const { w, air } = await show({})
+    const down = async (shift = false) => { air.pointer.down({ mods: { shift } }); await nextTick() }
+    await down()
+    expect(w.find('.m-hands-aim__pulse--hit').exists()).toBe(true)
+    air.state.takes = false
+    await down()
+    expect(w.find('.m-hands-aim__pulse--miss').exists()).toBe(true)
+    await down(true)
+    expect(w.find('.m-hands-aim__pulse--clear').exists()).toBe(true)
+  })
+
+  it('marks the ring while the press is held', async () => {
+    const { w, air } = await show({})
+    const held = () => w.find('.m-hands-aim__cursor--down').exists()
+    air.pointer.down()
+    await nextTick()
+    expect(held()).toBe(true)
+    air.emit('up')
+    await nextTick()
+    expect(held()).toBe(false)
+    air.pointer.down()
+    await nextTick()
+    air.emit('cancel')
+    await nextTick()
+    expect(held()).toBe(false)
+  })
+
+  it('leaves a pointer without `on` as it was', async () => {
+    const { hands, state } = fakeHands()
+    state.finder = { active: true, x: 0.5, y: 0.5, two: false }
+    const pointer = { down: () => {}, isDown: false, control: button('Rien') }
+    const w = mountIt(MHandsAim, { hands, pointer })
+    await wait()
+    expect(w.find('.m-hands-aim__cursor--over').exists()).toBe(false)
+    expect(w.find('.m-hands-aim__label').classes()).not.toContain('m-hands-aim__label--on')
+    pointer.down()
+    await nextTick()
+    expect(w.find('.m-hands-aim__pulse--hit').exists()).toBe(true)
+    expect(w.find('.m-hands-aim__cursor--down').exists()).toBe(false)
+  })
+})
+
+describe('aimName', () => {
+  const name = (html: string, selector = '#t') => {
+    document.body.innerHTML = html
+    return aimName(document.querySelector(selector))
+  }
+
+  it('takes the nearest aria-label up to the control, then the title, then the text of the control', () => {
+    expect(aimName(null)).toBe('')
+    expect(name('<button aria-label="Isoler" title="autre"><i id="t"></i></button>')).toBe('Isoler')
+    expect(name('<button title="Plier"><i id="t">x</i></button>')).toBe('Plier')
+    expect(name('<button>  Ouvrir\n   la porte </button>', 'button')).toBe('Ouvrir la porte')
+    expect(name('<button><span aria-label="Dedans" id="t">x</span></button>')).toBe('Dedans')
+    // an aria-label above the control is not its name
+    expect(name('<div aria-label="Barre"><button id="t">Ok</button></div>')).toBe('Ok')
+  })
+
+  it('is short, and empty for a field or for what is not a control', () => {
+    expect(name(`<button id="t">${'a'.repeat(60)}</button>`)).toBe('a'.repeat(40))
+    expect(name('<input id="t" value="secret">')).toBe('')
+    expect(name('<select id="t"><option>Un</option></select>')).toBe('')
+    expect(name('<textarea id="t">texte</textarea>')).toBe('')
+    expect(name('<p id="t">Un texte</p>')).toBe('')
+    expect(name('<p aria-label="Note" id="t">x</p>')).toBe('Note')
+  })
+
+  it('looks out of an open shadow root', () => {
+    const host = document.createElement('div')
+    host.setAttribute('data-gos-air-target', '')
+    host.setAttribute('aria-label', 'Scène')
+    const inner = document.createElement('span')
+    host.attachShadow({ mode: 'open' }).appendChild(inner)
+    document.body.appendChild(host)
+    expect(aimName(inner)).toBe('Scène')
   })
 })
