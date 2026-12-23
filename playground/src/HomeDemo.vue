@@ -2,7 +2,7 @@
   <div class="demo">
     <header class="demo__bar">
       <button type="button" class="demo__btn" @click="dark = !dark">{{ dark ? 'Clair' : 'Sombre' }}</button>
-      <span class="demo__title">mastok/home · trois pages de tuiles, une page application, un fond, la vue d'ensemble</span>
+      <span class="demo__title">mastok/home · trois pages de tuiles, une page application, un fond, la vue d'ensemble, une tuile qui se retourne (Détails)</span>
       <button type="button" class="demo__btn demo__shape" @click="portrait = !portrait">{{ portrait ? 'Paysage' : 'Portrait' }}</button>
       <button type="button" class="demo__btn demo__doc" @click="changeDoc">Changer le document</button>
       <button type="button" class="demo__btn demo__home" @click="controller.home()">Accueil</button>
@@ -11,12 +11,20 @@
     <div class="room">
       <div ref="frame" class="frame" :class="{ 'frame--portrait': portrait, 'frame--free': free }">
         <MHome v-model:overview="overview" overview-button overview-editable :home="home" :apps="controller" :icons="resolveIcon">
-          <template #widget="{ tile, cols, rows, active }">
+          <template #widget="{ tile, page, cols, rows, active }">
             <section class="card" :class="`card--${tile.ref}`" :data-active="active">
               <h3 class="card__name">{{ NAMES[tile.ref] ?? tile.ref }}</h3>
               <p v-if="tile.ref === 'time'" class="card__big">{{ time }}</p>
               <p v-else-if="tile.ref === 'weather'" class="card__big">18°</p>
               <p v-else class="card__text">Une tuile de {{ cols }} × {{ rows }} cases.</p>
+              <button v-if="active" type="button" class="demo__btn card__more" @click="home.openTile(page.id, tile.id)">Détails</button>
+            </section>
+          </template>
+          <template #back="{ tile, active, close }">
+            <section class="back" :data-active="active">
+              <h2>{{ NAMES[tile.ref] ?? tile.ref }}</h2>
+              <p>Le dos de la tuile : tout ce qui ne tient pas dans sa case. Il se ferme au fond, au bouton, au changement de page, et seul après 45 s.</p>
+              <button type="button" class="demo__btn" @click="close()">Fermer</button>
             </section>
           </template>
         </MHome>
@@ -156,7 +164,7 @@ const frame = ref<HTMLElement | null>(null)
 .frame--portrait { aspect-ratio: 9 / 16; width: auto; height: 100%; max-width: 100%; }
 .frame--free { aspect-ratio: auto; width: 100%; height: 100%; }
 .frame__apps { position: absolute; inset: 0; pointer-events: none; }
-.card { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 14px; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 18px; corner-shape: squircle; background: var(--glass-card, color-mix(in srgb, var(--card) 70%, transparent)); backdrop-filter: blur(10px); overflow: hidden; }
+.card { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 14px; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 18px; corner-shape: squircle; background: var(--glass-card, color-mix(in srgb, var(--card) 70%, transparent)); backdrop-filter: blur(10px); overflow: hidden; }
 .card__name { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
 .card__big { margin: 0; font-size: clamp(20px, 22cqmin, 64px); font-weight: 700; }
 .card__text { margin: 0; font-size: 12px; color: var(--muted-foreground); }
@@ -165,4 +173,17 @@ const frame = ref<HTMLElement | null>(null)
 :deep(.app h2) { margin: 0; font-size: 28px; }
 :deep(.app__n) { margin: 0; font-size: 72px; font-weight: 700; }
 :deep(.notes) { width: min(480px, 100%); height: 40%; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 16px; resize: none; }
+.card__more {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+.back {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 32px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
 </style>

@@ -2,7 +2,7 @@ import { computed, inject, provide, toValue, type ComputedRef, type InjectionKey
 import { useMastokLocale, type MastokLocale } from '../locale'
 
 /**
- * Every text MHomeOverview shows or reads out. `{name}` is replaced by the page's name, `{n}` by its rank (from 1).
+ * Every text MHomeOverview and the card of an opened tile show or read out. `{name}` is replaced by the page's name, `{n}` by its rank (from 1).
  * The language is the one chosen with `createMastok` / `provideMastokLocale`, else the browser's; override app-wide with
  * `provideMHomeTexts` or per view with `texts`.
  */
@@ -33,6 +33,10 @@ export interface MHomeTexts {
   pageName: string
   /** `aria-label` of the switch of a page that is shown (switching it off hides the page). */
   visible: string
+  /** `aria-label` of the card of an opened tile; `{name}` is the tile's name. */
+  flip: string
+  /** `aria-label` of the button that closes that card. */
+  flipClose: string
 }
 
 export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
@@ -49,6 +53,8 @@ export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
   done: 'Terminé',
   pageName: 'Page {n}',
   visible: 'Afficher {name}',
+  flip: 'Détails de {name}',
+  flipClose: 'Fermer',
 }
 
 /** The French table (the same as `MHOME_DEFAULT_TEXTS`). */
@@ -69,6 +75,8 @@ export const MHOME_TEXTS_EN: MHomeTexts = {
   done: 'Done',
   pageName: 'Page {n}',
   visible: 'Show {name}',
+  flip: 'Details of {name}',
+  flipClose: 'Close',
 }
 
 const MHOME_TEXTS_BY: Record<MastokLocale, MHomeTexts> = { fr: MHOME_TEXTS_FR, en: MHOME_TEXTS_EN }
