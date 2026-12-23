@@ -31,6 +31,12 @@
     the bar of dots that opens it, `overviewEditable` is MHomeOverview's `editable`. Exposed: `openOverview()`, `closeOverview()`.
     Reduced motion: no zoom, a fade. The slots `page`, `widget`, `tile`, `backdrop` are passed to the cards as they are (with `active`
     false on a frozen card), and `card` replaces what a card shows.
+  - **An opened tile** (`home.openTile`, gesture-os 0.9.0-rc.11): with a `back` slot, the tile leaves its place, turns over and grows
+    into a card in the middle of the home while the rest darkens (MHomeFlip; the home decides when it closes). The slot `back`
+    (`{ tile, page, active, landscape, close }`) is the card's back, the slot `front` (`{ tile, page, cols, rows }`) replaces its
+    front, which is otherwise the tile drawn again. `openTileAt(x, y)` (exposed, client px) opens the tile under a point of the
+    current page; `tileName` names a tile for the card's `aria-label`. Opening the overview closes the card. Without a `back`
+    slot nothing here changes.
 -->
 <template>
   <div
@@ -58,7 +64,7 @@
             </div>
           </Transition>
           <div class="mhm-page__area">
-            <MGridView :tiles="tilesOf(def.id)" :limits="limits" :gap="gapValue" :tile-attrs="attrsFor(def.id)">
+            <MGridView :tiles="tilesOf(def.id)" :limits="limits" :gap="gapValue" :tile-attrs="tileAttrsFor(def.id)">
               <template #tile="{ tile }">
                 <slot name="tile" :tile="tile" :page="pageFor(def)" :active="active" :cols="tile.width" :rows="tile.height">
                   <MAppIcon
@@ -109,6 +115,26 @@
         </template>
       </MPagesNav>
     </slot>
+    <MHomeFlip
+      v-if="slots.back"
+      :home="home"
+      :page-of="pageOf"
+      :tile-el="tileEl"
+      :landscape="landscape"
+      :texts="ovTexts"
+      :tile-name="tileName"
+      @lifted="lifted = $event"
+    >
+      <template #front="p">
+        <slot name="front" v-bind="p">
+          <MHomeTile :tile="p.tile" :page="p.page" :app="iconOf(p.tile)" :active="false" :icons="icons" :texts="texts?.apps">
+            <template v-if="slots.tile" #tile="q"><slot name="tile" v-bind="q" /></template>
+            <template v-if="slots.widget" #widget="q"><slot name="widget" v-bind="q" /></template>
+          </MHomeTile>
+        </slot>
+      </template>
+      <template #back="p"><slot name="back" v-bind="p" /></template>
+    </MHomeFlip>
     <MHomeOverview
       v-if="phase !== 'closed'"
       ref="overlay"
@@ -149,7 +175,9 @@ import { MLayoutIcon } from '../layout/icons'
 import { CLOSE_MS, OPEN_MS, isVisibleRect, parseEase, radiusOf, startZoom, type ZoomRun } from '../apps/zoom'
 import { MHomeEmbed } from './embed'
 import MGridView from './MGridView.vue'
+import MHomeFlip from './MHomeFlip.vue'
 import MHomeOverview from './MHomeOverview.vue'
+import MHomeTile from './MHomeTile.vue'
 import { homeUnit, useHomeState } from './state'
 import { useMHomeTexts, type MHomeTexts } from './texts'
 
@@ -178,6 +206,8 @@ const props = withDefaults(
     tileAttrs?: (tile: HomeTile, page: HomePage) => Record<string, string | undefined>
     /** Replaces some of the texts of the bar, of the icons and of the overview (in the language chosen with `createMastok`, else the browser's; `provideMPagesTexts` / `provideMAppsTexts` / `provideMHomeTexts` work too). */
     texts?: { pages?: Partial<MPagesTexts>; apps?: Partial<MAppsTexts>; home?: Partial<MHomeTexts> }
+    /** The name of a tile, read out by the card of an opened tile. Default: the tile's `ref`. */
+    tileName?: (tile: HomeTile) => string
     /** The overview of the pages is open (`v-model:overview`). */
     overview?: boolean
     /** A button at the end of the bar of dots that opens the overview (needs `nav`). */
@@ -185,7 +215,7 @@ const props = withDefaults(
     /** The overview may change the document. Default: `apps.profile.edit` with applications, else true. */
     overviewEditable?: boolean
   }>(),
-  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, overview: false, overviewButton: false, overviewEditable: undefined },
+  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined },
 )
 
 const emit = defineEmits<{ 'update:overview': [open: boolean] }>()
@@ -203,11 +233,15 @@ const slots = defineSlots<{
   nav(props: { pages: Home['pages'] }): unknown
   /** Over the area of a grid page that shows no tile. */
   empty(props: { page: HomePage; active: boolean }): unknown
+  /** The back of an opened tile (`home.openTile`). Given, an opened tile is drawn as a card that turns over; `close()` closes it, `active` is true once it has stopped turning. */
+  back(props: { tile: HomeTile; page: HomePage; active: boolean; landscape: boolean; close: () => void }): unknown
+  /** Replaces the front of that card (by default the tile drawn again, with `active` false). */
+  front(props: { tile: HomeTile; page: HomePage; cols: number; rows: number }): unknown
   /** Replaces what a card of the overview shows. */
   card(props: { page: HomePage; index: number; current: boolean; active: boolean }): unknown
 }>()
 
-const { home, apps, homeApps, limits, list, profile, tick, pageOf, tilesOf } = useHomeState(
+const { home, apps, homeApps, landscape, limits, list, profile, tick, pageOf, tilesOf } = useHomeState(
   () => props.home,
   () => props.apps,
 )
@@ -227,6 +261,41 @@ const attrsFor = (id: string): ((tile: HomeTile) => Record<string, string | unde
   let fn = attrFns.get(id)
   if (!fn) attrFns.set(id, (fn = (tile) => props.tileAttrs?.(tile, pageOf(id) ?? { id, kind: '', tiles: [] }) ?? {}))
   return fn
+}
+
+// _ the opened tile: its place on the page is hidden while its card is out
+const lifted = ref<{ page: string; tile: string } | null>(null)
+const liftFns = new Map<string, (tile: HomeTile) => Record<string, string | undefined>>()
+/** The attributes of the tiles of one page: the app's own (`tileAttrs`), and the class of the tile whose card is out. */
+const tileAttrsFor = (id: string): ((tile: HomeTile) => Record<string, string | undefined>) | undefined => {
+  if (!slots.back) return attrsFor(id)
+  let fn = liftFns.get(id)
+  if (!fn) {
+    liftFns.set(id, (fn = (tile) => {
+      const own = attrsFor(id)?.(tile) ?? {}
+      const out = lifted.value?.page === id && lifted.value.tile === tile.id
+      return out ? { ...own, class: own.class ? `${own.class} mhm-tile--lifted` : 'mhm-tile--lifted' } : own
+    }))
+  }
+  return fn
+}
+const quoted = (v: string): string => v.replace(/["\\]/g, '\\$&')
+const tileEl = (page: string, tile: string): HTMLElement | null =>
+  root.value?.querySelector<HTMLElement>(`.mhm__pages [data-mhm-page="${quoted(page)}"] [data-mhm-tile="${quoted(tile)}"]`) ?? null
+type OpeningHome = Home & { openTile?: (page: string, tile: string) => boolean; closeTile?: () => boolean }
+/** Opens the tile of the current page under this point (client px). `false`: no tile there, or the home refuses (see `home.openTile`). */
+function openTileAt(x: number, y: number): boolean {
+  const el = root.value
+  const current = home.value.pages.current
+  if (!el || current === null || typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') return false
+  for (const hit of document.elementsFromPoint(x, y)) {
+    const tile = hit.closest<HTMLElement>('[data-mhm-tile]')
+    if (!tile || !el.contains(tile)) continue
+    const page = tile.closest<HTMLElement>('[data-mhm-page]')
+    if (page?.getAttribute('data-mhm-page') !== current || !page.closest('.mhm__pages')) continue
+    return (home.value as OpeningHome).openTile?.(current, tile.getAttribute('data-mhm-tile') ?? '') ?? false
+  }
+  return false
 }
 const appOf = (id: string | undefined): AppDefinition<any, any> | null => (id ? list.value.find((d) => d.id === id) ?? null : null)
 const iconOf = (tile: HomeTile): MAppIconApp => {
@@ -304,6 +373,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 function openOverview(): void {
   if (shown.value) return
+  ;(home.value as OpeningHome).closeTile?.()
   shown.value = true
   emit('update:overview', true)
 }
@@ -389,7 +459,7 @@ onBeforeUnmount(() => {
   run?.cancel(true)
 })
 
-defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview })
+defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTileAt })
 </script>
 
 <style>

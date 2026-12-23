@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0-rc.11 (2026-12-23)
+
+A tile of the home turns over to show its back, with gesture-os 0.9.0-rc.11. Everything else of rc.10 below is unchanged.
+
+- MHome: an opened tile (`home.openTile`, new in gesture-os 0.9.0-rc.11) is drawn as a card that leaves its tile, turns half a turn and grows in the middle of the home while the rest darkens; closing plays it back. New slots `back` (`{ tile, page, active, landscape, close }`) and `front`, new prop `tileName`, new exposed `openTileAt(x, y)`, new texts `flip` and `flipClose`, variables `--mhm-flip-*`. The home decides when the card closes; opening the overview closes it. Reduced motion: a fade. Without a `back` slot nothing changes, and with an older gesture-os nothing ever opens (the peer range is unchanged).
+- Playground: the tiles of `?home=1` have a *Détails* button that opens them. Dev dependency `gesture-os` 0.9.0-rc.11 exact.
+
 ## 0.6.0-rc.10 (2026-12-23)
 
 - Hover and press styles work with a gesture cursor: every `:hover` and `:active` rule now has a `[data-gos-air]` twin (`[data-gos-air="down"]` for `:active`). An air pointer sends events but cannot turn these CSS states on, so it writes the attribute. A test (`tests/air-twins.test.ts`) refuses a new rule without its twin.
