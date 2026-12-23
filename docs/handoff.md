@@ -285,3 +285,7 @@ DOM rectangles in approximate millimetres. It reads a plain `SpatialLike` (`arra
 ## Bridges to another account
 
 Connecting the screen of another account is documented in [bridges](bridges.md).
+
+## Sticky notes
+
+Notes that travel between screens are their own entry: [`mastok/notes`](notes.md).

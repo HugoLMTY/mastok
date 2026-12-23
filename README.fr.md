@@ -79,7 +79,7 @@ l'autre écran est posé sur la table à côté, poussez la vue à travers le bo
   <img src="docs/assets/handoff-fr-light.webp" alt="Un programme de voyage passe d’un écran de bureau à une tablette" width="100%">
 </picture></p>
 
-→ [Présence](docs/presence.md) · [Transfert](docs/handoff.md) · [Ponts entre comptes](docs/bridges.md)
+→ [Présence](docs/presence.md) · [Transfert](docs/handoff.md) · [Post-it](docs/notes.md) · [Ponts entre comptes](docs/bridges.md)
 
 ## Les mains, et le moyen de s'en passer
 
@@ -178,6 +178,7 @@ Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
 | [Glisser-déposer](docs/drag.md) | Sources, cibles, « Déplacer vers… » |
 | [Présence](docs/presence.md) | Curseurs, avatars, messages, points, suivi |
 | [Transfert](docs/handoff.md) | Envoyer une vue, bords, appairage, placement |
+| [Post-it](docs/notes.md) | Notes écrites ou dessinées, épinglées ou flottantes, envoyées d’un écran à l’autre |
 | [Ponts](docs/bridges.md) | Relier l'écran d'un autre compte |
 | [Mains](docs/hands.md) | État, aperçu, viseur, affichage |
 | [Contribuer](CONTRIBUTING.md) | Tests, bac à sable, site de doc, versions |

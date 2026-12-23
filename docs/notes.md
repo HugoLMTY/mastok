@@ -1,0 +1,64 @@
+# Sticky notes (`mastok/notes`)
+
+Post-its that float over the pages of an app: written or drawn on, pinned where they belong, sent to another screen and
+answered. A **sub-entry** over `createNotes` of `gesture-os/handoff`, which owns the notes, their limits and how they
+travel; mastok draws them. It needs a gesture-os that exports `createNotes`.
+
+The module imports nothing from gesture-os: it takes a `NotesLike`, which the real instance satisfies.
+
+## Wiring
+
+```ts
+import { createHandoff, createNotes } from 'gesture-os/handoff'
+import { notesLocalStore, notePreview } from 'mastok/notes'
+
+const handoff = createHandoff({ transport })
+const store = notesLocalStore()
+const notes = createNotes({ handoff, store, preview: (note) => notePreview(note) })
+void store.adopt(notes)                      // the notes of the tabs that were closed
+```
+
+```vue
+<MNotes ref="layer" :notes="notes" :page="page" :handoff="handoff" />
+<MHandoffBar :handoff="handoff" :notes="notes" @note="(n) => layer.focus(n.id)" />
+```
+
+`MNotes` needs no other component. `page` is whatever names the page the app shows (a route name): pinning a note sticks
+it on that page, and it is shown only there. A note pinned with no page is shown everywhere and does not move.
+
+## Components
+
+| Component | What it is |
+|---|---|
+| `MNotes` | The layer. Props `notes`, `page`, `handoff` (follows the screens, so that Send dims when there is none), `spatial`, `host` (draw inside a positioned element instead of the window), `reduced`, `texts`, `handoffTexts`. Events `received`, `sent`, `refused`. Exposes `add(init?)` (makes a note, focuses its text) and `focus(id)`. |
+| `MNote` | One note, placed by its parent. `MNotes` draws them. |
+| `MNoteButton` | "New note", to put anywhere. Props `notes`, `texts`; event `note`. `MHandoffBar` draws it when given `notes`. |
+
+`useNotes(notes, handoff?)` gives `list`, `targets`, `refreshTargets()`, `received` and `refused` as refs.
+
+A note carries its own buttons: pin, draw (then undo and erase), close, send, and reply when it came from another screen.
+Its header is the handle to move it. The text is plain text, never HTML.
+
+## Sending through an edge
+
+Give `MNotes` the screen-edge controller (`createHandoffSpatial`): dragging a note to the edge of a neighbour sends it
+there, with the glow and the card of the handoff. Draw `MHandoffSpatial` as usual. The controller's `size()` must be the
+size of the layer (the window, or the `host`).
+
+## Storage
+
+`notesLocalStore({ key?, storage?, session?, locks? })` keeps each tab's notes in `localStorage` under `<key>.<tab>`
+(`key` defaults to `mastok.notes`); the tab's id is in `sessionStorage`, so a reload finds them again. Two tabs are two
+screens. A duplicated tab starts empty. `adopt(notes)` takes back the notes of closed tabs (it needs Web Locks; without
+them it does nothing); what does not fit under the limit of 30 notes stays for a later tab.
+
+## Preview
+
+`notePreview(note, { tint?, ink? })` is a small SVG data URL (the tint, the sketch, the first lines) that the neighbour's
+incoming card shows while the note is being dragged towards it.
+
+## Looks and texts
+
+Variables: `--mnote-w`, `--mnote-h` (220 px), `--mnote-tint` (default from `--chart-4` and `--card`), `--mnote-radius`,
+`--mnote-z`. Texts: French by default, `MNOTES_TEXTS_EN`, `provideMNotesTexts`, or the `texts` prop. Under
+`prefers-reduced-motion` notes fade without moving.
