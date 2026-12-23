@@ -10,7 +10,7 @@
 
     <div class="room">
       <div ref="frame" class="frame" :class="{ 'frame--portrait': portrait, 'frame--free': free }">
-        <MHome v-model:overview="overview" overview-button overview-editable :home="home" :apps="controller" :icons="resolveIcon">
+        <MHome v-model:overview="overview" v-model:editing="editing" overview-button overview-editable edit-button :choices="CHOICES" :home="home" :apps="controller" :icons="resolveIcon">
           <template #widget="{ tile, page, cols, rows, active }">
             <section class="card" :class="`card--${tile.ref}`" :data-active="active">
               <h3 class="card__name">{{ NAMES[tile.ref] ?? tile.ref }}</h3>
@@ -135,6 +135,13 @@ const DOC_B: HomeDoc = {
   ],
 }
 const rules = { limits: { columns: 6, rows: 12 } }
+const editing = ref(false)
+// What the editing bar offers besides nothing: three widgets and the applications.
+const CHOICES = [
+  { type: 'widget' as const, ref: 'time', name: 'Heure', icon: 'clock', width: 2, height: 2 },
+  { type: 'widget' as const, ref: 'weather', name: 'Météo', icon: 'cloud', width: 3, height: 2 },
+  { type: 'widget' as const, ref: 'notes', name: 'Notes', icon: 'sticky-note', width: 2, height: 3 },
+]
 const home = createHome({ rules, apps: controller, doc: DOC_A })
 // The overview proposes a new document (a card moved, a page made or removed): this host keeps it.
 home.on('commit', (e) => home.setDoc(e.doc))

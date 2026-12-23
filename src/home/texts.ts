@@ -37,6 +37,20 @@ export interface MHomeTexts {
   flip: string
   /** `aria-label` of the button that closes that card. */
   flipClose: string
+  /** `aria-label` of the button that starts editing the tiles of the page. */
+  edit: string
+  /** The button of the editing bar that shows what can be added. */
+  addTile: string
+  /** `aria-label` of the list of what can be added. */
+  tray: string
+  /** Said in that list when everything is already on the page. */
+  trayEmpty: string
+  /** Said when the page has no room left for what was chosen. */
+  full: string
+  /** `aria-label` of a tile's handles while editing; `{name}` is the tile's name. */
+  moveTile: string
+  resizeTile: string
+  removeTile: string
 }
 
 export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
@@ -55,6 +69,14 @@ export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
   visible: 'Afficher {name}',
   flip: 'Détails de {name}',
   flipClose: 'Fermer',
+  edit: 'Modifier la page',
+  addTile: 'Ajouter',
+  tray: 'Éléments à ajouter',
+  trayEmpty: 'Tout est déjà sur la page',
+  full: 'Plus de place sur cette page',
+  moveTile: 'Déplacer {name}',
+  resizeTile: 'Redimensionner {name}',
+  removeTile: 'Retirer {name}',
 }
 
 /** The French table (the same as `MHOME_DEFAULT_TEXTS`). */
@@ -77,6 +99,14 @@ export const MHOME_TEXTS_EN: MHomeTexts = {
   visible: 'Show {name}',
   flip: 'Details of {name}',
   flipClose: 'Close',
+  edit: 'Edit the page',
+  addTile: 'Add',
+  tray: 'What can be added',
+  trayEmpty: 'Everything is already on the page',
+  full: 'No room left on this page',
+  moveTile: 'Move {name}',
+  resizeTile: 'Resize {name}',
+  removeTile: 'Remove {name}',
 }
 
 const MHOME_TEXTS_BY: Record<MastokLocale, MHomeTexts> = { fr: MHOME_TEXTS_FR, en: MHOME_TEXTS_EN }
