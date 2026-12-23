@@ -1,13 +1,19 @@
 import { nextTick, onBeforeUnmount, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import { createGrid, type Grid, type GridLimits, type GridMount, type GridTile, type GridTrack } from 'gesture-os/grid'
 import { withoutTile, withTile, type Home, type HomeTile } from 'gesture-os/home'
-import { addedTile, tilesAt, withPlan, type HomeTileChoice } from './edit-plan'
+import { addedTile, freeTileId, tilesAt, withPlan, type HomeTileChoice } from './edit-plan'
 
 export interface HomeEdit {
   /** The page being edited: the current one when it is a grid, `null` otherwise or when editing is off. */
   page: ShallowRef<string | null>
   /** The tile that follows the pointer, with its box in px of the page's grid. */
   held: ShallowRef<GridTrack | null>
+  /** What is being dragged in from the tray: where its ghost is and the cells it would take. `null`: nothing. */
+  drop: ShallowRef<GridTrack | null>
+  /** The choice being dragged in (with `drop`). */
+  placing: ShallowRef<HomeTileChoice | null>
+  /** Starts dragging a choice of the tray into the page, from its `pointerdown`. `false`: it could not start. */
+  beginPlace(choice: HomeTileChoice, event: PointerEvent): boolean
   /** The tiles of a page as they are to be drawn: the edited page's follow the gesture in progress. */
   shown(id: string, tiles: HomeTile[]): HomeTile[]
   remove(tile: string): void
@@ -38,6 +44,8 @@ export function useHomeEdit(o: {
   const current = shallowRef<string | null>(o.home.value.pages.current)
   const page = shallowRef<string | null>(null)
   const held = shallowRef<GridTrack | null>(null)
+  const drop = shallowRef<GridTrack | null>(null)
+  const placing = shallowRef<HomeTileChoice | null>(null)
   const plan = shallowRef<GridTile[] | null>(null)
   /** The plan just proposed: drawn until the document says the same (or says no). */
   const pending = shallowRef<GridTile[] | null>(null)
@@ -46,6 +54,8 @@ export function useHomeEdit(o: {
   let offs: (() => void)[] = []
   const mounts = new Map<string, { root: HTMLElement; unmount: GridMount }>()
   let pendingTimer: ReturnType<typeof setTimeout> | undefined
+  /** The choice of the drag in progress, kept until its commit (the track is cleared just before). */
+  let chosen: HomeTileChoice | null = null
 
   watch(o.home, (h, _old, onCleanup) => {
     current.value = h.pages.current
@@ -79,6 +89,8 @@ export function useHomeEdit(o: {
     grid?.destroy()
     grid = null
     held.value = null
+    drop.value = null
+    placing.value = null
     plan.value = null
     pending.value = null
   }
@@ -115,9 +127,20 @@ export function useHomeEdit(o: {
     grid = createGrid({ limits: o.limits.value, tiles: o.tilesOf(id), cells: 'fill' })
     offs = [
       grid.on('preview', (p) => { plan.value = p }),
-      grid.on('track', (t) => { held.value = t }),
+      grid.on('track', (t) => {
+        const place = t?.kind === 'place'
+        held.value = place ? null : t
+        drop.value = place ? t : null
+        if (!t) placing.value = null
+      }),
       grid.on('commit', (c) => {
-        const next = withPlan(h.doc, id, o.tilesOf(id), c.tiles, o.landscape.value)
+        let next = withPlan(h.doc, id, o.tilesOf(id), c.tiles, o.landscape.value)
+        const choice = c.kind === 'place' ? chosen : null
+        chosen = null
+        if (choice) {
+          const { col, row, width, height } = c.tile
+          next = withTile(next, id, { id: c.id, type: choice.type, ref: choice.ref, col, row, width, height, ...(choice.options ? { options: choice.options } : {}) }, o.landscape.value)
+        }
         if (next === h.doc) return
         pending.value = c.tiles
         clearTimeout(pendingTimer)
@@ -159,6 +182,21 @@ export function useHomeEdit(o: {
   return {
     page,
     held,
+    drop,
+    placing,
+    beginPlace(choice, event) {
+      const id = page.value
+      if (!grid || !id || grid.busy) return false
+      const tiles = o.tilesOf(id)
+      // The size it would get from a tap: the one asked for, or the largest under it that still fits somewhere.
+      const fit = addedTile(tiles, choice, o.limits.value)
+      const tile = fit?.id ?? choice.id ?? freeTileId(tiles, choice.ref)
+      chosen = choice
+      placing.value = choice
+      const ok = grid.beginPlace(tile, { width: fit?.width ?? choice.width ?? 1, height: fit?.height ?? choice.height ?? 1 }, event)
+      if (!ok) { chosen = null; placing.value = null }
+      return ok
+    },
     shown: (id, tiles) => (id === page.value ? tilesAt(tiles, plan.value ?? pending.value) : tiles),
     remove(tile) {
       const id = page.value

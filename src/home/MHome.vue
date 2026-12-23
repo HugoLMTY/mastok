@@ -78,10 +78,19 @@
               :tile-attrs="tileAttrsFor(def.id)"
               :edit="edit.page.value === def.id"
               :held="edit.page.value === def.id ? edit.held.value : null"
+              :drop="edit.page.value === def.id ? edit.drop.value : null"
               :edit-label="editLabel"
               @remove="edit.remove($event.id)"
             >
               <template #remove-icon><MLayoutIcon name="x" :label="''" :size="14" :icons="icons" /></template>
+              <template #ghost>
+                <span v-if="edit.placing.value" class="mhm__ghost">
+                  <slot name="choice" :choice="edit.placing.value">
+                    <MLayoutIcon v-if="edit.placing.value.icon" :name="edit.placing.value.icon" :label="''" :size="20" :icons="icons" />
+                    <span class="mhm__choice-name">{{ edit.placing.value.name }}</span>
+                  </slot>
+                </span>
+              </template>
               <template #tile="{ tile }">
                 <slot name="tile" :tile="tile" :page="pageFor(def)" :active="active" :cols="tile.width" :rows="tile.height">
                   <MAppIcon
@@ -141,12 +150,12 @@
       </MPagesNav>
     </slot>
     <Transition name="mhm-editbar">
-      <div v-if="editOn" class="mhm__edit" role="toolbar" :aria-label="ovTexts.edit">
+      <div v-if="editOn" class="mhm__edit" :class="{ 'mhm__edit--aside': edit.drop.value }" role="toolbar" :aria-label="ovTexts.edit">
         <div class="mhm__tray" :class="{ 'mhm__tray--open': trayOpen }" v-bind="trayOpen ? {} : { inert: true }">
           <div class="mhm__tray-clip">
             <div class="mhm__tray-list" role="group" :aria-label="ovTexts.tray">
               <TransitionGroup name="mhm-choice">
-                <button v-for="c in open" :key="choiceKey(c)" type="button" class="mhm__choice" @click="addChoice(c)">
+                <button v-for="c in open" :key="choiceKey(c)" type="button" class="mhm__choice" @pointerdown="onChoiceDown(c, $event)" @click="addChoice(c)">
                   <slot name="choice" :choice="c">
                     <MLayoutIcon v-if="c.icon" :name="c.icon" :label="''" :size="20" :icons="icons" />
                     <span class="mhm__choice-name">{{ c.name }}</span>
@@ -558,7 +567,34 @@ const open = computed<HomeTileChoice[]>(() => {
   return id ? openChoices(allChoices.value, tilesOf(id), home.value.rules.uniqueRef === true) : []
 })
 const choiceKey = (c: HomeTileChoice): string => c.id ?? `${c.type}:${c.ref}`
+/** A choice pulled out of the tray (6 px) is dragged into the grid; a plain press stays a tap, which adds it at the first free place. */
+const DRAG_PX = 6
+let pulled = false
+let dropPull: (() => void) | null = null
+function onChoiceDown(c: HomeTileChoice, down: PointerEvent): void {
+  dropPull?.()
+  pulled = false
+  if (down.button !== 0 || down.isPrimary === false) return
+  const move = (e: PointerEvent): void => {
+    if (e.pointerId !== down.pointerId || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < DRAG_PX) return
+    dropPull?.()
+    // The grid takes the gesture from the press it started with, then follows the pointer on the window by itself.
+    pulled = edit.beginPlace(c, down)
+  }
+  const end = (e: PointerEvent): void => { if (e.pointerId === down.pointerId) dropPull?.() }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', end)
+  window.addEventListener('pointercancel', end)
+  dropPull = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', end)
+    window.removeEventListener('pointercancel', end)
+    dropPull = null
+  }
+}
+onBeforeUnmount(() => dropPull?.())
 function addChoice(c: HomeTileChoice): void {
+  if (pulled) { pulled = false; return }
   clearTimeout(fullTimer)
   full.value = !edit.add(c)
   if (full.value) fullTimer = setTimeout(() => { full.value = false }, 2400)
@@ -858,10 +894,28 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   font: inherit;
   font-size: max(14px, calc(var(--_u) * 1.4));
   white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
+  cursor: grab;
+  /* A finger pulls it out of the tray: the tray does not scroll from a choice. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+/* While a choice is dragged in, the bar steps aside so the page shows under it. */
+.mhm .mhm__edit--aside {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.mhm__ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+  font-size: max(14px, calc(var(--_u) * 1.4));
+  white-space: nowrap;
 }
 .mhm-choice-enter-from,
 .mhm-choice-leave-to {

@@ -41,8 +41,13 @@
         </button>
       </Transition>
       <Transition name="mhm-edit">
-        <div v-if="edit" class="mhm-edit__corner" v-bind="{ 'data-mhm-resize': '' }" :aria-label="textOf('resize', tile)" />
+        <MResizeHandle v-if="edit" class="mhm-edit__corner" v-bind="{ 'data-mhm-resize': '' }" :keyboard="false" :active="held?.id === tile.id" :label="textOf('resize', tile)" />
       </Transition>
+    </div>
+    <!-- Something dragged in from outside: the cells it would take (none while it is over a place that does not fit), and the ghost that follows the pointer. -->
+    <div v-if="drop && drop.inside && drop.valid" key="mhm:spot" class="mhm-grid__spot" :style="{ '--c': drop.col, '--r': drop.row, '--w': drop.width, '--h': drop.height }" aria-hidden="true" />
+    <div v-if="drop" key="mhm:ghost" class="mhm-grid__ghost" :style="{ left: `${drop.box.x}px`, top: `${drop.box.y}px`, width: `${drop.box.width}px`, height: `${drop.box.height}px` }" aria-hidden="true">
+      <slot name="ghost" />
     </div>
   </TransitionGroup>
 </template>
@@ -50,6 +55,7 @@
 <script setup lang="ts" generic="T extends GridTile">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { GridTile } from 'gesture-os/grid'
+import MResizeHandle from '../MResizeHandle.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -67,10 +73,12 @@ const props = withDefaults(
     edit?: boolean
     /** The tile that follows the pointer: drawn at this box (px from the grid's top left), with no glide. */
     held?: { id: string; box: { x: number; y: number; width: number; height: number } } | null
+    /** Something dragged in from outside (`createGrid`'s `track` of kind `place`): its ghost's box in px of the grid, the cells it would take. */
+    drop?: { box: { x: number; y: number; width: number; height: number }; col: number; row: number; width: number; height: number; valid: boolean; inside: boolean } | null
     /** `aria-label` of a tile's handles. */
     editLabel?: (part: 'move' | 'resize' | 'remove', tile: T) => string
   }>(),
-  { gap: '8px', tileAttrs: undefined, ms: undefined, edit: false, held: null, editLabel: undefined },
+  { gap: '8px', tileAttrs: undefined, ms: undefined, edit: false, held: null, drop: null, editLabel: undefined },
 )
 
 const emit = defineEmits<{ remove: [tile: T] }>()
@@ -80,6 +88,8 @@ defineSlots<{
   tile(props: { tile: T }): unknown
   /** The picture of the button that removes a tile (`edit`). Default: a drawn cross. */
   'remove-icon'(props: Record<string, never>): unknown
+  /** What the ghost of `drop` shows. */
+  ghost(props: Record<string, never>): unknown
 }>()
 
 const textOf = (part: 'move' | 'resize' | 'remove', tile: T): string | undefined => props.editLabel?.(part, tile)
@@ -239,32 +249,67 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   outline: 2px solid var(--ring, currentColor);
   outline-offset: -4px;
 }
-.mhm-edit__corner {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+/* The resize grip is Mastok's own (MResizeHandle): an arc that follows the tile's rounded corner (`--mhm-edit-radius`). */
+.mhm-grid--edit .mhm-grid__tile {
+  --m-resize-radius: var(--mhm-edit-radius, calc(var(--mhm-u, 8px) * 2));
+  --mf-grip: var(--_edit-target);
+}
+.mhm-edit__corner.m-resize {
   z-index: 4;
-  width: var(--_edit-target);
-  height: var(--_edit-target);
   max-width: 50cqw;
   max-height: 50cqh;
-  cursor: nwse-resize;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
+  opacity: 0.75;
 }
-/* An arc in the corner, like the grip of a window. */
-.mhm-edit__corner::before {
-  content: '';
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: min(45%, 18px);
-  height: min(45%, 18px);
-  box-sizing: border-box;
-  border: solid var(--foreground, CanvasText);
-  border-width: 0 3px 3px 0;
-  border-bottom-right-radius: 10px;
+.mhm-edit__corner.m-resize:hover,
+.mhm-edit__corner.m-resize[data-gos-air],
+.mhm-edit__corner.m-resize--active,
+.mhm-grid__tile[data-gos-resizing] .mhm-edit__corner.m-resize {
+  opacity: 1;
+}
+.mhm-edit__corner .m-resize__arc {
   filter: drop-shadow(0 0 2px color-mix(in srgb, Canvas 80%, transparent));
+}
+/* Dragged in from outside. The spot is placed by its cells like a tile, and glides from one to the next. */
+.mhm-grid__spot {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  left: calc((100% + var(--mhm-gap, 8px)) / var(--mhm-cols, 1) * var(--c, 0));
+  top: calc((100% + var(--mhm-gap, 8px)) / var(--mhm-rows, 1) * var(--r, 0));
+  width: calc((100% + var(--mhm-gap, 8px)) / var(--mhm-cols, 1) * var(--w, 1) - var(--mhm-gap, 8px));
+  height: calc((100% + var(--mhm-gap, 8px)) / var(--mhm-rows, 1) * var(--h, 1) - var(--mhm-gap, 8px));
+  border-radius: var(--mhm-edit-radius, calc(var(--mhm-u, 8px) * 2));
+  background: color-mix(in srgb, var(--primary, Highlight) 16%, transparent);
+  outline: 2px solid var(--primary, Highlight);
+  outline-offset: -2px;
+  pointer-events: none;
+  transition:
+    left var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    top var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm-grid__ghost {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
+  border-radius: var(--mhm-edit-radius, calc(var(--mhm-u, 8px) * 2));
+  background: var(--glass-card, color-mix(in srgb, var(--card, Canvas) 78%, transparent));
+  box-shadow: var(--glass-shadow, 0 8px 24px color-mix(in srgb, CanvasText 20%, transparent));
+  color: var(--foreground, inherit);
+  opacity: 0.9;
+  pointer-events: none;
+  transition: opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm-grid__spot.mhm-tile-enter-from,
+.mhm-grid__spot.mhm-tile-leave-to,
+.mhm-grid__ghost.mhm-tile-enter-from,
+.mhm-grid__ghost.mhm-tile-leave-to {
+  opacity: 0;
+  transform: none;
 }
 .mhm-edit-enter-active,
 .mhm-edit-leave-active {
@@ -284,7 +329,9 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mhm-grid__tile {
+  .mhm-grid__tile,
+  .mhm-grid__spot,
+  .mhm-grid__ghost {
     transition: none;
   }
   /* Nothing fades either: a tile is there, or it is not. */
