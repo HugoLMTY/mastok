@@ -8,6 +8,7 @@ Sticky notes, over `createNotes` of `gesture-os/handoff`.
 - A note is written or drawn on, pinned to a page, sent to another screen (from its menu, or by dragging it to an edge) and answered.
 - `MHandoffBar`: new props `notes` and `noteTexts`, event `note`: a "New note" button beside the handle. Without `notes` nothing changes.
 - The arrival animation of `MHandoff` (`useHandoffArrival`) leaves received items of kind `note` alone.
+- `MHandoffEdges`: the incoming card of a note says so (new texts `incomingNoteMove`, `incomingNoteCopy`).
 
 ## 0.6.0-rc.11 (2026-12-23)
 

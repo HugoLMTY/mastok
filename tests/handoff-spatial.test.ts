@@ -467,6 +467,17 @@ describe('MHandoffEdges', () => {
     drag.dispose()
   })
 
+  it('target side: the card of a note says a note is coming', async () => {
+    const s = fakeSpatial()
+    const w = mountIn(MHandoffEdges, { spatial: s.spatial })
+    s.incoming(incomingOf({ kind: 'note' }))
+    await nextTick()
+    expect(w.find('.mh-in__name').text()).toBe('Léa envoie une note')
+    s.incoming(incomingOf({ kind: 'note', mode: 'copy' }))
+    await nextTick()
+    expect(w.find('.mh-in__name').text()).toBe('Léa copie une note')
+  })
+
   it('target side: lights my edge at incoming.pos and shows the card with the thumbnail and the sender', async () => {
     const s = fakeSpatial()
     const w = mountIn(MHandoffEdges, { spatial: s.spatial })

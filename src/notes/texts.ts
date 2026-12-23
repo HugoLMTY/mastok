@@ -31,8 +31,8 @@ export interface MNotesTexts {
 
 export const DEFAULT_NOTES_TEXTS: MNotesTexts = {
   noteLabel: 'Note',
-  noteFromLabel: 'Note de {name}',
-  from: 'De {name}',
+  noteFromLabel: 'Note de : {name}',
+  from: 'De : {name}',
   textLabel: 'Texte de la note',
   pin: 'Épingler',
   unpin: 'Détacher',

@@ -69,8 +69,8 @@ describe('MNotes', () => {
     expect(slots()[0]!.style.getPropertyValue('--mn-x')).toBe('0.25')
     expect(slots()[0]!.style.getPropertyValue('--mn-y')).toBe('0.5')
     const notes = [...document.querySelectorAll('.mn-note')]
-    expect(notes[0]!.getAttribute('aria-label')).toBe('Note de Salon')
-    expect(notes[0]!.querySelector('.mn-note__from')!.textContent).toBe('De Salon')
+    expect(notes[0]!.getAttribute('aria-label')).toBe('Note de : Salon')
+    expect(notes[0]!.querySelector('.mn-note__from')!.textContent).toBe('De : Salon')
     expect(notes[1]!.getAttribute('aria-label')).toBe('Note')
   })
 
