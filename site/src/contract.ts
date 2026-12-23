@@ -47,10 +47,36 @@ export interface ComponentPage {
   doc: string
 }
 
+/** Where a name written in a type leads. */
+export type TypeRef =
+  | { to: 'type'; entry: Entry; name: string } // a type page of this site
+  | { to: 'gesture-os'; module: string; name: string } // a page of the gesture-os reference
+
 /** `src/generated/api.json`, written by `scripts/api.mjs` from the components' own types and comments. */
 export interface ApiEntry {
   props: { name: string; type: string; default?: string; required: boolean; doc: string }[]
   events: { name: string; type: string; doc: string }[]
   slots: { name: string; type: string; doc: string }[]
+  /** The names found in this component's type texts that lead somewhere, by the name as written. */
+  refs: Record<string, TypeRef>
 }
-export type Api = Record<string, ApiEntry>
+
+export interface TypeMember { name: string; type: string; optional: boolean; doc: string }
+
+export interface TypePage {
+  name: string
+  entry: Entry
+  kind: 'interface' | 'type'
+  /** The comment above the declaration, on one line, `backticks` kept. */
+  doc: string
+  /** `interface X extends Y` or `type X` alone when `members` lists the body; else the whole `type X = …`, comments removed, line breaks kept. */
+  declaration: string
+  /** An interface's members, or those of a type written as an object. */
+  members?: TypeMember[]
+  /** From the repository root: `src/layout/icons.ts`. */
+  file: string
+  line: number
+  refs: Record<string, TypeRef>
+}
+
+export interface Api { components: Record<string, ApiEntry>; types: Record<string, TypePage> }

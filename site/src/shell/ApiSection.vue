@@ -15,7 +15,7 @@
           </th>
           <td v-for="column in table.columns.slice(1)" :key="column.key" v-bind="{ 'data-label': column.label }" :class="{ 's-empty': !row[column.key] }">
             <span v-if="column.key === 'doc'"><Inline :text="row.doc ?? ''" /></span>
-            <code v-else-if="row[column.key]" class="s-type">{{ row[column.key] }}</code>
+            <TypeCode v-else-if="row[column.key]" :code="String(row[column.key])" :refs="entry.refs" :self="name" />
             <span v-else aria-hidden="true">–</span>
           </td>
         </tr>
@@ -28,9 +28,10 @@
 import { computed, useId } from 'vue'
 import type { ApiEntry } from '../contract'
 import Inline from './Inline.vue'
+import TypeCode from './TypeCode.vue'
 import { t } from './i18n'
 
-const props = defineProps<{ entry: ApiEntry }>()
+const props = defineProps<{ entry: ApiEntry; name: string }>()
 const uid = useId()
 
 type Key = 'name' | 'type' | 'default' | 'doc'

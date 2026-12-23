@@ -42,6 +42,13 @@ const en = {
   notFoundText: 'This address does not match any component.',
   backHome: 'Back to the home page',
   directive: 'directive',
+  members: 'Members',
+  optional: 'optional',
+  usedBy: 'Used by',
+  source: 'Source file on GitHub',
+  gestureRef: 'GestureOS reference, new tab',
+  trail: 'Breadcrumb',
+  trailHome: 'Home',
 }
 
 const fr: typeof en = {
@@ -84,6 +91,13 @@ const fr: typeof en = {
   notFoundText: 'Cette adresse ne correspond à aucun composant.',
   backHome: 'Retour à l’accueil',
   directive: 'directive',
+  members: 'Membres',
+  optional: 'facultatif',
+  usedBy: 'Utilisé par',
+  source: 'Fichier source sur GitHub',
+  gestureRef: 'référence de GestureOS, nouvel onglet',
+  trail: 'Fil d’Ariane',
+  trailHome: 'Accueil',
 }
 
 export const t = computed(() => (locale.value === 'fr' ? fr : en))

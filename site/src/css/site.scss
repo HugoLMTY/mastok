@@ -308,6 +308,11 @@ html:has(.s-drawer[open]) {
 .s-list a:focus-visible {
   outline-offset: -2px;
 }
+// A type, listed only when searched for: quieter than a component.
+.s-list a.s-list__type:not([aria-current]) {
+  color: var(--s-dim);
+  font: 13px var(--s-mono);
+}
 .s-list__none {
   padding: 8px 10px;
   color: var(--s-dim);
@@ -378,6 +383,63 @@ html:has(.s-drawer[open]) {
   margin: 48px 0 12px;
   font: 650 21px/1.3 var(--s-title);
 }
+// ---- breadcrumb
+.s-trail {
+  max-width: 860px;
+  margin: 0 auto 10px;
+  color: var(--s-dim);
+  font: 500 12px/1.6 var(--s-mono);
+}
+.s-trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s-trail li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  animation: s-crumb 0.16s ease;
+}
+.s-trail svg {
+  flex: none;
+}
+.s-trail a,
+.s-trail [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 28px;
+}
+.s-trail a {
+  text-decoration: none;
+}
+.s-trail a:hover,
+.s-trail a:focus-visible {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+.s-trail [aria-current] {
+  color: var(--foreground);
+}
+@media (pointer: coarse) {
+  .s-trail a,
+  .s-trail [aria-current] {
+    min-height: 44px;
+  }
+}
+@keyframes s-crumb {
+  from {
+    opacity: 0;
+  }
+}
+
 .s-label {
   margin: 0 0 6px;
   color: var(--s-dim);
@@ -584,6 +646,42 @@ h2.s-label {
 td.s-empty {
   color: var(--s-dim);
 }
+
+// ---- type pages
+.s-type-import {
+  // The room a lead would leave, for a type with no comment.
+  margin: 20px 0 12px;
+}
+.s-declaration {
+  border: 1px solid var(--s-line);
+  border-radius: 14px;
+}
+
+// ---- linked names
+.s-ref {
+  position: relative;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.s-ref:hover {
+  text-decoration-thickness: 2px;
+}
+.s-ref:focus-visible {
+  border-radius: 3px;
+  outline-offset: 1px;
+}
+// Lucide's arrow-up-right, drawn here since a type is written as HTML.
+.s-ref--out::after {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: 2px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 // Stacked cards when the columns no longer fit.
 @container (max-width: 599px) {
   .s-table,
@@ -672,5 +770,8 @@ td.s-empty {
   }
   .s-btn {
     transition: none;
+  }
+  .s-trail li {
+    animation: none;
   }
 }

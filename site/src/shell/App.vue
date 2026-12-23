@@ -37,7 +37,9 @@
 
   <div class="s-layout">
     <main ref="main" class="s-main" tabindex="-1">
+      <Trail v-if="route.view === 'component' || route.view === 'type'" />
       <ComponentView v-if="route.view === 'component'" :key="route.page.name" :page="route.page" />
+      <TypeView v-else-if="route.view === 'type'" :key="route.type.name" :type="route.type" />
       <HomeView v-else-if="route.view === 'home'" />
       <MissingView v-else />
     </main>
@@ -70,6 +72,8 @@ import ComponentView from './ComponentView.vue'
 import HomeView from './HomeView.vue'
 import MissingView from './MissingView.vue'
 import SearchField from './SearchField.vue'
+import Trail from './Trail.vue'
+import TypeView from './TypeView.vue'
 import { t } from './i18n'
 import { locale, setLocale, setTheme, theme } from './prefs'
 import { REPOSITORY } from './repository'
@@ -124,6 +128,7 @@ function reveal() {
 
 const title = computed(() => {
   if (route.value.view === 'component') return `${route.value.page.name} · mastok`
+  if (route.value.view === 'type') return `${route.value.type.name} · mastok`
   if (route.value.view === 'missing') return `${t.value.notFound} · mastok`
   return `mastok · ${locale.value === 'fr' ? 'composants Vue 3' : 'Vue 3 components'}`
 })
