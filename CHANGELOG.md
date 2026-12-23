@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0-rc.15 (2026-12-23)
+
+Fixes to the sticky notes, with gesture-os 0.9.0-rc.14 (which gives the reason of a refused note).
+
+- The guides (`docs/*.md`) are in the package.
+- A transfer of kind `note` no longer shows in `MHandoffNotice`, no longer turns a chip of the band to sending or failed, and plays no wave in `MHandoffRipple`. The sound and vibration stay.
+- `MNote` says why the other screen did not take a note (three notes from this screen, 30 notes, too long or too drawn, refused), with a gesture-os that gives the `code` of the failure; without one, as before. New texts `failSenderLimit`, `failLimit`, `failInvalid` in French and English; `TransferResultLike` and `TransferEventLike` have an optional `code`.
+- A note sent as a copy says so on itself ("Copie envoyée à {name}", new text `copiedTo`), since the bar's notice no longer does.
+- A press on a note gives it the focus, without scrolling and without a virtual keyboard while drawing, so the keys of the app under it no longer act.
+- The notes already held fade in when `MNotes` appears (not under reduced motion).
+- `notesLocalStore().adopt`: destroyed while it waits for another tab's lock, it leaves that tab's notes where they are.
+
 ## 0.6.0-rc.14 (2026-12-23)
 
 - Home: the tiles of a page can be arranged where the page is shown. `MHome` gains `v-model:editing`, `editButton` (a pencil in the bar of dots), `choices` and `startEdit()` / `stopEdit()`: while editing, each tile of the current page is moved by its veil, resized by its corner and removed by its cross (over `createGrid` of `gesture-os/grid`: pushed tiles, refused places), and a bar at the bottom adds a tile from a tray and ends the editing. Every change is a proposal (`home.propose`), as in the overview; the layout shown (portrait or the page's own landscape) is the one changed. New pure helpers `tilesAt`, `withPlan`, `freeTileId`, `openChoices`, `addedTile` and the type `HomeTileChoice`; new texts in French and English. `MGridView` gains `edit`, `held`, `editLabel`, the `remove` event and the `remove-icon` slot, and no longer lets Vue's TransitionGroup move its tiles (same cause as rc.13's cards). The resize corner is `MResizeHandle` (it follows the tile's rounding, `--mhm-edit-radius`), and an entry of the tray can be dragged into the grid to the cell wanted (`MGridView` `drop` prop and `ghost` slot). Without `editing`, `MHome` is unchanged. See [docs/home.md](docs/home.md).

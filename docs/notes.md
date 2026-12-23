@@ -37,7 +37,22 @@ it on that page, and it is shown only there. A note pinned with no page is shown
 `useNotes(notes, handoff?)` gives `list`, `targets`, `refreshTargets()`, `received` and `refused` as refs.
 
 A note carries its own buttons: pin, draw (then undo and erase), close, send, and reply when it came from another screen.
-Its header is the handle to move it. The text is plain text, never HTML.
+Its header is the handle to move it. The text is plain text, never HTML. A press on a note gives it the focus (the card,
+or the text field where the field is what is pressed or already has it), without scrolling the page: the shortcuts of the
+app under it then do not act on what had the focus before, and drawing with a finger brings up no virtual keyboard.
+
+The notes a store already holds fade in when the layer appears (no animation under `prefers-reduced-motion`).
+
+## What is said, and where
+
+A note speaks for itself. `MHandoffNotice` shows nothing for a transfer of kind `note`, the chips of `MHandoffTargets` do
+not turn to sending or failed, and `MHandoffRipple` plays no wave (on the screen it leaves, the wave is held back only
+when the ripple also has the `handoff`, as in `MHandoffSpatial`). The sound and vibration of `handoffFeedback` **do** play
+for a note, sent or received: that is intended.
+
+A copy that arrived is said on the note, which stays (`copiedTo`); a note that moved simply leaves. A send that fails is said on the note. With a gesture-os that gives a `code`, the other screen's reason is named (it
+already has three notes from this screen, it has 30 notes, the note is too long or too drawn for it, it refused);
+without one, the line of the transfer's reason ("sending failed", "timed out"…).
 
 ## Sending through an edge
 

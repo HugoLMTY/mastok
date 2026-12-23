@@ -2,7 +2,7 @@
   MHandoffNotice — a short line about what a handoff just did, driven by its events: "Envoyé vers {name}" / "Copié vers
   {name}" (the source, `sent`), "Reçu de {name}" (the target, `received`), and, when a send failed, why in plain words (one
   per reason: refused, timeout, unsupported kind…). A cancelled transfer says nothing. The newest replaces the one shown;
-  it hides itself after `duration` ms.
+  it hides itself after `duration` ms. A transfer of kind `note` (`mastok/notes`) says nothing here: the note tells itself.
 
   Props   handoff (anything with `on('sent' | 'received' | 'transfer')`)  duration (ms, default 4000; 0 keeps it)
           placement ('top' | 'bottom', default 'bottom')  texts
@@ -53,9 +53,11 @@ watch(
   (h, _old, onCleanup) => {
     if (!h) return
     const offs = [
-      h.on('sent', (e) => show('sent', fillName(e.mode === 'copy' ? t.value.copied : t.value.sent, e.peer.name))),
-      h.on('received', (e) => show('received', fillName(t.value.received, e.peer.name))),
+      // a note (`mastok/notes`) says on itself what became of it
+      h.on('sent', (e) => { if (e.kind !== 'note') show('sent', fillName(e.mode === 'copy' ? t.value.copied : t.value.sent, e.peer.name)) }),
+      h.on('received', (e) => { if (e.kind !== 'note') show('received', fillName(t.value.received, e.peer.name)) }),
       h.on('transfer', (e) => {
+        if (e.kind === 'note') return
         if (e.role !== 'source' || e.phase !== 'failed' || !e.reason || e.reason === 'cancelled') return
         const why = props.explain?.(e)
         show('error', typeof why === 'string' && why ? why : fillName(t.value[FAIL_TEXT[e.reason]], e.peer.name))

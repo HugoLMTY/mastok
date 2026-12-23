@@ -105,7 +105,8 @@ export function notesLocalStore(opts: NotesLocalStoreOptions = {}): NotesLocalSt
       for (const other of others) {
         // taking the lock, not only reading who holds it: two new tabs cannot adopt the same notes
         await locks.request(other, { ifAvailable: true }, (lock) => {
-          if (lock === null) return
+          // destroyed while the lock was asked for: nothing is restored or removed, they wait for another tab
+          if (lock === null || destroyed) return
           const theirs = notesIn(read(other))
           const mine = notesIn(notes.snapshot())
           const ids = new Set(mine.map((n) => n.id))

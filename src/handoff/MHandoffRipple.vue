@@ -3,6 +3,7 @@
   crosses the host, and, where it is cheap enough, a liquid distortion of the content behind it (`distort`).
   It plays on the source when its view leaves (`drop` with a sent result: from the aimed edge and position), and on the
   target when a view arrives (`received`: from `via`, or from the centre when there is none, e.g. a chip send). About 900 ms.
+  A note (kind `note`, `mastok/notes`) has its own way in and out: no wave for it (on the source, this needs `handoff`).
 
   Put it in a positioned container, above the view; it draws in an absolutely positioned layer that clips and ignores the pointer.
 
@@ -58,12 +59,18 @@ function play(opts: RippleOptions = {}): RippleHandle | null {
 }
 defineExpose({ play })
 
+/** The transfers of notes this screen sent: a `drop` does not say what it carried. `sent` comes just before it. */
+const notes = new Set<string>()
 watch(
   () => props.spatial,
   (s, _o, onCleanup) => {
     if (!s) return
     const off = watchSpatialDrag(s, {
-      end(e) { if (e.kind === 'sent') play({ edge: e.aim?.edge ?? null, pos: e.aim?.pos ?? 0.5 }) },
+      end(e) {
+        const result = e.drop?.result
+        if (result?.ok && notes.delete(result.id)) return
+        if (e.kind === 'sent') play({ edge: e.aim?.edge ?? null, pos: e.aim?.pos ?? 0.5 })
+      },
     })
     onCleanup(off)
   },
@@ -73,7 +80,14 @@ watch(
   () => props.handoff,
   (h, _o, onCleanup) => {
     if (!h) return
+    onCleanup(h.on('sent', (e) => {
+      if (e.kind !== 'note') return
+      notes.add(e.id)
+      // a note sent from its menu has no drop: only the last ones are of any use
+      if (notes.size > 8) notes.delete(notes.values().next().value!)
+    }))
     onCleanup(h.on('received', (e) => {
+      if (e.kind === 'note') return
       const via = (e as ReceivedEventLike).via
       play(via ? { edge: via.edge, pos: via.pos } : { edge: null })
     }))

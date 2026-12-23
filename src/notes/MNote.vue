@@ -27,6 +27,7 @@
     :aria-label="author ? fill(t.noteFromLabel, author) : t.noteLabel"
     tabindex="-1"
     v-bind="{ 'data-gos-no-drag': '' }"
+    @pointerdown="takeFocus"
   >
     <div class="mn-note__bar" @pointerdown="onBarDown">
       <span class="mn-note__from">{{ author ? fill(t.from, author) : '' }}</span>
@@ -155,12 +156,25 @@ const fill = (text: string, name: string) => text.replaceAll('{name}', name)
 const author = computed(() => props.note.from?.name || props.note.author)
 const root = ref<HTMLElement | null>(null)
 
+// ---- focus ----
+/**
+ * A press on the note gives it the focus, so the keys of the app under it do not act while it is drawn on or moved. The
+ * text field and the buttons take their own; focus already in the note stays (the field while writing). The card, not the
+ * field, else: no virtual keyboard comes up for a finger that draws.
+ */
+function takeFocus(e: PointerEvent) {
+  const el = root.value
+  if (!el || el.contains(document.activeElement)) return
+  if ((e.target as Element).closest('textarea, button, input, label')) return
+  el.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+}
+
 // ---- text ----
 const onInput = (e: Event) => { props.notes.edit(props.note.id, { text: (e.target as HTMLTextAreaElement).value }) }
 const leaveText = () => root.value?.focus({ preventScroll: true })
 const togglePin = () => { if (props.note.pinned) props.notes.unpin(props.note.id); else props.notes.pin(props.note.id, props.page) }
 
-// ---- a short line about what did not work ----
+// ---- a short line on the note: what did not work, or a copy that left (the note stays, so nothing else shows it) ----
 const notice = ref('')
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 function say(text: string) {
@@ -172,7 +186,18 @@ function failed(r: NoteSendResultLike | { ok: boolean; reason?: string } | null 
   if (!r || r.ok) return
   const reason = (r as { reason?: keyof typeof FAIL_TEXT | 'cancelled' }).reason
   if (!reason || reason === 'cancelled') return
-  say(fill(sendTexts.value[FAIL_TEXT[reason] ?? 'failFailed'], name))
+  // the other screen's own reason, when the library gives one (`code`); without it, the text of the transfer's reason
+  const code = (r as { code?: unknown }).code
+  if (code === 'sender-limit') say(fill(t.value.failSenderLimit, name))
+  else if (code === 'limit') say(fill(t.value.failLimit, name))
+  else if (code === 'invalid') say(fill(t.value.failInvalid, name))
+  else say(fill(sendTexts.value[code === 'refused' ? 'failRefused' : FAIL_TEXT[reason] ?? 'failFailed'], name))
+}
+
+/** The end of a send: a copy that arrived says so (the bar's notice says nothing of a note), a failure says why. */
+function settled(r: NoteSendResultLike | { ok: boolean; reason?: string; mode?: string } | null | undefined, name: string) {
+  if (r?.ok) { if ((r as { mode?: string }).mode === 'copy') say(fill(t.value.copiedTo, name)) }
+  else failed(r, name)
 }
 
 // ---- the window listeners of a gesture: the pointer may leave the note, and a synthetic one cannot be captured ----
@@ -295,7 +320,7 @@ async function send(target: TargetLike) {
   const mode: TransferMode = props.note.pinned || keep.value ? 'copy' : 'move'
   closeMenu(true)
   busy.value = 'send'
-  try { failed((await props.notes.send(props.note.id, target.id, { mode }))[0], target.name) }
+  try { settled((await props.notes.send(props.note.id, target.id, { mode }))[0], target.name) }
   catch (err) { console.error(err); failed({ ok: false, reason: 'failed' }, target.name) }
   finally { busy.value = null }
 }
@@ -396,7 +421,7 @@ function onBarDown(e: PointerEvent) {
       // the note may leave during `end`: how it goes is decided now
       if (aimed) el.dataset.leave = aimed
       spatial.end(point(ev)).then((result) => {
-        if (result && !result.ok) failed(result, name)
+        settled(result, name)
         if (!result?.ok) delete el.dataset.leave
       }, (err) => { console.error(err); delete el.dataset.leave }).finally(() => release(notes))
     },

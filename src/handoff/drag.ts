@@ -216,7 +216,8 @@ export function createHandoffDrag(initial: HandoffLike | null | undefined, opts:
     if (!handoff) return
     const offs = [
       handoff.on('transfer', (e) => {
-        if (e.role !== 'source') return
+        // a note (`mastok/notes`) on its way says nothing about the view: the chips stay as they are
+        if (e.role !== 'source' || e.kind === 'note') return
         const id = e.peer.id
         if (e.phase === 'offering') { state.states[id] = 'sending'; state.sending = id }
         else {

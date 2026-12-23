@@ -250,6 +250,106 @@ describe('MNotes', () => {
     expect($('.mn-note__notice').textContent).toContain('Salon')
   })
 
+  it('says why the other screen did not take the note, by its code, else as before', async () => {
+    const f = fakeNotes({ targets: [T('a', 'Salon')] })
+    f.put()
+    const w = mountIt({ notes: f.notes })
+    await flush()
+    const after = async (code?: string) => {
+      await click('.mn-note__send')
+      await click('[data-target="a"]')
+      f.pending.at(-1)!.settle({ ok: false, reason: 'failed', ...(code ? { code } : {}) })
+      await flush()
+      return $('.mn-note__notice').textContent!.trim()
+    }
+    const said = async (code: string | undefined, text: string) => expect(await after(code)).toContain(text)
+    await said('sender-limit', 'Salon a déjà trois notes de cet écran')
+    await said('limit', 'Salon a déjà 30 notes')
+    await said('invalid', 'Note trop longue ou trop dessinée pour Salon')
+    await said('refused', 'Salon a refusé')
+    await said(undefined, 'L’envoi vers Salon a échoué')
+    await said('something newer', 'L’envoi vers Salon a échoué')
+    await w.setProps({ texts: MNOTES_TEXTS_EN })
+    await said('sender-limit', 'Salon already has three notes from this screen')
+    await said('limit', 'Salon already has 30 notes')
+    await said('invalid', 'Note too long or too detailed for Salon')
+  })
+
+  it('a copy that arrived says so on the note; a failure still says why', async () => {
+    const f = fakeNotes({ targets: [T('a', 'Salon')] })
+    f.put()
+    mountIt({ notes: f.notes })
+    await flush()
+    await click('.mn-note__send')
+    $<HTMLInputElement>('.mn-note__keep input').click()
+    await flush()
+    await click('[data-target="a"]')
+    f.pending.at(-1)!.settle()
+    await flush()
+    expect($('.mn-note__notice').textContent).toContain('Copie envoyée à Salon')
+    await click('.mn-note__send')
+    await click('[data-target="a"]')
+    f.pending.at(-1)!.settle({ ok: false, reason: 'timeout' })
+    await flush()
+    expect($('.mn-note__notice').textContent).not.toContain('Copie envoyée')
+  })
+
+  it('a press gives the note the focus: not to the field for a finger that draws, without scrolling', async () => {
+    const f = fakeNotes()
+    f.put()
+    mountIt({ notes: f.notes })
+    await flush()
+    const outside = document.body.appendChild(document.createElement('button'))
+    const card = $('.mn-note')
+    const focus = vi.spyOn(card, 'focus')
+    const press = async (sel: string) => {
+      outside.focus()
+      fire($(sel), 'pointerdown', 0, 0)
+      fire(window, 'pointerup', 0, 0)
+      await flush()
+    }
+    await press('.mn-note__bar')
+    expect(document.activeElement).toBe(card)
+    expect(focus).toHaveBeenLastCalledWith(expect.objectContaining({ preventScroll: true }))
+    await click('.mn-note__draw')
+    await press('.mn-note__ink')
+    expect(document.activeElement).toBe(card)
+    await press('.mn-note__foot')
+    expect(document.activeElement).toBe(card)
+    // already in the note: the field keeps it while its header is pressed
+    const area = $<HTMLTextAreaElement>('textarea')
+    area.focus()
+    fire($('.mn-note__bar'), 'pointerdown')
+    fire(window, 'pointerup')
+    expect(document.activeElement).toBe(area)
+    // the field and the buttons take their own, as the browser does: left alone
+    outside.focus()
+    fire(area, 'pointerdown')
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('the notes already there fade in when the layer appears, not under reduced motion', async () => {
+    const calls: [Keyframe[], KeyframeAnimationOptions][] = []
+    const proto = HTMLElement.prototype as unknown as { animate?: unknown }
+    const before = proto.animate
+    proto.animate = function (frames: Keyframe[], options: KeyframeAnimationOptions) {
+      calls.push([frames, options])
+      return { onfinish: null, oncancel: null }
+    }
+    try {
+      const f = fakeNotes()
+      f.put(); f.put()
+      mountIt({ notes: f.notes }, { 'transition-group': false })
+      await flush()
+      expect(calls.map((c) => c[0])).toEqual([[{ opacity: 0 }, { opacity: 1 }], [{ opacity: 0 }, { opacity: 1 }]])
+      expect(calls[0]![1].duration).toBe(200)
+      calls.length = 0
+      mountIt({ notes: f.notes, reduced: true }, { 'transition-group': false })
+      await flush()
+      expect(calls).toEqual([])
+    } finally { proto.animate = before }
+  })
+
   it('without a screen the button says so: dimmed with the handoff, else in the menu', async () => {
     const f = fakeNotes()
     f.put()

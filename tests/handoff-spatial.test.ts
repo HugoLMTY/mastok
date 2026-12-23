@@ -131,6 +131,9 @@ function fakeHandoff() {
     handoff, send,
     received: (via?: ReceivedEventLike['via']) => sets.received.forEach((f) => f({ id: 't1', mode: 'move', peer: { id: 'z', name: 'Tablette', kind: 'own' }, kind: 'board', ...(via ? { via } : {}) })),
     listeners: () => sets.received.size + sets.sent.size + sets.transfer.size + sets.targets.size,
+    /** Any event of this kind of transfer: `sent` (the source) or `received` (the target). */
+    done: (type: 'sent' | 'received', extra: Partial<DoneEventLike> = {}) =>
+      sets[type].forEach((f) => f({ id: 't1', mode: 'move', peer: { id: 'z', name: 'Tablette', kind: 'own' }, kind: 'board', ...extra })),
   }
 }
 
@@ -673,6 +676,24 @@ describe('MHandoffRipple', () => {
     await tick(1200)
     f.received()
     expect(w.find('.mh-ripple').attributes('data-origin')).toBe('50 50')
+    await tick(1200)
+  })
+
+  it('has no wave for a note: not where it arrives, not where it left', async () => {
+    const s = fakeSpatial()
+    const f = fakeHandoff()
+    const w = mountIn(MHandoffRipple, { spatial: s.spatial, handoff: f.handoff, reduced: false })
+    f.done('received', { kind: 'note' })
+    expect(w.findAll('.mh-ripple')).toHaveLength(0)
+    s.aim(aimedAt())
+    f.done('sent', { id: OK.id, kind: 'note' })                   // the library says it sent before the drop is told
+    s.release(OK, aimedAt())
+    await tick(5)
+    expect(w.findAll('.mh-ripple')).toHaveLength(0)
+    s.aim(aimedAt())
+    f.done('sent', { id: OK.id })                                 // a view: as ever
+    s.release(OK, aimedAt())
+    expect(w.findAll('.mh-ripple')).toHaveLength(1)
     await tick(1200)
   })
 

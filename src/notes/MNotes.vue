@@ -5,7 +5,7 @@
 
   A note that arrives through a screen edge slides in from that edge; otherwise it fades in and grows a little, like one
   made here. A note replaced by a reply shows a short ring. A note that leaves slides towards the edge it was dragged to,
-  else fades. The last one touched is in front. Under reduced motion nothing moves: it only fades.
+  else fades. The notes already there when the layer appears (the store's) fade in. The last one touched is in front. Under reduced motion nothing moves: it only fades.
 
   Props   notes (a `createNotes` instance of `gesture-os/handoff`, or anything shaped like one)
           page (the page the app shows; a pinned note is shown on its own page)
@@ -21,7 +21,7 @@
 <template>
   <Teleport :to="hostEl ?? 'body'" :disabled="!hostEl">
     <div ref="layer" class="mn-notes" :class="{ 'mn-notes--hosted': !!hostEl }">
-      <TransitionGroup :css="false" @enter="onEnter" @leave="onLeave">
+      <TransitionGroup :css="false" appear @appear="onAppear" @enter="onEnter" @leave="onLeave">
         <div
           v-for="n in shown"
           :key="n.id"
@@ -130,9 +130,17 @@ function beyond(el: HTMLElement, edge: string): [number, number] {
 }
 function play(el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions, done: () => void) {
   if (typeof el.animate !== 'function') { done(); return }
-  const anim = el.animate(frames, options)
+  let anim: Animation
+  try { anim = el.animate(frames, options) } catch (err) { console.error(err); done(); return }
   anim.onfinish = () => done()
   anim.oncancel = () => done()
+}
+/** The notes already held when the layer mounts: they only fade in, nothing under reduced motion. */
+function onAppear(node: Element, done: () => void) {
+  if (reducedMotion.value) { done(); return }
+  const el = node as HTMLElement
+  const easing = getComputedStyle(el).getPropertyValue('--ease-default').trim() || 'ease'
+  play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing }, done)
 }
 function onEnter(node: Element, done: () => void) {
   const el = node as HTMLElement
