@@ -77,11 +77,17 @@ const active = ref(false)                       // a drag is on (the resting mar
 const aimEdge = ref<EdgeLike | null>(null)
 const aimName = ref('')
 const marks = ref<Record<EdgeLike, { from: number; to: number }[]>>({ left: [], right: [], top: [], bottom: [] })
-const incoming = ref<{ id: string; edge: EdgeLike; name: string; image: string | null; mode: 'move' | 'copy' } | null>(null)
+const incoming = ref<{ id: string; edge: EdgeLike; name: string; image: string | null; mode: 'move' | 'copy'; note: boolean } | null>(null)
 const inCard = ref<HTMLElement | null>(null)
 
 const label = computed(() => fillName(t.value.edgeTo, aimName.value))
-const incomingLabel = computed(() => (incoming.value ? fillName(incoming.value.mode === 'copy' ? t.value.incomingCopy : t.value.incomingMove, incoming.value.name) : ''))
+const incomingLabel = computed(() => {
+  const inc = incoming.value
+  if (!inc) return ''
+  const copy = inc.mode === 'copy'
+  const text = inc.note ? (copy ? t.value.incomingNoteCopy : t.value.incomingNoteMove) : copy ? t.value.incomingCopy : t.value.incomingMove
+  return fillName(text, inc.name)
+})
 
 // the elements the continuous values are written on
 const edgeEls: Partial<Record<EdgeLike, HTMLElement>> = {}
@@ -116,8 +122,9 @@ function onAim(aim: AimLike | null) {
 function onIncoming(inc: IncomingLike | null) {
   if (!inc) { incoming.value = null; return }
   const cur = incoming.value
-  if (!cur || cur.id !== inc.id || cur.edge !== inc.edge || cur.name !== inc.from.name || cur.image !== inc.image || cur.mode !== inc.mode) {
-    incoming.value = { id: inc.id, edge: inc.edge, name: inc.from.name, image: inc.image, mode: inc.mode }
+  const note = inc.kind === 'note'
+  if (!cur || cur.id !== inc.id || cur.edge !== inc.edge || cur.name !== inc.from.name || cur.image !== inc.image || cur.mode !== inc.mode || cur.note !== note) {
+    incoming.value = { id: inc.id, edge: inc.edge, name: inc.from.name, image: inc.image, mode: inc.mode, note }
   }
   write(inEls[inc.edge], inc.pos, inc.progress)
   write(inCard.value, inc.pos, inc.progress)

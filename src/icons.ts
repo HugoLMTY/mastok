@@ -8,7 +8,7 @@ import { defineComponent, h, type PropType } from 'vue'
 
 export type Shape = [tag: 'path' | 'rect' | 'circle' | 'line', attrs: Record<string, string | number>]
 
-/** Every inline icon (MFloat's, then the ones of `mastok/hands`, `mastok/handoff`, `mastok/presence` and `mastok/space`). */
+/** Every inline icon (MFloat's, then the ones of `mastok/hands`, `mastok/handoff`, `mastok/presence`, `mastok/space` and `mastok/notes`). */
 export const ICONS = {
   'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
   lock: [
@@ -215,6 +215,32 @@ export const ICONS = {
     ['circle', { cx: 12, cy: 15, r: 1 }],
     ['circle', { cx: 19, cy: 15, r: 1 }],
     ['circle', { cx: 5, cy: 15, r: 1 }],
+  ],
+  'pin': [
+    ['path', { d: 'M12 17v5' }],
+    ['path', { d: 'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z' }],
+  ],
+  'pin-off': [
+    ['path', { d: 'M12 17v5' }],
+    ['path', { d: 'M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89' }],
+    ['path', { d: 'm2 2 20 20' }],
+    ['path', { d: 'M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11' }],
+  ],
+  'pencil': [
+    ['path', { d: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' }],
+    ['path', { d: 'm15 5 4 4' }],
+  ],
+  'eraser': [
+    ['path', { d: 'M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21' }],
+    ['path', { d: 'm5.082 11.09 8.828 8.828' }],
+  ],
+  'sticky-note': [
+    ['path', { d: 'M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z' }],
+    ['path', { d: 'M15 3v5a1 1 0 0 0 1 1h5' }],
+  ],
+  'reply': [
+    ['path', { d: 'M20 18v-2a4 4 0 0 0-4-4H4' }],
+    ['path', { d: 'm9 17-5-5 5-5' }],
   ],
 } satisfies Record<string, Shape[]>
 

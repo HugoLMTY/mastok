@@ -37,6 +37,9 @@ export interface MHandoffTexts {
   edgeTo: string
   incomingMove: string
   incomingCopy: string
+  /** The incoming card's caption when what comes is a note (`kind: 'note'`). */
+  incomingNoteMove: string
+  incomingNoteCopy: string
   // pairing (placing two screens by dragging across)
   pairTitleRight: string
   pairTitleLeft: string
@@ -80,6 +83,8 @@ export const DEFAULT_HANDOFF_TEXTS: MHandoffTexts = {
   edgeTo: 'Vers {name}',
   incomingMove: '{name} envoie une vue',
   incomingCopy: '{name} copie une vue',
+  incomingNoteMove: '{name} envoie une note',
+  incomingNoteCopy: '{name} copie une note',
   pairTitleRight: 'Placer «\u00a0{name}\u00a0» à droite de cet écran\u00a0?',
   pairTitleLeft: 'Placer «\u00a0{name}\u00a0» à gauche de cet écran\u00a0?',
   pairTitleTop: 'Placer «\u00a0{name}\u00a0» au-dessus de cet écran\u00a0?',
@@ -126,6 +131,8 @@ export const MHANDOFF_TEXTS_EN: MHandoffTexts = {
   edgeTo: 'To {name}',
   incomingMove: '{name} is sending a view',
   incomingCopy: '{name} is copying a view',
+  incomingNoteMove: '{name} is sending a note',
+  incomingNoteCopy: '{name} is copying a note',
   pairTitleRight: 'Place “{name}” to the right of this screen?',
   pairTitleLeft: 'Place “{name}” to the left of this screen?',
   pairTitleTop: 'Place “{name}” above this screen?',

@@ -27,6 +27,7 @@ import {
   MPLACEMENT_TEXTS_FR,
   MPLACEMENT_DEFAULT_TEXTS,
 } from '../src/handoff'
+import { MNOTES_TEXTS_EN, MNOTES_TEXTS_FR, MNOTES_DEFAULT_TEXTS } from '../src/notes'
 import { useMPagesTexts } from '../src/pages/texts'
 import { useMFloatTexts } from '../src/texts'
 import { browserLocale, resolveLocale } from '../src/locale'
@@ -42,6 +43,7 @@ const FAMILIES: [string, Table, Table, Table][] = [
   ['MHandoff', MHANDOFF_TEXTS_FR, MHANDOFF_TEXTS_EN, MHANDOFF_DEFAULT_TEXTS],
   ['MBridge', MBRIDGE_TEXTS_FR, MBRIDGE_TEXTS_EN, MBRIDGE_DEFAULT_TEXTS],
   ['MPlacement', MPLACEMENT_TEXTS_FR, MPLACEMENT_TEXTS_EN, MPLACEMENT_DEFAULT_TEXTS],
+  ['MNotes', MNOTES_TEXTS_FR, MNOTES_TEXTS_EN, MNOTES_DEFAULT_TEXTS],
 ]
 
 const params = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()

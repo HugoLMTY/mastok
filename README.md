@@ -79,7 +79,7 @@ is on the table next to you, push the view through the edge.
   <img src="docs/assets/handoff-light.webp" alt="A trip plan crossing from a studio screen to a tablet" width="100%">
 </picture></p>
 
-→ [Presence](docs/presence.md) · [Handoff](docs/handoff.md) · [Bridges between accounts](docs/bridges.md)
+→ [Presence](docs/presence.md) · [Handoff](docs/handoff.md) · [Sticky notes](docs/notes.md) · [Bridges between accounts](docs/bridges.md)
 
 ## Hands, and a way without them
 
@@ -177,6 +177,7 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Drag and drop](docs/drag.md) | Sources, targets, “Move to…” |
 | [Presence](docs/presence.md) | Cursors, avatars, chat, pings, follow |
 | [Handoff](docs/handoff.md) | Sending a view, edges, pairing, placement |
+| [Sticky notes](docs/notes.md) | Notes with text and sketches, pinned or floating, sent between screens |
 | [Bridges](docs/bridges.md) | Linking the screen of another account |
 | [Hands](docs/hands.md) | Status, preview, viewfinder, HUD |
 | [Contributing](CONTRIBUTING.md) | Tests, playground, docs site, releases |

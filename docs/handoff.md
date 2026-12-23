@@ -210,7 +210,7 @@ on a coarse pointer (most phones and tablets) and with `saveData`; `'on'` ignore
 Styling: `--mh-glow` (the colour; default `--primary`, or the `color` prop), `--mh-glow-size` (120px), `--mh-in-w` (132px, the
 incoming card), `--mh-label-gap` (84px), `--mh-card-radius` (14px), `--mh-z` (40); the surfaces read `--card`, `--border`,
 `--foreground`, `--muted`, `--primary-foreground`, `--glass-shadow`. Texts (end of `MHandoffTexts`): `edgeTo` ("Vers {name}"),
-`incomingMove` ("{name} envoie une vue"), `incomingCopy` ("{name} copie une vue"). The glow positions use container query units
+`incomingMove` ("{name} envoie une vue"), `incomingCopy` ("{name} copie une vue"). When what comes is a note (`kind: 'note'`), the caption is `incomingNoteMove` ("{name} envoie une note") or `incomingNoteCopy` ("{name} copie une note"). The glow positions use container query units
 (`cqh`, `cqw`); a browser without them places the glow with `top` / `left` instead. `playground/` has a `?spatial=1` page: two fake
 screens side by side wired to each other in memory, with switches for sound, vibration, distortion and reduced motion.
 
@@ -285,3 +285,7 @@ DOM rectangles in approximate millimetres. It reads a plain `SpatialLike` (`arra
 ## Bridges to another account
 
 Connecting the screen of another account is documented in [bridges](bridges.md).
+
+## Sticky notes
+
+Notes that travel between screens are their own entry: [`mastok/notes`](notes.md).

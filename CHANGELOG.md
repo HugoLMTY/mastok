@@ -1,8 +1,18 @@
 # Changelog
 
-## 0.6.0-rc.12 (2026-12-23)
+## 0.6.0-rc.13 (2026-12-23)
 
 - MHomeOverview: a page card being dragged follows the pointer again. Vue's TransitionGroup ran its own move animation on the cards, which are placed by their own `transform`: it emptied that `transform`, so the dragged card fell to the top left corner of the sheet. The group now has a `move-class` with no transform transition, so Vue leaves the cards alone; they still glide by their own transition.
+
+## 0.6.0-rc.12 (2026-12-23)
+
+Sticky notes, over `createNotes` of `gesture-os/handoff` (gesture-os 0.9.0-rc.12 or later). Everything else of rc.11 below is unchanged.
+
+- New entry `mastok/notes`: `MNotes` (the layer: floating notes and the pinned ones of the page), `MNote`, `MNoteButton`, `useNotes`, `notesLocalStore` (each tab keeps its notes, those of closed tabs are adopted), `notePreview` (the small picture a neighbour sees), texts in French and English. See [docs/notes.md](docs/notes.md).
+- A note is written or drawn on, pinned to a page, sent to another screen (from its menu, or by dragging it to an edge) and answered.
+- `MHandoffBar`: new props `notes` and `noteTexts`, event `note`: a "New note" button beside the handle. Without `notes` nothing changes.
+- The arrival animation of `MHandoff` (`useHandoffArrival`) leaves received items of kind `note` alone.
+- `MHandoffEdges`: the incoming card of a note says so (new texts `incomingNoteMove`, `incomingNoteCopy`).
 
 ## 0.6.0-rc.11 (2026-12-23)
 

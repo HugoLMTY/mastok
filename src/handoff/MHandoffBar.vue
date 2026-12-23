@@ -25,6 +25,11 @@
           expand ('left' | 'right', default 'left': the side the pill opens to; 'left' for a bar docked on the right)
           modes (true: the Envoyer / Copier chips)  order (['move', 'copy'])  holdMs (700; 0 or false: click only)
           dismiss (true: a press outside the bar closes it)  compactBelow (520)  texts
+  With `notes` (a `createNotes` instance) a "New note" button (`MNoteButton`) stands beside the handle, on the side the
+  pill does not open to; the bar is then there even without a target (the handle still is not).
+
+  Props   notes  noteTexts
+  Events  note (the note the button made)
   Slot    icon ({ size }) — the handle's icon, over the default Lucide `grip-horizontal`
   Attributes  `data-mh-bar`, `data-open` while open; `data-gos-no-drag` and `data-gos-no-air`
   Style   `--mh-bar-pad` (4px, around the content of the pill), `--mh-bar-chip-h` (44px), `--mh-bar-border` (the pill's
@@ -34,14 +39,14 @@
 -->
 <template>
   <div
-    v-if="ctl && hasTargets"
+    v-if="(ctl && hasTargets) || notes"
     ref="root"
     class="mh-bar"
-    :class="[`mh-bar--${expand}`, { 'mh-bar--open': ctl.active }]"
-    v-bind="{ ...NOAIR, 'data-mh-bar': '', 'data-open': ctl.active ? '' : undefined }"
+    :class="[`mh-bar--${expand}`, { 'mh-bar--open': ctl?.active, 'mh-bar--notes': !!notes }]"
+    v-bind="{ ...(notes ? {} : NOAIR), 'data-mh-bar': '', 'data-open': ctl?.active ? '' : undefined }"
   >
     <Transition name="mh-bar">
-      <div v-if="ctl.active" ref="shell" class="mh-bar__shell" :style="room !== null ? { maxWidth: `${room}px` } : undefined">
+      <div v-if="ctl && hasTargets && ctl.active" ref="shell" class="mh-bar__shell" v-bind="NOAIR" :style="room !== null ? { maxWidth: `${room}px` } : undefined">
         <MHandoffTargets inline :handoff="handoff" :drag="ctl" :mode-switch="false" :texts="texts" />
         <template v-if="modes">
           <span class="mh-bar__sep" aria-hidden="true" />
@@ -51,11 +56,14 @@
         <span class="mh-bar__seat" aria-hidden="true" />
       </div>
     </Transition>
-    <MHandoffHandle :handoff="handoff" :drag="ctl" :spatial="spatial" :host="host" :texts="texts">
-      <template #icon="p">
-        <slot name="icon" v-bind="p"><MHandoffIcon name="grip-horizontal" :size="p.size" /></slot>
-      </template>
-    </MHandoffHandle>
+    <Transition name="mh-bar-handle" :css="!!notes">
+      <MHandoffHandle v-if="ctl && hasTargets" :handoff="handoff" :drag="ctl" :spatial="spatial" :host="host" :texts="texts">
+        <template #icon="p">
+          <slot name="icon" v-bind="p"><MHandoffIcon name="grip-horizontal" :size="p.size" /></slot>
+        </template>
+      </MHandoffHandle>
+    </Transition>
+    <MNoteButton v-if="notes" :notes="notes" :texts="noteTexts" @note="emit('note', $event)" />
   </div>
 </template>
 
@@ -66,6 +74,9 @@ import MHandoffActions from './MHandoffActions.vue'
 import MHandoffHandle from './MHandoffHandle.vue'
 import MHandoffTargets from './MHandoffTargets.vue'
 import { NOAIR, useHandoffPart } from './use'
+import MNoteButton from '../notes/MNoteButton.vue'
+import type { MNotesTexts } from '../notes/texts'
+import type { NoteLike, NotesLike } from '../notes/types'
 import type { HandoffDrag } from './drag'
 import type { HandoffSpatialLike } from './spatial-types'
 import type { MHandoffTexts } from './texts'
@@ -84,9 +95,13 @@ const props = withDefaults(
     dismiss?: boolean
     compactBelow?: number
     texts?: Partial<MHandoffTexts>
+    notes?: NotesLike
+    noteTexts?: Partial<MNotesTexts>
   }>(),
-  { handoff: null, expand: 'left', modes: true, order: () => ['move', 'copy'] as const, holdMs: 700, dismiss: true, compactBelow: 520 },
+  { notes: undefined, noteTexts: undefined, handoff: null, expand: 'left', modes: true, order: () => ['move', 'copy'] as const, holdMs: 700, dismiss: true, compactBelow: 520 },
 )
+
+const emit = defineEmits<{ note: [note: NoteLike] }>()
 
 const { drag: part, handoff, hasTargets } = useHandoffPart(props)
 // the children take a controller or nothing (never null)
@@ -110,7 +125,8 @@ const EDGE = 8
 function measure() {
   const el = root.value
   if (!el || typeof window === 'undefined') { room.value = null; return }
-  const r = el.getBoundingClientRect()
+  // with the note button the bar is wider than the handle the pill opens from
+  const r = ((props.notes && el.querySelector('.mh-handle')) || el).getBoundingClientRect()
   if (r.width <= 0 || r.height <= 0) { room.value = null; return }   // not laid out (or no layout engine)
   room.value = Math.max(0, Math.round(props.expand === 'left' ? r.right - EDGE : window.innerWidth - r.left - EDGE))
 }
@@ -185,6 +201,47 @@ watch(
 }
 .mh-bar--right .mh-bar__shell {
   left: calc(-1 * var(--mh-bar-edge));
+}
+/* the note button stands on the side the pill does not open to: the pill stays anchored on the handle */
+.mh-bar--notes {
+  gap: var(--mh-gap, 8px);
+}
+.mh-bar--notes.mh-bar--right > .mn-button {
+  order: -1;
+}
+.mh-bar--notes.mh-bar--left .mh-bar__shell {
+  right: calc(var(--mh-handle-size, 48px) + var(--mh-gap, 8px) - var(--mh-bar-edge));
+}
+.mh-bar--notes.mh-bar--right .mh-bar__shell {
+  left: calc(var(--mh-handle-size, 48px) + var(--mh-gap, 8px) - var(--mh-bar-edge));
+}
+/* the handle comes and goes with the screens: its room opens and closes, the button does not jump */
+.mh-bar--notes > .mh-bar-handle-enter-active,
+.mh-bar--notes > .mh-bar-handle-leave-active {
+  overflow: hidden;
+  transition: width 0.25s ease, min-width 0.25s ease, margin 0.25s ease, padding 0.25s ease, opacity 0.2s ease;
+}
+.mh-bar--notes > .mh-bar-handle-enter-from,
+.mh-bar--notes > .mh-bar-handle-leave-to {
+  width: 0;
+  min-width: 0;
+  padding-inline: 0;
+  border-width: 0;
+  opacity: 0;
+}
+.mh-bar--notes.mh-bar--left > .mh-bar-handle-enter-from,
+.mh-bar--notes.mh-bar--left > .mh-bar-handle-leave-to {
+  margin-right: calc(-1 * var(--mh-gap, 8px));
+}
+.mh-bar--notes.mh-bar--right > .mh-bar-handle-enter-from,
+.mh-bar--notes.mh-bar--right > .mh-bar-handle-leave-to {
+  margin-left: calc(-1 * var(--mh-gap, 8px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .mh-bar--notes > .mh-bar-handle-enter-active,
+  .mh-bar--notes > .mh-bar-handle-leave-active {
+    transition: opacity 0.1s linear;
+  }
 }
 .mh-bar__seat {
   flex: none;
