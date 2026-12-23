@@ -1,14 +1,23 @@
 import { shallowRef } from 'vue'
-import { pageByName, type Page } from './registry'
+import type { TypePage } from '../contract'
+import { api, pageByName, type Page } from './registry'
 
-export type Route = { view: 'home' } | { view: 'component'; page: Page } | { view: 'missing' }
+export type Route =
+  | { view: 'home' }
+  | { view: 'component'; page: Page }
+  | { view: 'type'; type: TypePage }
+  | { view: 'missing' }
 
-function parse(hash: string): Route {
+export function parse(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
   if (!path) return { view: 'home' }
   const [entry, name, rest] = path.split('/')
-  const page = name && rest === undefined ? pageByName.get(decodeSafe(name)) : undefined
-  return page && page.entry === entry ? { view: 'component', page } : { view: 'missing' }
+  if (!name || rest !== undefined) return { view: 'missing' }
+  const wanted = decodeSafe(name)
+  const page = pageByName.get(wanted)
+  if (page?.entry === entry) return { view: 'component', page }
+  const type = Object.hasOwn(api.types, wanted) ? api.types[wanted] : undefined
+  return type?.entry === entry ? { view: 'type', type } : { view: 'missing' }
 }
 
 function decodeSafe(value: string) {

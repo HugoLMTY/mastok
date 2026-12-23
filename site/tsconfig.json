@@ -11,5 +11,7 @@
       "@lucide/vue": ["./node_modules/@lucide/vue"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue"]
+  "include": ["src/**/*.ts", "src/**/*.vue"],
+  // Run by node itself (`npm test`), which needs the `.ts` in its imports.
+  "exclude": ["src/**/*.test.ts"]
 }

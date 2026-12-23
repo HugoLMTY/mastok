@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import type { Api, ComponentPage, Entry, Text } from '../contract'
+import type { Api, ComponentPage, Entry, Text, TypePage } from '../contract'
 
 export const ENTRIES: { id: Entry; path: string; title: Text; summary: Text }[] = [
   {
@@ -72,10 +72,10 @@ export interface Page extends ComponentPage {
 const modules = import.meta.glob<ComponentPage | undefined>('../pages/*/*.ts', { eager: true, import: 'default' })
 const generated = import.meta.glob<Api>('../generated/api.json', { eager: true, import: 'default' })
 
-export const api: Api = Object.values(generated)[0] ?? {}
+export const api: Api = Object.values(generated)[0] ?? { components: {}, types: {} }
 
 // Inside an entry: the order of the exports (the order of api.json), then the directives.
-const exportOrder = Object.keys(api)
+const exportOrder = Object.keys(api.components)
 const rank = (page: Page) => (exportOrder.indexOf(page.name) + 1 || exportOrder.length + 1)
 const entryRank = (page: Page) => ENTRIES.findIndex((e) => e.id === page.entry)
 
@@ -84,11 +84,17 @@ export const pages: Page[] = Object.entries(modules)
   .sort((a, b) => entryRank(a) - entryRank(b) || rank(a) - rank(b) || a.name.localeCompare(b.name))
 
 export const pageByName = new Map(pages.map((p) => [p.name, p]))
-export const hrefOf = (page: Page) => `#/${page.entry}/${page.name}`
+/** The address of a component page or of a type page. */
+export const hrefOf = (page: { entry: Entry; name: string }) => `#/${page.entry}/${page.name}`
+export const types: TypePage[] = Object.values(api.types)
 export const entryOf = (id: Entry) => ENTRIES.find((e) => e.id === id)!
 
-export function grouped(list: Page[]) {
-  return ENTRIES.map((entry) => ({ ...entry, pages: list.filter((p) => p.entry === entry.id) }))
+export function grouped(list: Page[], typeList: TypePage[] = []) {
+  return ENTRIES.map((entry) => ({
+    ...entry,
+    pages: list.filter((p) => p.entry === entry.id),
+    types: typeList.filter((type) => type.entry === entry.id),
+  }))
 }
 
 const demoComponents = import.meta.glob<Component>('../demos/*/*.vue', { import: 'default' })

@@ -13,7 +13,7 @@
       <DemoCard v-for="demo in page.demos" :key="demo.id" :page="page" :demo="demo" />
     </section>
 
-    <ApiSection v-if="entry" :entry="entry" />
+    <ApiSection v-if="entry" :entry="entry" :name="page.name" />
 
     <section v-if="related.length" class="s-related">
       <h2>{{ t.related }}</h2>
@@ -31,7 +31,7 @@
       </a>
     </p>
 
-    <nav class="s-pager" :aria-label="`${t.previous} / ${t.next}`">
+    <nav class="s-pager" data-trail-jump :aria-label="`${t.previous} / ${t.next}`">
       <a v-if="previous" class="s-pager__prev" :href="hrefOf(previous)" rel="prev">
         <span>← {{ t.previous }}</span>
         <strong>{{ previous.name }}</strong>
@@ -58,7 +58,7 @@ import { REPOSITORY } from './repository'
 
 const props = defineProps<{ page: Page }>()
 
-const entry = computed(() => (props.page.kind === 'component' ? api[props.page.name] : undefined))
+const entry = computed(() => (props.page.kind === 'component' ? api.components[props.page.name] : undefined))
 const related = computed(() => (props.page.related ?? []).flatMap((name) => pageByName.get(name) ?? []))
 const index = computed(() => pages.findIndex((p) => p.name === props.page.name))
 const previous = computed(() => pages[index.value - 1])
