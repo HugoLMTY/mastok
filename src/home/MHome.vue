@@ -37,15 +37,22 @@
     front, which is otherwise the tile drawn again. `openTileAt(x, y)` (exposed, client px) opens the tile under a point of the
     current page; `tileName` names a tile for the card's `aria-label`. Opening the overview closes the card. Without a `back`
     slot nothing here changes.
+  - **Editing the tiles** (`editing`, `v-model:editing`, off by default: without it nothing here changes): the tiles of the current
+    page are moved (the others are pushed), resized by their corner and removed by their cross, with gesture-os's `createGrid`; a
+    bar at the bottom adds what `choices` offers (default: the registered applications, as icons) at the first free place, and its
+    *Done* leaves. Every change is a `home.propose`, like the overview's: the application applies it. While editing, the track does
+    not drag, the bar of dots is hidden, a tile opens nothing and no tile turns over. `editButton` puts a button at the end of the
+    bar of dots that starts it; exposed: `startEdit()`, `stopEdit()`. Opening the overview leaves it. Slot `choice` (`{ choice }`)
+    replaces what an entry of the list shows.
 -->
 <template>
   <div
     ref="root"
     class="mhm"
-    :class="{ 'mhm--nav': nav, 'mhm--ov': phase !== 'closed', 'mhm--ov-hold': phase === 'open', 'mhm--ov-still': ovStill }"
+    :class="{ 'mhm--nav': nav, 'mhm--ov': phase !== 'closed', 'mhm--ov-hold': phase === 'open', 'mhm--ov-still': ovStill, 'mhm--edit': editOn }"
     :style="unit === undefined ? undefined : { '--mhm-u': `${unit}px` }"
   >
-    <MPages ref="track" class="mhm__pages" :pages="home.pages" :pager="pager" :keep-mounted="keepMounted" :axis="axis" :ms="ms">
+    <MPages ref="track" class="mhm__pages" :pages="home.pages" :pager="editOn ? false : pager" :keep-mounted="keepMounted" :axis="axis" :ms="ms">
       <template #default="{ page: def, active }">
         <div v-if="kindOf(def) === 'grid'" class="mhm-page mhm-page--grid" v-bind="{ 'data-mhm-page': def.id }">
           <Transition name="mhm-fade">
@@ -64,7 +71,26 @@
             </div>
           </Transition>
           <div class="mhm-page__area">
-            <MGridView :tiles="tilesOf(def.id)" :limits="limits" :gap="gapValue" :tile-attrs="tileAttrsFor(def.id)">
+            <MGridView
+              :tiles="edit.shown(def.id, tilesOf(def.id))"
+              :limits="limits"
+              :gap="gapValue"
+              :tile-attrs="tileAttrsFor(def.id)"
+              :edit="edit.page.value === def.id"
+              :held="edit.page.value === def.id ? edit.held.value : null"
+              :drop="edit.page.value === def.id ? edit.drop.value : null"
+              :edit-label="editLabel"
+              @remove="edit.remove($event.id)"
+            >
+              <template #remove-icon><MLayoutIcon name="x" :label="''" :size="14" :icons="icons" /></template>
+              <template #ghost>
+                <span v-if="edit.placing.value" class="mhm__ghost">
+                  <slot name="choice" :choice="edit.placing.value">
+                    <MLayoutIcon v-if="edit.placing.value.icon" :name="edit.placing.value.icon" :label="''" :size="20" :icons="icons" />
+                    <span class="mhm__choice-name">{{ edit.placing.value.name }}</span>
+                  </slot>
+                </span>
+              </template>
               <template #tile="{ tile }">
                 <slot name="tile" :tile="tile" :page="pageFor(def)" :active="active" :cols="tile.width" :rows="tile.height">
                   <MAppIcon
@@ -73,7 +99,7 @@
                     :app="iconOf(tile)"
                     :icons="icons"
                     :texts="texts?.apps"
-                    @open="home.activate(def.id, tile.id)"
+                    @open="editOn || home.activate(def.id, tile.id)"
                   />
                   <slot v-else name="widget" :tile="tile" :page="pageFor(def)" :active="active" :cols="tile.width" :rows="tile.height" />
                 </slot>
@@ -112,9 +138,47 @@
           <button ref="ovButton" type="button" class="mhm__ov-btn" :aria-label="ovTexts.label" :aria-expanded="phase !== 'closed'" @click="openOverview()">
             <MLayoutIcon name="layout-grid" :label="ovTexts.label" :size="20" :icons="icons" />
           </button>
+          <button v-if="editButton" type="button" class="mhm__ov-btn" :aria-label="ovTexts.edit" :aria-pressed="editOn" @click="startEdit()">
+            <MLayoutIcon name="pencil" :label="ovTexts.edit" :size="20" :icons="icons" />
+          </button>
+        </template>
+        <template v-else-if="editButton" #after>
+          <button type="button" class="mhm__ov-btn" :aria-label="ovTexts.edit" :aria-pressed="editOn" @click="startEdit()">
+            <MLayoutIcon name="pencil" :label="ovTexts.edit" :size="20" :icons="icons" />
+          </button>
         </template>
       </MPagesNav>
     </slot>
+    <Transition name="mhm-editbar">
+      <div v-if="editOn" class="mhm__edit" :class="{ 'mhm__edit--aside': edit.drop.value }" role="toolbar" :aria-label="ovTexts.edit">
+        <div class="mhm__tray" :class="{ 'mhm__tray--open': trayOpen }" v-bind="trayOpen ? {} : { inert: true }">
+          <div class="mhm__tray-clip">
+            <div class="mhm__tray-list" role="group" :aria-label="ovTexts.tray">
+              <TransitionGroup name="mhm-choice">
+                <button v-for="c in open" :key="choiceKey(c)" type="button" class="mhm__choice" @pointerdown="onChoiceDown(c, $event)" @click="addChoice(c)">
+                  <slot name="choice" :choice="c">
+                    <MLayoutIcon v-if="c.icon" :name="c.icon" :label="''" :size="20" :icons="icons" />
+                    <span class="mhm__choice-name">{{ c.name }}</span>
+                  </slot>
+                </button>
+              </TransitionGroup>
+              <p class="mhm__tray-note" :class="{ 'mhm__tray-note--on': !open.length }">{{ ovTexts.trayEmpty }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="mhm__edit-row">
+          <p class="mhm__edit-note" :class="{ 'mhm__edit-note--on': full }" role="status">{{ full ? ovTexts.full : '' }}</p>
+          <button type="button" class="mhm__edit-btn" :disabled="!edit.page.value" :aria-expanded="trayOpen" @click="trayOpen = !trayOpen">
+            <MLayoutIcon name="plus" :label="''" :size="18" :icons="icons" />
+            <span>{{ ovTexts.addTile }}</span>
+          </button>
+          <button type="button" class="mhm__edit-btn mhm__edit-btn--done" @click="stopEdit()">
+            <MLayoutIcon name="check" :label="''" :size="18" :icons="icons" />
+            <span>{{ ovTexts.done }}</span>
+          </button>
+        </div>
+      </div>
+    </Transition>
     <MHomeFlip
       v-if="slots.back"
       :home="home"
@@ -178,8 +242,10 @@ import MGridView from './MGridView.vue'
 import MHomeFlip from './MHomeFlip.vue'
 import MHomeOverview from './MHomeOverview.vue'
 import MHomeTile from './MHomeTile.vue'
+import { useHomeEdit } from './edit'
+import { openChoices, type HomeTileChoice } from './edit-plan'
 import { homeUnit, useHomeState } from './state'
-import { useMHomeTexts, type MHomeTexts } from './texts'
+import { fillHomeText, useMHomeTexts, type MHomeTexts } from './texts'
 
 const props = withDefaults(
   defineProps<{
@@ -214,11 +280,17 @@ const props = withDefaults(
     overviewButton?: boolean
     /** The overview may change the document. Default: `apps.profile.edit` with applications, else true. */
     overviewEditable?: boolean
+    /** The tiles of the current page are being edited (`v-model:editing`). */
+    editing?: boolean
+    /** A button at the end of the bar of dots that starts editing (needs `nav`). */
+    editButton?: boolean
+    /** What the editing bar offers to add. Default: the registered applications, as icons. */
+    choices?: readonly HomeTileChoice[]
   }>(),
-  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined },
+  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined, editing: false, editButton: false, choices: undefined },
 )
 
-const emit = defineEmits<{ 'update:overview': [open: boolean] }>()
+const emit = defineEmits<{ 'update:overview': [open: boolean]; 'update:editing': [on: boolean] }>()
 
 const slots = defineSlots<{
   /** A tile of type `widget`. */
@@ -239,6 +311,8 @@ const slots = defineSlots<{
   front(props: { tile: HomeTile; page: HomePage; cols: number; rows: number }): unknown
   /** Replaces what a card of the overview shows. */
   card(props: { page: HomePage; index: number; current: boolean; active: boolean }): unknown
+  /** Replaces what an entry of the editing bar's list shows (default: its icon and its name). */
+  choice(props: { choice: HomeTileChoice }): unknown
 }>()
 
 const { home, apps, homeApps, landscape, limits, list, profile, tick, pageOf, tilesOf } = useHomeState(
@@ -285,6 +359,7 @@ const tileEl = (page: string, tile: string): HTMLElement | null =>
 type OpeningHome = Home & { openTile?: (page: string, tile: string) => boolean; closeTile?: () => boolean }
 /** Opens the tile of the current page under this point (client px). `false`: no tile there, or the home refuses (see `home.openTile`). */
 function openTileAt(x: number, y: number): boolean {
+  if (editOn.value) return false
   const el = root.value
   const current = home.value.pages.current
   if (!el || current === null || typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') return false
@@ -373,6 +448,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 function openOverview(): void {
   if (shown.value) return
+  stopEdit()
   ;(home.value as OpeningHome).closeTile?.()
   shown.value = true
   emit('update:overview', true)
@@ -459,7 +535,73 @@ onBeforeUnmount(() => {
   run?.cancel(true)
 })
 
-defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTileAt })
+// _ editing the tiles of the current page
+const editOn = ref(props.editing)
+watch(() => props.editing, (v) => { editOn.value = v })
+const edit = useHomeEdit({ home, root, on: () => editOn.value && phase.value === 'closed', limits, landscape, tilesOf, size })
+const trayOpen = ref(false)
+const full = ref(false)
+let fullTimer: ReturnType<typeof setTimeout> | undefined
+function startEdit(): void {
+  if (editOn.value) return
+  ;(home.value as OpeningHome).closeTile?.()
+  closeOverview()
+  editOn.value = true
+  emit('update:editing', true)
+}
+function stopEdit(): void {
+  if (!editOn.value) return
+  editOn.value = false
+  trayOpen.value = false
+  emit('update:editing', false)
+}
+const nameOfTile = (tile: HomeTile): string => props.tileName?.(tile) ?? appOf(tile.type === 'app' ? tile.ref : undefined)?.name ?? tile.ref
+const editLabel = (part: 'move' | 'resize' | 'remove', tile: HomeTile): string =>
+  fillHomeText(part === 'move' ? ovTexts.value.moveTile : part === 'resize' ? ovTexts.value.resizeTile : ovTexts.value.removeTile, nameOfTile(tile))
+/** What can be added: the app's choices, else the registered applications. */
+const allChoices = computed<readonly HomeTileChoice[]>(
+  () => props.choices ?? list.value.map((d) => ({ type: 'app' as const, ref: d.id, name: d.name, ...(d.icon ? { icon: d.icon } : {}) })),
+)
+const open = computed<HomeTileChoice[]>(() => {
+  const id = edit.page.value
+  return id ? openChoices(allChoices.value, tilesOf(id), home.value.rules.uniqueRef === true) : []
+})
+const choiceKey = (c: HomeTileChoice): string => c.id ?? `${c.type}:${c.ref}`
+/** A choice pulled out of the tray (6 px) is dragged into the grid; a plain press stays a tap, which adds it at the first free place. */
+const DRAG_PX = 6
+let pulled = false
+let dropPull: (() => void) | null = null
+function onChoiceDown(c: HomeTileChoice, down: PointerEvent): void {
+  dropPull?.()
+  pulled = false
+  if (down.button !== 0 || down.isPrimary === false) return
+  const move = (e: PointerEvent): void => {
+    if (e.pointerId !== down.pointerId || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < DRAG_PX) return
+    dropPull?.()
+    // The grid takes the gesture from the press it started with, then follows the pointer on the window by itself.
+    pulled = edit.beginPlace(c, down)
+  }
+  const end = (e: PointerEvent): void => { if (e.pointerId === down.pointerId) dropPull?.() }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', end)
+  window.addEventListener('pointercancel', end)
+  dropPull = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', end)
+    window.removeEventListener('pointercancel', end)
+    dropPull = null
+  }
+}
+onBeforeUnmount(() => dropPull?.())
+function addChoice(c: HomeTileChoice): void {
+  if (pulled) { pulled = false; return }
+  clearTimeout(fullTimer)
+  full.value = !edit.add(c)
+  if (full.value) fullTimer = setTimeout(() => { full.value = false }, 2400)
+}
+onBeforeUnmount(() => clearTimeout(fullTimer))
+
+defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTileAt, startEdit, stopEdit })
 </script>
 
 <style>
@@ -605,11 +747,213 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   outline: 2px solid var(--ring, currentColor);
   outline-offset: -2px;
 }
+.mhm--edit .mhm__nav {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The editing bar: where the bar of dots is, and the list of what can be added opens above its buttons. */
+.mhm .mhm__edit {
+  --_target: max(44px, calc(var(--_u) * 4));
+  position: absolute;
+  left: 50%;
+  bottom: var(--mhm-nav-bottom, calc(var(--_u) * 1.5));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  box-sizing: border-box;
+  max-width: calc(100% - var(--_pad) * 2);
+  padding: 6px;
+  border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
+  border-radius: calc(var(--_target) / 2 + 7px);
+  background: var(--glass-card, color-mix(in srgb, var(--card, Canvas) 78%, transparent));
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px));
+  backdrop-filter: var(--glass-filter, blur(18px));
+  box-shadow: var(--glass-shadow, 0 8px 24px color-mix(in srgb, CanvasText 20%, transparent));
+  color: var(--foreground, inherit);
+  transform: translateX(-50%);
+  transition:
+    opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    transform var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm-editbar-enter-from,
+.mhm-editbar-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(calc(var(--_u) * 1.5));
+}
+.mhm__edit-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.mhm__edit-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--_target);
+  min-width: var(--_target);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 calc(var(--_u) * 1.6);
+  border: 0;
+  border-radius: calc(var(--_target) / 2);
+  corner-shape: round;
+  background: var(--pill, color-mix(in srgb, var(--foreground, CanvasText) 7%, transparent));
+  color: inherit;
+  font: inherit;
+  font-size: max(14px, calc(var(--_u) * 1.5));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.mhm__edit-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.mhm__edit-btn--done {
+  background: var(--primary, Highlight);
+  color: var(--primary-foreground, HighlightText);
+}
+.mhm__edit-btn:focus-visible,
+.mhm__choice:focus-visible {
+  outline: 2px solid var(--ring, currentColor);
+  outline-offset: 2px;
+}
+/* Said over the bar, takes no room: it fades in and out. */
+.mhm__edit-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--card, Canvas);
+  box-shadow: 0 2px 10px color-mix(in srgb, CanvasText 20%, transparent);
+  font-size: max(13px, calc(var(--_u) * 1.3));
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm__edit-note--on {
+  opacity: 1;
+}
+/* The list: its room opens and closes, its content fades. */
+.mhm__tray {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm__tray--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.mhm__tray-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.mhm__tray-list {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: min(calc(var(--_u) * 60), 80vw);
+  max-width: 100%;
+  min-height: var(--_target);
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 2px 2px 8px;
+}
+.mhm__choice {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--_target);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 calc(var(--_u) * 1.4);
+  border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
+  border-radius: calc(var(--_target) / 2);
+  corner-shape: round;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: max(14px, calc(var(--_u) * 1.4));
+  white-space: nowrap;
+  cursor: grab;
+  /* A finger pulls it out of the tray: the tray does not scroll from a choice. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+/* While a choice is dragged in, the bar steps aside so the page shows under it. */
+.mhm .mhm__edit--aside {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.mhm__ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+  font-size: max(14px, calc(var(--_u) * 1.4));
+  white-space: nowrap;
+}
+.mhm-choice-enter-from,
+.mhm-choice-leave-to {
+  opacity: 0;
+}
+.mhm-choice-leave-active {
+  position: absolute;
+  pointer-events: none;
+}
+.mhm__tray-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted-foreground, inherit);
+  font-size: max(13px, calc(var(--_u) * 1.3));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm__tray-note--on {
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
   .mhm-backdrop,
   .mhm-page__empty,
-  .mhm__nav {
+  .mhm__nav,
+  .mhm .mhm__edit,
+  .mhm__tray,
+  .mhm__choice,
+  .mhm__tray-note,
+  .mhm__edit-note {
     transition: none;
+  }
+  .mhm-editbar-enter-from,
+  .mhm-editbar-leave-to {
+    transform: translateX(-50%);
   }
 }
 </style>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0-rc.14 (2026-12-23)
+
+- Home: the tiles of a page can be arranged where the page is shown. `MHome` gains `v-model:editing`, `editButton` (a pencil in the bar of dots), `choices` and `startEdit()` / `stopEdit()`: while editing, each tile of the current page is moved by its veil, resized by its corner and removed by its cross (over `createGrid` of `gesture-os/grid`: pushed tiles, refused places), and a bar at the bottom adds a tile from a tray and ends the editing. Every change is a proposal (`home.propose`), as in the overview; the layout shown (portrait or the page's own landscape) is the one changed. New pure helpers `tilesAt`, `withPlan`, `freeTileId`, `openChoices`, `addedTile` and the type `HomeTileChoice`; new texts in French and English. `MGridView` gains `edit`, `held`, `editLabel`, the `remove` event and the `remove-icon` slot, and no longer lets Vue's TransitionGroup move its tiles (same cause as rc.13's cards). The resize corner is `MResizeHandle` (it follows the tile's rounding, `--mhm-edit-radius`), and an entry of the tray can be dragged into the grid to the cell wanted (`MGridView` `drop` prop and `ghost` slot). Without `editing`, `MHome` is unchanged. See [docs/home.md](docs/home.md).
+
 ## 0.6.0-rc.13 (2026-12-23)
 
 - MHomeOverview: a page card being dragged follows the pointer again. Vue's TransitionGroup ran its own move animation on the cards, which are placed by their own `transform`: it emptied that `transform`, so the dragged card fell to the top left corner of the sheet. The group now has a `move-class` with no transform transition, so Vue leaves the cards alone; they still glide by their own transition.
