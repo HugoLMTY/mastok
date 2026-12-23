@@ -85,6 +85,7 @@ holds sets itself on it with `cqw`, `cqh` and `@container`.
 | `editing` (`v-model:editing`) | `boolean` | `false` | the current page is being arranged |
 | `editButton` | `boolean` | `false` | a `pencil` button at the end of the bar of dots that starts it |
 | `choices` | `HomeTileChoice[]` | the registered applications, as icons | what *Add* offers: `{ type, ref, id?, name, icon?, width?, height?, options? }` |
+| `editPages` | `boolean` | `false` | a *Pages* button (`layout-grid`) in the editing bar: it opens the overview, and closing the overview comes back to the editing |
 
 `MHome` exposes `startEdit()` and `stopEdit()` too. Slot `choice` `{ choice }` replaces the picture of an entry of the tray.
 
@@ -92,8 +93,9 @@ holds sets itself on it with `cqw`, `cqh` and `@container`.
 - **A bar at the bottom** holds *Add* and *Done*. *Add* opens a tray of the `choices` that may still go on the page (with `rules.uniqueRef`, a `ref` already there is left out); a tap puts the tile at the first free place, at the size asked, else at the largest size under it that fits; a note says when the page is full. **An entry can also be dragged out of the tray into the grid** (6 px of travel start it, `grid.beginPlace`): a ghost follows the pointer, the cells it would take are lit and the tiles in the way are pushed, the bar steps aside; released over a place that fits it lands there, released outside the grid or over a place that does not fit nothing is added. A page that is not a grid has nothing to arrange: *Add* is off there.
 - The orientation shown is the one edited: on a landscape screen the changes go to the page's own landscape layout (`withTile(…, landscape)`), which starts from the automatic one.
 - Opening the overview, an application or a tile's back ends the editing; so does `stopEdit()`.
+- **The overview from the editing** (`editPages`): the bar gains a *Pages* button (text `pages`; under 420 px its icon alone). It opens the overview as `openOverview()` does, and once the overview has closed (a page chosen or not) the editing starts again, on the page then shown, when that page is a grid. With `editPages` and no `overviewButton`, the overview is reached from the editing only.
 - The pure parts are exported for a host that draws its own controls: `tilesAt`, `withPlan`, `freeTileId`, `openChoices`, `addedTile` (`mastok/home`).
-- Texts `edit`, `addTile`, `tray`, `trayEmpty`, `full`, `moveTile`, `resizeTile`, `removeTile` of `MHomeTexts`. Targets are 44 px at least (4 units when that is more). Classes `mhm--edit`, `mhm-grid--edit`, `mhm-edit__veil`, `mhm-edit__remove`, `mhm-edit__corner`, `mhm__edit`, `mhm__tray`, `mhm__choice`. No key handler. Classes `mhm-grid__spot`, `mhm-grid__ghost`. Not there yet: a tile carried to another page (the overview does that), the options of a widget, hands.
+- Texts `edit`, `addTile`, `tray`, `trayEmpty`, `full`, `pages`, `moveTile`, `resizeTile`, `removeTile` of `MHomeTexts`. Targets are 44 px at least (4 units when that is more). Classes `mhm--edit`, `mhm-grid--edit`, `mhm-edit__veil`, `mhm-edit__remove`, `mhm-edit__corner`, `mhm__edit`, `mhm__tray`, `mhm__choice`. No key handler. Classes `mhm-grid__spot`, `mhm-grid__ghost`. Not there yet: a tile carried to another page (the overview does that), the options of a widget, hands.
 
 ## The overview of the pages: `MHomeOverview`, `v-model:overview`
 

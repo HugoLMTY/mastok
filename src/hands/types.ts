@@ -20,10 +20,13 @@ export interface HandsLike {
     x: number
     y: number
     pose: string
-    hold: { kind: 'thumbsUp' | 'victory'; progress: number } | null
+    /** `fists`: two fists held (gesture-os 0.9.0-rc.15). */
+    hold: { kind: 'thumbsUp' | 'victory' | 'fists'; progress: number } | null
     drag: { by: 'fist' | 'pinch'; axis: 'x' | 'y' | null; offset: number } | null
     pinched: boolean
     pinchHold: number
+    /** 0..1 while a fist that grabbed stays still, towards its `grabHold` (gesture-os 0.9.0-rc.15; absent before). */
+    grabHold?: number
   } | null
   readonly finder: { active: boolean; x: number; y: number; two: boolean }
   /** `nearest` (gesture-os 0.5.0): the hand nearest the previous main hand; the chip's selector then shows no choice checked. */
@@ -58,5 +61,5 @@ export interface HandsNotice {
   at: number
 }
 
-/** A gesture whose drawing `MHandsHud`'s `holdsOff` can switch off one by one. `palm` is accepted and hides nothing (the HUD has no palm hold). */
-export type HoldsOffGesture = 'fist' | 'pinch' | 'press' | 'thumbsUp' | 'victory' | 'palm'
+/** A gesture whose drawing `MHandsHud`'s `holdsOff` can switch off one by one (`fists`: the ring of two fists held). `palm` is accepted and hides nothing (the HUD has no palm hold). */
+export type HoldsOffGesture = 'fist' | 'pinch' | 'press' | 'thumbsUp' | 'victory' | 'fists' | 'palm'

@@ -312,6 +312,34 @@ describe('MHandsHud', () => {
     expect(w.find('.m-hands-hud__hold').exists()).toBe(false)
   })
 
+  it('shows the ring of two fists held with a closed hand, and the ring of a fist that stays still as a long press', async () => {
+    const { hands, state } = fakeHands()
+    state.walls.hand = wall({ pose: 'fist', hold: { kind: 'fists', progress: 0.6 } })
+    const w = mountIt(MHandsHud, { hands })
+    await wait()
+    expect(w.find('.m-hands-hud__hold').attributes('data-ring')).toBe('fists')
+    expect(w.find('.m-hands-hud__hold-icon').exists()).toBe(true)
+    expect((w.find('[data-role=hand]').element as HTMLElement).style.getPropertyValue('--hold')).toBe('0.6')
+    // a fist that has just grabbed: no ring yet, a quick click does not flash it
+    state.walls.hand = wall({ pose: 'fist', drag: { by: 'fist', axis: null, offset: 0 }, grabHold: 0.1 })
+    await wait(320)
+    expect(w.find('.m-hands-hud__hold').exists()).toBe(false)
+    state.walls.hand = wall({ pose: 'fist', drag: { by: 'fist', axis: null, offset: 0 }, grabHold: 0.5 })
+    await wait()
+    expect(w.find('.m-hands-hud__hold').attributes('data-ring')).toBe('press')
+    expect((w.find('[data-role=hand]').element as HTMLElement).style.getPropertyValue('--hold')).toBe('0.5')
+    // `holdsOff` as a list hides one ring and leaves the other
+    await w.setProps({ holdsOff: ['press'] })
+    await wait(320)
+    expect(w.find('.m-hands-hud__hold').exists()).toBe(false)
+    state.walls.hand = wall({ pose: 'fist', hold: { kind: 'fists', progress: 0.3 } })
+    await wait()
+    expect(w.find('.m-hands-hud__hold').attributes('data-ring')).toBe('fists')
+    await w.setProps({ holdsOff: true })
+    await wait(320)
+    expect(w.find('.m-hands-hud__hold').exists()).toBe(false)
+  })
+
   it('draws four chevrons, then the two of the locked axis', async () => {
     const { hands, state } = fakeHands()
     state.walls.hand = wall({ drag: { by: 'fist', axis: null, offset: 0 } })
@@ -376,7 +404,7 @@ describe('MHandsHud', () => {
     const { hands, handlers } = fakeHands()
     const w = mountIt(MHandsHud, { hands })
     const mine = handlers.filter((x) => x.opts.id === 'mastok-hud')
-    expect(mine.map((x) => x.trigger).sort()).toEqual(['hand:pinch', 'hand:pinchHold', 'offhand:pinch', 'offhand:pinchHold'])
+    expect(mine.map((x) => x.trigger).sort()).toEqual(['hand:grabHold', 'hand:grabTap', 'hand:pinch', 'hand:pinchHold', 'offhand:grabHold', 'offhand:grabTap', 'offhand:pinch', 'offhand:pinchHold'])
     expect(mine.every((x) => x.opts.priority === Number.MAX_SAFE_INTEGER)).toBe(true)
     const e = { role: 'hand', hand: 'right', x: 0.4, y: 0.7 }
     expect(mine[0]!.fn({ ...e, trigger: 'hand:pinch' })).toBeUndefined()
@@ -389,12 +417,19 @@ describe('MHandsHud', () => {
     expect(w.find('.m-hands-hud__tap--long.m-hands-hud__tap--off').attributes('data-hand')).toBe('left')
     await w.find('.m-hands-hud__tap').trigger('animationend')
     expect(w.findAll('.m-hands-hud__tap').length).toBe(taps.length - 1)
+    // the fist's click and its long form ripple the same way
+    const before = w.findAll('.m-hands-hud__tap').length
+    hands.emit('hand:grabTap', { role: 'hand', hand: 'right', x: 0.5, y: 0.5 })
+    hands.emit('hand:grabHold', { role: 'hand', hand: 'right', x: 0.6, y: 0.5 })
+    await nextTick()
+    expect(w.findAll('.m-hands-hud__tap').length).toBe(before + 2)
+    expect(w.findAll('.m-hands-hud__tap--long').length).toBe(2)
   })
 
   it('unsubscribes from the bus when unmounted', () => {
     const { hands, handlers } = fakeHands()
     const w = mountIt(MHandsHud, { hands })
-    expect(handlers.length).toBe(4)
+    expect(handlers.length).toBe(8)
     w.unmount()
     wrappers = []
     expect(handlers.length).toBe(0)

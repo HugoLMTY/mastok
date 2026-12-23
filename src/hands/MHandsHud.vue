@@ -4,10 +4,12 @@
   - **a mark per hand** (`hand` = the main one, `offhand` = the other, smaller and quieter) at the place of the hand on the
     screen (`hands.wall(role)` when the wall recognizer is on, else `hands.pose(role)`), soft-moved, fading in and out; it
     tightens while pinched (`pinched`) and fills while a fist holds;
-  - **the hold ring** (`wall.hold`: thumbs-up shows a bulb, V a play icon) and **the long-pinch ring** (`wall.pinchHold`, shown
-    from a fifth so a quick press does not flash it), both draining smoothly, plus a burst when a hold succeeds;
-  - **a ripple where each press was taken** (`hand:pinch` / `hand:pinchHold`, any role: wider for the long one, quieter for the
-    offhand; `data-role` / `data-hand` say who acted — the event's `role` and `hand`);
+  - **the hold ring** (`wall.hold`: thumbs-up shows a bulb, V a play icon, two fists a closed hand) and **the long-press ring**
+    (`wall.pinchHold`, or `wall.grabHold` of gesture-os 0.9.0-rc.15: the fist that grabbed and stays still; shown from a fifth
+    so a quick press does not flash it), all draining smoothly, plus a burst when a hold succeeds;
+  - **a ripple where each press was taken** (`hand:pinch` / `hand:pinchHold`, and the fist's `hand:grabTap` / `hand:grabHold`,
+    any role: wider for the long one, quieter for the offhand; `data-role` / `data-hand` say who acted — the event's `role`
+    and `hand`);
   - **chevrons while a drag holds** (`wall.drag`: the four, then the two of the locked axis; a pinch drag only sideways) and a
     short hint under the mark the first seconds;
   - **the notice pill** at the top (`notice`: the action a gesture just did), ~1.6 s, replaced by the next;
@@ -19,7 +21,7 @@
   Props   hands (required)  source  enabled (default true)  sourceKind ('camera' | 'phone' | 'stream')  showSource (default true)
           notice (`{ text, icon?, at }`)  holdsOff (`true`: hide the hold rings and the fist drag's chevrons and hint, a pinch drag keeps its own: a page where a held fist is part of a game. Or a list of the gestures to hide, the rest staying: `'fist'` (the fist drag's chevrons and hint), `'pinch'` (the pinch drag's), `'press'` (the long pinch's ring), `'thumbsUp'`, `'victory'` (their hold rings); `'palm'` is accepted and hides nothing, the HUD draws no palm hold)
           unit (px of one unit: the marks are 5 units; or the CSS variable `--m-hands-u`, default 20px)
-          holdIcons (`{ thumbsUp, victory, press }`: inline icon names)  buttonAttrs  noticeMs  hintMs  texts
+          holdIcons (`{ thumbsUp, victory, press, fists }`: inline icon names)  buttonAttrs  noticeMs  hintMs  texts
   Events  update:enabled · toggle
   Slots   notice-icon ({ notice })
   Nothing pops in or out; with `prefers-reduced-motion` the marks do not move smoothly or scale, everything is a plain fade.
@@ -134,7 +136,7 @@ import type { HandsLike, HandsNotice, HoldsOffGesture, SourceLike, SourceStatus 
 
 type IconName = keyof typeof ICONS
 type Role = 'hand' | 'offhand'
-type RingKind = 'thumbsUp' | 'victory' | 'press'
+type RingKind = 'thumbsUp' | 'victory' | 'press' | 'fists'
 
 const ROLES: Role[] = ['hand', 'offhand']
 const NOAIR: Record<string, string> = { 'data-gos-no-drag': '', 'data-gos-no-air': '' }
@@ -174,6 +176,7 @@ const icons = computed<Record<RingKind, IconName>>(() => ({
   thumbsUp: 'lightbulb',
   victory: 'play',
   press: 'flip-horizontal-2',
+  fists: 'hand-grab',
   ...props.holdIcons,
 }))
 
@@ -201,7 +204,7 @@ const lastHold: Record<Role, number> = { hand: 0, offhand: 0 }
 const hintTimer: Partial<Record<Role, ReturnType<typeof setTimeout>>> = {}
 
 /** What `holdsOff === true` switches off: the fist drag and the rings. A pinch drag still changes pages there, so it keeps its own. */
-const ALL_OFF: readonly HoldsOffGesture[] = ['fist', 'thumbsUp', 'victory', 'press']
+const ALL_OFF: readonly HoldsOffGesture[] = ['fist', 'thumbsUp', 'victory', 'press', 'fists']
 /** Is this gesture's drawing switched off by `holdsOff` (the boolean, or the list)? */
 function off(g: HoldsOffGesture): boolean {
   const h = props.holdsOff
@@ -252,11 +255,13 @@ function readRole(role: Role): void {
   }
   const axis = w?.drag?.axis ?? null
   if (s.axis !== axis) s.axis = axis
-  // the ring: a hold (thumbs-up, V) or the long pinch from a fifth; progress straight to a CSS variable
+  // the ring: a hold (thumbs-up, V, two fists) or the long press (pinch, or the fist that stays still) from a fifth; progress
+  // straight to a CSS variable
   let ring: RingKind | null = null
   let progress = 0
   if (w?.hold) { ring = w.hold.kind; progress = w.hold.progress }
   else if ((w?.pinchHold ?? 0) >= PRESS_SHOWN) { ring = 'press'; progress = w!.pinchHold }
+  else if ((w?.grabHold ?? 0) >= PRESS_SHOWN) { ring = 'press'; progress = w!.grabHold! }
   if (s.ring !== ring) s.ring = ring
   const prev = lastHold[role]
   // a hold that ended almost full while the hand stays: it succeeded
@@ -290,7 +295,7 @@ watch(
     offBus.forEach((f) => f())
     offBus = []
     for (const role of ROLES) {
-      for (const [gesture, long] of [['pinch', false], ['pinchHold', true]] as const) {
+      for (const [gesture, long] of [['pinch', false], ['pinchHold', true], ['grabTap', false], ['grabHold', true]] as const) {
         const handler = onPress(long)
         // the highest priority, and no `true`: every other handler still gets the press
         offBus.push(h.on(`${role}:${gesture}`, (e) => { handler(e) }, { priority: Number.MAX_SAFE_INTEGER, id: 'mastok-hud' }))

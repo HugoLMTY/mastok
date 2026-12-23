@@ -43,7 +43,9 @@
     *Done* leaves. Every change is a `home.propose`, like the overview's: the application applies it. While editing, the track does
     not drag, the bar of dots is hidden, a tile opens nothing and no tile turns over. `editButton` puts a button at the end of the
     bar of dots that starts it; exposed: `startEdit()`, `stopEdit()`. Opening the overview leaves it. Slot `choice` (`{ choice }`)
-    replaces what an entry of the list shows.
+    replaces what an entry of the list shows. `editPages` puts a *Pages* button in that bar: it opens the overview from the
+    editing, and closing the overview (a page chosen, or not) comes back to the editing when the page shown is a grid. So an
+    application can offer the overview from the editing only (`editPages` without `overviewButton`).
 -->
 <template>
   <div
@@ -168,6 +170,10 @@
         </div>
         <div class="mhm__edit-row">
           <p class="mhm__edit-note" :class="{ 'mhm__edit-note--on': full }" role="status">{{ full ? ovTexts.full : '' }}</p>
+          <button v-if="editPages" type="button" class="mhm__edit-btn mhm__edit-btn--pages" :aria-label="ovTexts.pages" @click="openPagesFromEdit()">
+            <MLayoutIcon name="layout-grid" :label="''" :size="18" :icons="icons" />
+            <span class="mhm__edit-label">{{ ovTexts.pages }}</span>
+          </button>
           <button type="button" class="mhm__edit-btn" :disabled="!edit.page.value" :aria-expanded="trayOpen" @click="trayOpen = !trayOpen">
             <MLayoutIcon name="plus" :label="''" :size="18" :icons="icons" />
             <span>{{ ovTexts.addTile }}</span>
@@ -286,8 +292,10 @@ const props = withDefaults(
     editButton?: boolean
     /** What the editing bar offers to add. Default: the registered applications, as icons. */
     choices?: readonly HomeTileChoice[]
+    /** A *Pages* button in the editing bar: it opens the overview, and closing the overview comes back to the editing. */
+    editPages?: boolean
   }>(),
-  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined, editing: false, editButton: false, choices: undefined },
+  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined, editing: false, editButton: false, choices: undefined, editPages: false },
 )
 
 const emit = defineEmits<{ 'update:overview': [open: boolean]; 'update:editing': [on: boolean] }>()
@@ -446,12 +454,20 @@ const cardView = (page: string | null): HTMLElement | null =>
 const easeOf = () => parseEase(root.value ? getComputedStyle(root.value).getPropertyValue('--ease-in-out') : null)
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/** The overview was opened from the editing bar (`editPages`): the editing starts again once it has closed. */
+let backToEdit = false
 function openOverview(): void {
   if (shown.value) return
+  backToEdit = false
   stopEdit()
   ;(home.value as OpeningHome).closeTile?.()
   shown.value = true
   emit('update:overview', true)
+}
+function openPagesFromEdit(): void {
+  if (shown.value) return
+  openOverview()
+  backToEdit = true
 }
 function closeOverview(): void {
   if (!shown.value) return
@@ -527,6 +543,11 @@ async function closeFlow(): Promise<void> {
   goTarget.value = null
   await nextTick()
   ovStill.value = false
+  if (backToEdit) {
+    backToEdit = false
+    // Only a grid has tiles to edit: on another page the overview simply closes.
+    if (pageOf(home.value.pages.current ?? '')?.kind === 'grid') startEdit()
+  }
   if (props.overviewButton && typeof document !== 'undefined' && (!document.activeElement || document.activeElement === document.body)) ovButton.value?.focus({ preventScroll: true })
 }
 watch(shown, (v) => void (v ? openFlow() : closeFlow()), { flush: 'post' })
@@ -544,6 +565,7 @@ const full = ref(false)
 let fullTimer: ReturnType<typeof setTimeout> | undefined
 function startEdit(): void {
   if (editOn.value) return
+  backToEdit = false
   ;(home.value as OpeningHome).closeTile?.()
   closeOverview()
   editOn.value = true
@@ -819,6 +841,15 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
 .mhm__edit-btn--done {
   background: var(--primary, Highlight);
   color: var(--primary-foreground, HighlightText);
+}
+/* Three buttons do not fit a phone held upright: the one that opens the overview keeps its icon alone there. */
+@media (max-width: 420px) {
+  .mhm__edit-btn--pages {
+    padding: 0;
+  }
+  .mhm__edit-btn--pages .mhm__edit-label {
+    display: none;
+  }
 }
 .mhm__edit-btn:focus-visible,
 .mhm__choice:focus-visible {
