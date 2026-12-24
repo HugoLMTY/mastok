@@ -40,6 +40,13 @@ export interface MHandoffTexts {
   /** The incoming card's caption when what comes is a note (`kind: 'note'`). */
   incomingNoteMove: string
   incomingNoteCopy: string
+  // cursor crossing (experimental)
+  /** The label of the edge hint when a click is needed to cross. */
+  crossingClick: string
+  /** The notice while my cursor is on another screen. */
+  crossingAway: string
+  /** Its quieter second part: how to come back. */
+  crossingBack: string
   // pairing (placing two screens by dragging across)
   pairTitleRight: string
   pairTitleLeft: string
@@ -85,6 +92,9 @@ export const DEFAULT_HANDOFF_TEXTS: MHandoffTexts = {
   incomingCopy: '{name} copie une vue',
   incomingNoteMove: '{name} envoie une note',
   incomingNoteCopy: '{name} copie une note',
+  crossingClick: 'Cliquer pour passer sur {name}',
+  crossingAway: 'Votre curseur est sur {name}',
+  crossingBack: 'Échap pour revenir',
   pairTitleRight: 'Placer «\u00a0{name}\u00a0» à droite de cet écran\u00a0?',
   pairTitleLeft: 'Placer «\u00a0{name}\u00a0» à gauche de cet écran\u00a0?',
   pairTitleTop: 'Placer «\u00a0{name}\u00a0» au-dessus de cet écran\u00a0?',
@@ -133,6 +143,9 @@ export const MHANDOFF_TEXTS_EN: MHandoffTexts = {
   incomingCopy: '{name} is copying a view',
   incomingNoteMove: '{name} is sending a note',
   incomingNoteCopy: '{name} is copying a note',
+  crossingClick: 'Click to move to {name}',
+  crossingAway: 'Your cursor is on {name}',
+  crossingBack: 'Esc to come back',
   pairTitleRight: 'Place “{name}” to the right of this screen?',
   pairTitleLeft: 'Place “{name}” to the left of this screen?',
   pairTitleTop: 'Place “{name}” above this screen?',
