@@ -1,11 +1,26 @@
 # Changelog
 
-## 0.6.0-rc.16 (2026-12-23)
+## 0.6.0-rc.19 (2026-12-24)
 
-The overview of the pages from the editing, and the fists of gesture-os 0.9.0-rc.15 in the HUD. Everything else of rc.15 below is unchanged.
+The overview of the pages from the editing, and the fists of gesture-os 0.9.0-rc.15 in the HUD. Everything else of rc.18 below is unchanged.
 
 - Home: `MHome` gains `editPages`. The editing bar then has a *Pages* button (new text `pages`; under 420 px its icon alone) that opens the overview of the pages; once the overview has closed, a page chosen or not, the editing starts again when the page shown is a grid. With `editPages` and no `overviewButton`, the overview is reached from the editing only. Without the prop nothing changes.
 - Hands: `MHandsHud` draws the fists of gesture-os 0.9.0-rc.15. The hold ring knows `fists` (two fists held; icon `hand-grab`, or `holdIcons.fists`); the long-press ring also follows `wall.grabHold`, the fist that grabbed and stays still; `hand:grabTap` and `hand:grabHold` ripple like a pinch and a long pinch. `holdsOff` takes `'fists'`, and `true` hides that ring too. `HandsLike.wall` has `hold.kind: 'fists'` and an optional `grabHold`. With an older gesture-os nothing changes.
+
+## 0.6.0-rc.18 (2026-12-24)
+
+- `mastok/fx`: an app that type-checks Mastok's sources without `noImplicitAny` no longer gets an error in `src/fx/nods.ts` (an array left untyped became `never[]` there).
+
+## 0.6.0-rc.17 (2026-12-24)
+
+Effects for what comes in and goes out.
+
+- New entry `mastok/fx`: 24 ways for an element to come in or go out, each a function of time from 0 to 1. Paper (`pin`, `fold`, `roll`, `plane`, `wind`, `crumple`, `confetti`), motion (`plain`, `bounce`, `blinds`, `swirl`, `genie`) and nods to films, cartoons and games (`iris`, `crt`, `warp`, `crawl`, `snap`, `rain`, `beam`, `pipe`, `blade`, `lines`, `burn`, `comic`). `playFx(el, 'in' | 'out', options?)`, `prepareFx`, `stopFx`, `hasFx`, `fxIds`, `FX_IDS`, and `createFxDeck` (every effect is dealt once, in a random order, before any comes back). Works on any element in a positioned parent, with or without Vue. Under reduced motion every effect is the plain fade. See [docs/fx.md](docs/fx.md).
+- `MNotes`: a note made, received without an edge, or closed now plays one of these effects, drawn from the layer's own deck. New prop `fx`: `true` (default, every effect), a list of ids (only those), `false` (the fade with a slight zoom of before). A note that comes or goes through a screen edge still slides, and reduced motion still only fades. `add()` and `focus(id)` give the focus to a note that is still coming in once its effect is over.
+
+## 0.6.0-rc.16 (2026-12-23)
+
+- `MResizeHandle` follows the corner of its parent by itself. Without `radius`, it reads the parent element's computed radius and border (again when the parent is resized, or on the exposed `measure()`); a parent with no radius of its own leaves it to `--m-resize-radius` then `--mf-radius`, as before, and `--m-resize-radius` set from outside still wins. Its arc also takes the parent's computed `corner-shape`: on a squircle or another superellipse it is the curve parallel to that edge instead of a circle, whatever gave the radius. New pure helpers `cornerArcPath`, `cornerArcPoints`, `cornerExponent`.
 
 ## 0.6.0-rc.15 (2026-12-23)
 

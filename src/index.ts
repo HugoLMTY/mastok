@@ -1,5 +1,6 @@
 export { default as MFloat } from './MFloat.vue'
 export { default as MResizeHandle } from './MResizeHandle.vue'
+export { cornerArcPath, cornerArcPoints, cornerExponent, type CornerArcOptions } from './corner-arc'
 export { vFloatObstacle, useFloatObstacle, markFloatObstacle } from './obstacle'
 export type { MFloatObstacleOptions, MFloatObstacleValue } from './obstacle'
 export { vFloatOpener, useFloatOpener, markFloatOpener } from './opener'
