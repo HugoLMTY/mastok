@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0-rc.20 (2026-12-24)
+
+The front of an opened tile no longer shows, mirrored, through its back.
+
+- Home: in Firefox, an opened tile showed the content of its front face mirrored behind its translucent back: a face with no transform of its own is hidden by `backface-visibility`, but not what is drawn inside it. The front now has one, and it is not drawn at all once the card has stopped turning (new class `mhm-flip--open`).
+- Home: closing a card whose tile is no longer drawn showed the front mirrored while the card faded, in Chrome too (an opacity below 1 flattens the 3D card). The back alone now shrinks and fades, flat.
+
 ## 0.6.0-rc.19 (2026-12-24)
 
 The overview of the pages from the editing, a grouped *Add* tray with previews, a settings button on a tile, and the fists of gesture-os 0.9.0-rc.15 in the HUD. Everything else of rc.18 below is unchanged.
