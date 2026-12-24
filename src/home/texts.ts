@@ -53,6 +53,8 @@ export interface MHomeTexts {
   moveTile: string
   resizeTile: string
   removeTile: string
+  /** `aria-label` of the settings button of a tile while editing (`tileOptions`). */
+  optionsTile: string
 }
 
 export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
@@ -80,6 +82,7 @@ export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
   moveTile: 'Déplacer {name}',
   resizeTile: 'Redimensionner {name}',
   removeTile: 'Retirer {name}',
+  optionsTile: 'Réglages de {name}',
 }
 
 /** The French table (the same as `MHOME_DEFAULT_TEXTS`). */
@@ -111,6 +114,7 @@ export const MHOME_TEXTS_EN: MHomeTexts = {
   moveTile: 'Move {name}',
   resizeTile: 'Resize {name}',
   removeTile: 'Remove {name}',
+  optionsTile: 'Settings of {name}',
 }
 
 const MHOME_TEXTS_BY: Record<MastokLocale, MHomeTexts> = { fr: MHOME_TEXTS_FR, en: MHOME_TEXTS_EN }

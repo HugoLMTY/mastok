@@ -6,11 +6,22 @@
       <button type="button" class="demo__btn demo__shape" @click="portrait = !portrait">{{ portrait ? 'Paysage' : 'Portrait' }}</button>
       <button type="button" class="demo__btn demo__doc" @click="changeDoc">Changer le document</button>
       <button type="button" class="demo__btn demo__home" @click="controller.home()">Accueil</button>
+      <button type="button" class="demo__btn demo__pictures" :aria-pressed="pictures" @click="pictures = !pictures">Aperçus</button>
+      <span class="demo__asked" role="status">{{ asked }}</span>
     </header>
 
     <div class="room">
       <div ref="frame" class="frame" :class="{ 'frame--portrait': portrait, 'frame--free': free }">
-        <MHome v-model:overview="overview" v-model:editing="editing" overview-button overview-editable edit-button :choices="CHOICES" :home="home" :apps="controller" :icons="resolveIcon">
+        <MHome v-model:overview="overview" v-model:editing="editing" overview-button overview-editable edit-button :choices="CHOICES" :tile-options="hasOptions" :home="home" :apps="controller" :icons="resolveIcon" @tile-options="(tile, page) => (asked = `Réglages demandés : ${tile.id} (${page.id})`)">
+          <template v-if="pictures" #preview="{ choice, cols, rows }">
+            <MAppIcon v-if="choice.type === 'app'" class="mhm-icon" :app="controller.get(choice.ref)!" :icons="resolveIcon" />
+            <section v-else class="card" :class="`card--${choice.ref}`">
+              <h3 class="card__name">{{ NAMES[choice.ref] ?? choice.ref }}</h3>
+              <p v-if="choice.ref === 'time'" class="card__big">{{ time }}</p>
+              <p v-else-if="choice.ref === 'weather'" class="card__big">18°</p>
+              <p v-else class="card__text">Une tuile de {{ cols }} × {{ rows }} cases.</p>
+            </section>
+          </template>
           <template #widget="{ tile, page, cols, rows, active }">
             <section class="card" :class="`card--${tile.ref}`" :data-active="active">
               <h3 class="card__name">{{ NAMES[tile.ref] ?? tile.ref }}</h3>
@@ -39,7 +50,7 @@ import { defineComponent, h, onBeforeUnmount, ref, shallowRef, watchEffect } fro
 import * as lucide from '@lucide/vue'
 import { createApps, PROFILES } from 'gesture-os/apps'
 import { createHome, type HomeDoc } from 'gesture-os/home'
-import { MAppStage, vueApp } from 'mastok/apps'
+import { MAppIcon, MAppStage, vueApp } from 'mastok/apps'
 import { MHome } from 'mastok/home'
 import { pascalCase, provideMLayoutIcons } from 'mastok/layout'
 
@@ -51,7 +62,7 @@ watchEffect(() => {
 const resolveIcon = (name: string) => (lucide as unknown as Record<string, never>)[pascalCase(name)]
 provideMLayoutIcons(resolveIcon)
 
-const NAMES: Record<string, string> = { time: 'Heure', weather: 'Météo', note: 'Note', lights: 'Lumières', music: 'Musique', agenda: 'Agenda' }
+const NAMES: Record<string, string> = { time: 'Heure', weather: 'Météo', note: 'Note', lights: 'Lumières', music: 'Musique', agenda: 'Agenda', scenes: 'Scénarios', tv: 'Télévision', library: 'Bibliothèque', view3d: 'La maison en 3D', claude: 'Usage de Claude' }
 const time = ref('')
 const tick = () => (time.value = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
 tick()
@@ -134,14 +145,29 @@ const DOC_B: HomeDoc = {
     DOC_A.pages[3]!,
   ],
 }
-const rules = { limits: { columns: 6, rows: 12 } }
+const rules = { limits: { columns: 6, rows: 12 }, uniqueRef: true }
 const editing = ref(false)
-// What the editing bar offers besides nothing: three widgets and the applications.
+// What the editing bar offers besides nothing: widgets under headings (some with none), and the applications.
+const offer = (ref: string, width: number, height: number, icon: string, group?: string) => ({ type: 'widget' as const, ref, name: NAMES[ref]!, icon, width, height, ...(group ? { group } : {}) })
 const CHOICES = [
-  { type: 'widget' as const, ref: 'time', name: 'Heure', icon: 'clock', width: 2, height: 2 },
-  { type: 'widget' as const, ref: 'weather', name: 'Météo', icon: 'cloud', width: 3, height: 2 },
-  { type: 'widget' as const, ref: 'notes', name: 'Notes', icon: 'sticky-note', width: 2, height: 3 },
+  offer('view3d', 6, 8, 'house'),
+  offer('time', 2, 2, 'clock', 'Informations'),
+  offer('weather', 3, 2, 'cloud', 'Informations'),
+  offer('agenda', 2, 6, 'calendar', 'Informations'),
+  offer('claude', 3, 3, 'chart-bar', 'Informations'),
+  offer('scenes', 6, 2, 'sparkles', 'Maison'),
+  offer('lights', 3, 3, 'lightbulb', 'Maison'),
+  offer('tv', 4, 2, 'tv', 'Médias'),
+  offer('music', 6, 4, 'music', 'Médias'),
+  offer('library', 3, 5, 'library', 'Médias'),
+  { type: 'app' as const, ref: 'counter', name: 'Compteur', icon: 'hash', group: 'Applications' },
+  { type: 'app' as const, ref: 'notes', name: 'Notes', icon: 'file-text', group: 'Applications' },
+  { type: 'app' as const, ref: 'paint', name: 'Peinture', icon: 'palette', group: 'Applications' },
+  offer('note', 1, 1, 'sticky-note'),
 ]
+const pictures = ref(!location.search.includes('pills'))
+const asked = ref('')
+const hasOptions = (tile: { ref: string }) => ['time', 'weather', 'counter', 'lights', 'note', 'music'].includes(tile.ref)
 const home = createHome({ rules, apps: controller, doc: DOC_A })
 // The overview proposes a new document (a card moved, a page made or removed): this host keeps it.
 home.on('commit', (e) => home.setDoc(e.doc))
@@ -164,6 +190,7 @@ const frame = ref<HTMLElement | null>(null)
 .demo { display: flex; flex-direction: column; height: 100dvh; background: var(--background); color: var(--foreground); }
 .demo__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .demo__title { flex: 1 1 200px; font-size: 13px; color: var(--muted-foreground); }
+.demo__asked { font-size: 13px; }
 .demo__btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 22px; corner-shape: round; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
 .room { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
 /* The home fills this frame: landscape by default (16:9), portrait (9:16) on the button, as large as the room allows. */

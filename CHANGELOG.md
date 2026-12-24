@@ -2,9 +2,11 @@
 
 ## 0.6.0-rc.19 (2026-12-24)
 
-The overview of the pages from the editing, and the fists of gesture-os 0.9.0-rc.15 in the HUD. Everything else of rc.18 below is unchanged.
+The overview of the pages from the editing, a grouped *Add* tray with previews, a settings button on a tile, and the fists of gesture-os 0.9.0-rc.15 in the HUD. Everything else of rc.18 below is unchanged.
 
 - Home: `MHome` gains `editPages`. The editing bar then has a *Pages* button (new text `pages`; under 420 px its icon alone) that opens the overview of the pages; once the overview has closed, a page chosen or not, the editing starts again when the page shown is a grid. With `editPages` and no `overviewButton`, the overview is reached from the editing only. Without the prop nothing changes.
+- Home: the *Add* tray of the editing groups its entries under headings (`HomeTileChoice.group`) and, with the new slot `preview` (`{ choice, width, height, cols, rows }`), shows each as a card with the tile drawn at its size and shrunk; the same slot fills the dragged ghost. New exports `groupedChoices`, `trayColumns`, `tileBoxPx`, `previewScale`, `HomeChoiceGroup`. The list has a thin scrollbar, fading ends and a height that glides (new variables `--mhm-tray-*`); the editing bar is only as wide as its buttons while the tray is closed. Without `group` or `preview` the entries are the same pills, now inside `.mhm__tray-body > .mhm__group > .mhm__group-list`.
+- Home: `MHome` gains `tileOptions` and the event `tile-options`: a settings button at the top right of the tiles it accepts while editing (icon `settings`, new text `optionsTile`). `MGridView` gains `editOptions`, the event `options`, the slot `options-icon`, and `editLabel` may be asked for `'options'`.
 - Hands: `MHandsHud` draws the fists of gesture-os 0.9.0-rc.15. The hold ring knows `fists` (two fists held; icon `hand-grab`, or `holdIcons.fists`); the long-press ring also follows `wall.grabHold`, the fist that grabbed and stays still; `hand:grabTap` and `hand:grabHold` ripple like a pinch and a long pinch. `holdsOff` takes `'fists'`, and `true` hides that ring too. `HandsLike.wall` has `hold.kind: 'fists'` and an optional `grabHold`. With an older gesture-os nothing changes.
 
 ## 0.6.0-rc.18 (2026-12-24)

@@ -23,6 +23,20 @@ export interface HomeTileChoice {
   width?: number
   height?: number
   options?: Record<string, unknown>
+  /**
+   * The heading this choice is listed under in the tray, as shown. The choices of one `group` are listed together, the
+   * groups in the order of their first choice; the choices with none come first, under no heading.
+   */
+  group?: string
+}
+
+/** A heading of the tray and what it lists. */
+export interface HomeChoiceGroup {
+  /** Stable while the heading is: the key of the group's element. */
+  key: string
+  /** The heading, `null` for the choices that have none. */
+  title: string | null
+  choices: HomeTileChoice[]
 }
 
 const sameBox = (a: GridTile, b: GridTile): boolean => a.col === b.col && a.row === b.row && a.width === b.width && a.height === b.height
@@ -83,4 +97,46 @@ export function addedTile(tiles: readonly HomeTile[], choice: HomeTileChoice, li
     if (spot) return { id, type: choice.type, ref: choice.ref, ...spot, ...size, ...(choice.options ? { options: choice.options } : {}) }
   }
   return null
+}
+
+/**
+ * The tray's choices under their headings: the ones with no `group` first (one group with no title, only when there are some),
+ * then one group per heading, in the order each heading first appears. The order of the choices is kept inside a group.
+ */
+export function groupedChoices(choices: readonly HomeTileChoice[]): HomeChoiceGroup[] {
+  const loose: HomeTileChoice[] = []
+  const named = new Map<string, HomeTileChoice[]>()
+  for (const c of choices) {
+    const title = c.group?.trim()
+    if (!title) loose.push(c)
+    else if (named.has(title)) named.get(title)!.push(c)
+    else named.set(title, [c])
+  }
+  const groups: HomeChoiceGroup[] = loose.length ? [{ key: 'g', title: null, choices: loose }] : []
+  for (const [title, list] of named) groups.push({ key: `g:${title}`, title, choices: list })
+  return groups
+}
+
+/**
+ * How the tray lays its cards in `width` px: as many columns as hold a card of `min` px (one at least), each card as wide as
+ * the room then allows.
+ */
+export function trayColumns(width: number, min: number, gap: number): { columns: number; card: number } {
+  if (!(width > 0) || !(min > 0)) return { columns: 1, card: 0 }
+  const columns = Math.max(1, Math.floor((width + gap) / (min + gap)))
+  return { columns, card: Math.max(0, (width - (columns - 1) * gap) / columns) }
+}
+
+/** The size in px of a tile of `width` × `height` cells on a grid whose area is `area` px, as MGridView places it. */
+export function tileBoxPx(area: { width: number; height: number; gap: number }, limits: { columns: number; rows: number }, width: number, height: number): { width: number; height: number } {
+  return {
+    width: Math.max(0, ((area.width + area.gap) / Math.max(1, limits.columns)) * width - area.gap),
+    height: Math.max(0, ((area.height + area.gap) / Math.max(1, limits.rows)) * height - area.gap),
+  }
+}
+
+/** The scale that shows a tile of `tile` px whole inside `box` px. Never above 1: a small tile is not blown up. */
+export function previewScale(box: { width: number; height: number }, tile: { width: number; height: number }): number {
+  if (!(tile.width > 0) || !(tile.height > 0) || !(box.width > 0) || !(box.height > 0)) return 1
+  return Math.min(1, box.width / tile.width, box.height / tile.height)
 }
