@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0-rc.18 (2026-12-24)
+
+- `mastok/fx`: an app that type-checks Mastok's sources without `noImplicitAny` no longer gets an error in `src/fx/nods.ts` (an array left untyped became `never[]` there).
+
 ## 0.6.0-rc.17 (2026-12-24)
 
 Effects for what comes in and goes out.
