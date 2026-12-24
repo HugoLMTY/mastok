@@ -12,6 +12,8 @@ export interface HomeEdit {
   drop: ShallowRef<GridTrack | null>
   /** The choice being dragged in (with `drop`). */
   placing: ShallowRef<HomeTileChoice | null>
+  /** The area of the edited page's grid in px, and the gap between its tiles: what a tile of so many cells measures there. `null` until it is drawn. */
+  area: ShallowRef<{ width: number; height: number; gap: number } | null>
   /** Starts dragging a choice of the tray into the page, from its `pointerdown`. `false`: it could not start. */
   beginPlace(choice: HomeTileChoice, event: PointerEvent): boolean
   /** The tiles of a page as they are to be drawn: the edited page's follow the gesture in progress. */
@@ -46,6 +48,7 @@ export function useHomeEdit(o: {
   const held = shallowRef<GridTrack | null>(null)
   const drop = shallowRef<GridTrack | null>(null)
   const placing = shallowRef<HomeTileChoice | null>(null)
+  const area = shallowRef<{ width: number; height: number; gap: number } | null>(null)
   const plan = shallowRef<GridTile[] | null>(null)
   /** The plan just proposed: drawn until the document says the same (or says no). */
   const pending = shallowRef<GridTile[] | null>(null)
@@ -101,7 +104,12 @@ export function useHomeEdit(o: {
     const host = pageEl(id)
     if (!host) return
     grid.setHost(host)
-    grid.setGap(gapPx(host))
+    const gap = gapPx(host)
+    grid.setGap(gap)
+    const was = area.value
+    const width = host.clientWidth
+    const height = host.clientHeight
+    if (!was || was.width !== width || was.height !== height || was.gap !== gap) area.value = { width, height, gap }
     const seen = new Set<string>()
     for (const el of host.querySelectorAll<HTMLElement>(':scope > [data-mhm-tile]')) {
       const tile = el.getAttribute('data-mhm-tile')!
@@ -184,6 +192,7 @@ export function useHomeEdit(o: {
     held,
     drop,
     placing,
+    area,
     beginPlace(choice, event) {
       const id = page.value
       if (!grid || !id || grid.busy) return false

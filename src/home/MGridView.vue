@@ -10,7 +10,8 @@
     that arrives or leaves fades and steps by a hair. The grid settling on another size (the screen turned: columns and rows swap)
     puts the tiles in place with no glide. Reduced motion: nothing moves, nothing fades.
   - **`edit`** draws what an editor needs on each tile, and still reads no gesture: a veil over the tile (`data-mhm-grip`: the
-    content takes no pointer, the whole tile is the handle), a corner (`data-mhm-resize`) and a button that emits `remove`. Whoever
+    content takes no pointer, the whole tile is the handle), a corner (`data-mhm-resize`), a button that emits `remove` and, for
+    the tiles `editOptions` accepts, one at the other top corner that emits `options`. Whoever
     edits gives those elements to its `createGrid` (`grid.mount`), draws the plan it previews as `tiles`, and passes the tile that
     follows the pointer as `held` (its box in px of the grid: that tile is drawn there, with no glide).
 -->
@@ -38,6 +39,11 @@
       <Transition name="mhm-edit">
         <button v-if="edit" type="button" class="mhm-edit__remove" :aria-label="textOf('remove', tile)" @click="emit('remove', tile)">
           <slot name="remove-icon"><span class="mhm-edit__cross" aria-hidden="true" /></slot>
+        </button>
+      </Transition>
+      <Transition name="mhm-edit">
+        <button v-if="edit && editOptions?.(tile)" type="button" class="mhm-edit__options" :aria-label="textOf('options', tile)" @click="emit('options', tile)">
+          <slot name="options-icon"><span class="mhm-edit__dots" aria-hidden="true" /></slot>
         </button>
       </Transition>
       <Transition name="mhm-edit">
@@ -76,23 +82,27 @@ const props = withDefaults(
     /** Something dragged in from outside (`createGrid`'s `track` of kind `place`): its ghost's box in px of the grid, the cells it would take. */
     drop?: { box: { x: number; y: number; width: number; height: number }; col: number; row: number; width: number; height: number; valid: boolean; inside: boolean } | null
     /** `aria-label` of a tile's handles. */
-    editLabel?: (part: 'move' | 'resize' | 'remove', tile: T) => string
+    editLabel?: (part: 'move' | 'resize' | 'remove' | 'options', tile: T) => string
+    /** While `edit` is on, a tile this says `true` for has a second button, at its top right, which emits `options`. */
+    editOptions?: (tile: T) => boolean
   }>(),
-  { gap: '8px', tileAttrs: undefined, ms: undefined, edit: false, held: null, drop: null, editLabel: undefined },
+  { gap: '8px', tileAttrs: undefined, ms: undefined, edit: false, held: null, drop: null, editLabel: undefined, editOptions: undefined },
 )
 
-const emit = defineEmits<{ remove: [tile: T] }>()
+const emit = defineEmits<{ remove: [tile: T]; options: [tile: T] }>()
 
 defineSlots<{
   /** What a tile holds. */
   tile(props: { tile: T }): unknown
   /** The picture of the button that removes a tile (`edit`). Default: a drawn cross. */
   'remove-icon'(props: Record<string, never>): unknown
+  /** The picture of the settings button of a tile (`editOptions`). Default: three dots. */
+  'options-icon'(props: Record<string, never>): unknown
   /** What the ghost of `drop` shows. */
   ghost(props: Record<string, never>): unknown
 }>()
 
-const textOf = (part: 'move' | 'resize' | 'remove', tile: T): string | undefined => props.editLabel?.(part, tile)
+const textOf = (part: 'move' | 'resize' | 'remove' | 'options', tile: T): string | undefined => props.editLabel?.(part, tile)
 function styleOf(tile: T): Record<string, string | number> {
   const cell = { '--c': tile.col, '--r': tile.row, '--w': tile.width, '--h': tile.height }
   const h = props.held
@@ -186,9 +196,9 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   cursor: grabbing;
   box-shadow: var(--glass-shadow, 0 8px 24px color-mix(in srgb, CanvasText 20%, transparent));
 }
-.mhm-edit__remove {
+.mhm-edit__remove,
+.mhm-edit__options {
   position: absolute;
-  left: 0;
   top: 0;
   z-index: 4;
   display: grid;
@@ -208,21 +218,30 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+.mhm-edit__remove {
+  left: 0;
+}
+.mhm-edit__options {
+  right: 0;
+}
 /* The disc is smaller than the target: the finger gets the whole corner, the eye a small button. */
-.mhm-edit__remove::before {
+.mhm-edit__remove::before,
+.mhm-edit__options::before {
   content: '';
   position: absolute;
   width: min(62%, 28px);
   height: min(62%, 28px);
-  min-width: 22px;
-  min-height: 22px;
+  /* 22 px at least, but never over its half of a narrow tile: the two discs do not touch. */
+  min-width: min(22px, 44cqw);
+  min-height: min(22px, 44cqw);
   border-radius: 50%;
   corner-shape: round;
   border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
   background: var(--card, Canvas);
   box-shadow: 0 1px 4px color-mix(in srgb, CanvasText 25%, transparent);
 }
-.mhm-edit__remove > * {
+.mhm-edit__remove > *,
+.mhm-edit__options > * {
   position: relative;
 }
 .mhm-edit__cross {
@@ -245,7 +264,16 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 .mhm-edit__cross::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
-.mhm-edit__remove:focus-visible {
+.mhm-edit__dots {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: currentColor;
+  box-shadow: -6px 0 currentColor, 6px 0 currentColor;
+}
+.mhm-edit__remove:focus-visible,
+.mhm-edit__options:focus-visible {
   outline: 2px solid var(--ring, currentColor);
   outline-offset: -4px;
 }

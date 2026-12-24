@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GridLimits } from 'gesture-os/grid'
 import type { HomeDoc, HomeTile } from 'gesture-os/home'
-import { addedTile, freeTileId, openChoices, tilesAt, withPlan } from '../src/home/edit-plan'
+import { addedTile, freeTileId, groupedChoices, openChoices, previewScale, tileBoxPx, tilesAt, trayColumns, withPlan } from '../src/home/edit-plan'
 
 const limits: GridLimits = { columns: 4, rows: 4 }
 const tile = (id: string, col: number, row: number, width = 1, height = 1): HomeTile => ({ id, type: 'widget', ref: id, col, row, width, height })
@@ -70,5 +70,42 @@ describe('home edit plan', () => {
     expect(addedTile([tile('a', 0, 0, 4, 2), tile('b', 0, 2, 2, 2)], { type: 'widget', ref: 'big', name: 'Big', width: 3, height: 2 }, limits)).toMatchObject({ col: 2, row: 2, width: 2, height: 2 })
     expect(addedTile([tile('a', 0, 0, 2, 2)], { type: 'widget', ref: 'clock', name: 'Clock' }, sized)).toBeNull()
     expect(addedTile([tile('clock', 0, 0)], { type: 'widget', ref: 'clock', name: 'Clock' }, limits)!.id).toBe('clock-2')
+  })
+})
+
+describe('the tray of the tile editing', () => {
+  const choice = (ref: string, group?: string) => ({ type: 'widget' as const, ref, name: ref, ...(group === undefined ? {} : { group }) })
+
+  it('lists the choices under their headings, the ones with none first, the groups in order of first appearance', () => {
+    const groups = groupedChoices([choice('a', 'Home'), choice('b'), choice('c', 'Info'), choice('d', ' Home '), choice('e', ' ')])
+    expect(groups.map((g) => [g.title, g.choices.map((c) => c.ref)])).toEqual([[null, ['b', 'e']], ['Home', ['a', 'd']], ['Info', ['c']]])
+    expect(new Set(groups.map((g) => g.key)).size).toBe(3)
+  })
+
+  it('has one untitled group with no headings, and nothing with no choices', () => {
+    expect(groupedChoices([choice('a'), choice('b')])).toEqual([{ key: 'g', title: null, choices: [choice('a'), choice('b')] }])
+    expect(groupedChoices([choice('a', 'Info')]).map((g) => g.title)).toEqual(['Info'])
+    expect(groupedChoices([])).toEqual([])
+  })
+
+  it('lays as many columns as hold a card of the least width, and fills the room', () => {
+    expect(trayColumns(320, 100, 10)).toEqual({ columns: 3, card: 100 })
+    expect(trayColumns(319, 100, 10)).toEqual({ columns: 2, card: 154.5 })
+    expect(trayColumns(60, 100, 10)).toEqual({ columns: 1, card: 60 })
+    expect(trayColumns(0, 100, 10)).toEqual({ columns: 1, card: 0 })
+  })
+
+  it('measures a tile in px as the grid places it', () => {
+    // 4 columns of 100 px and 3 rows of 80 px, 10 px apart.
+    const area = { width: 430, height: 260, gap: 10 }
+    expect(tileBoxPx(area, { columns: 4, rows: 3 }, 1, 1)).toEqual({ width: 100, height: 80 })
+    expect(tileBoxPx(area, { columns: 4, rows: 3 }, 2, 3)).toEqual({ width: 210, height: 260 })
+  })
+
+  it('shrinks a tile to fit its box, never blows it up', () => {
+    expect(previewScale({ width: 100, height: 100 }, { width: 400, height: 200 })).toBe(0.25)
+    expect(previewScale({ width: 100, height: 50 }, { width: 200, height: 200 })).toBe(0.25)
+    expect(previewScale({ width: 100, height: 100 }, { width: 40, height: 40 })).toBe(1)
+    expect(previewScale({ width: 0, height: 0 }, { width: 40, height: 40 })).toBe(1)
   })
 })

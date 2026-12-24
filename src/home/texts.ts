@@ -47,10 +47,14 @@ export interface MHomeTexts {
   trayEmpty: string
   /** Said when the page has no room left for what was chosen. */
   full: string
+  /** The button of the editing bar that opens the overview of the pages (`editPages`). */
+  pages: string
   /** `aria-label` of a tile's handles while editing; `{name}` is the tile's name. */
   moveTile: string
   resizeTile: string
   removeTile: string
+  /** `aria-label` of the settings button of a tile while editing (`tileOptions`). */
+  optionsTile: string
 }
 
 export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
@@ -74,9 +78,11 @@ export const MHOME_DEFAULT_TEXTS: MHomeTexts = {
   tray: 'Éléments à ajouter',
   trayEmpty: 'Tout est déjà sur la page',
   full: 'Plus de place sur cette page',
+  pages: 'Pages',
   moveTile: 'Déplacer {name}',
   resizeTile: 'Redimensionner {name}',
   removeTile: 'Retirer {name}',
+  optionsTile: 'Réglages de {name}',
 }
 
 /** The French table (the same as `MHOME_DEFAULT_TEXTS`). */
@@ -104,9 +110,11 @@ export const MHOME_TEXTS_EN: MHomeTexts = {
   tray: 'What can be added',
   trayEmpty: 'Everything is already on the page',
   full: 'No room left on this page',
+  pages: 'Pages',
   moveTile: 'Move {name}',
   resizeTile: 'Resize {name}',
   removeTile: 'Remove {name}',
+  optionsTile: 'Settings of {name}',
 }
 
 const MHOME_TEXTS_BY: Record<MastokLocale, MHomeTexts> = { fr: MHOME_TEXTS_FR, en: MHOME_TEXTS_EN }

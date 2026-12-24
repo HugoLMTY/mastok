@@ -28,7 +28,7 @@ progress straight to CSS variables, and sets a reactive value only when it chang
 | `MHandsChip` | `source.status` / `error` / `onStatus` (and `start` / `stop` with `manage`), `hands.dominant` |
 | `MHandsPreview` | `source.onFrame` (the 21 points per hand), `hands.poses()` to tell the main hand from the other |
 | `MHandsAim` | `hands.finder` (`active`, `x`, `y`, `two`), `hands.pose('hand').handedness`, the pointer's `down()`; with an air pointer also `control`, `isDown` and `on()` |
-| `MHandsHud` | `hands.wall(role)` (`engaged`, `x`, `y`, `pose`, `hold`, `drag`, `pinched`, `pinchHold`), else `hands.pose(role)`; `hands.on('<role>:pinch' / 'pinchHold')` |
+| `MHandsHud` | `hands.wall(role)` (`engaged`, `x`, `y`, `pose`, `hold`, `drag`, `pinched`, `pinchHold`, `grabHold`), else `hands.pose(role)`; `hands.on('<role>:pinch' / 'pinchHold' / 'grabTap' / 'grabHold')` |
 
 The event's `role` and `hand` are used: the HUD's ripples carry `data-role` / `data-hand` and the offhand's is smaller; every
 mark has `data-hand` (`left` / `right`); the viewfinder's label goes to the side away from the main hand
@@ -96,8 +96,10 @@ styles of Mastok answer to it too. In your own styles, add the same twin next to
 ## MHandsHud
 
 A heads-up display for a large screen: a mark per hand (main, and a smaller one for the offhand) placed at the hand and soft-moved,
-tightened while pinched, filled while a fist holds; the hold ring (thumbs-up bulb, V play) and the long-pinch ring (from a
-fifth), draining smoothly, with a burst when a hold succeeds; a ripple where each press was taken; chevrons while a drag
+tightened while pinched, filled while a fist holds; the hold ring (thumbs-up bulb, V play, two fists a closed hand) and the
+long-press ring (the long pinch, or the fist that grabbed and stays still: `wall.grabHold` of gesture-os 0.9.0-rc.15; from a
+fifth), draining smoothly, with a burst when a hold succeeds; a ripple where each press was taken (a pinch, or the fist's
+`grabTap` / `grabHold`); chevrons while a drag
 holds (four, then the locked axis; a pinch drag only sideways) with a hint; the notice pill; and the source mark (camera,
 phone, video; the reason when it cannot; a crossed camera when off) at the top right.
 
@@ -108,8 +110,8 @@ Props: `hands` (required), `source`, `enabled` (true), `sourceKind` (`camera` | 
 `notice` (`{ text, icon?, at }`: a new `at` replaces the message; icons are the inline Lucide names), `holdsOff` (a page where a held
 fist is part of a game: `true` hides the hold rings and the fist drag's chevrons and hint; a pinch drag, which still changes pages
 there, keeps its chevrons and hint. A list switches off only some gestures: `['fist', 'palm']`, with `'fist'`, `'pinch'`, `'press'`, `'thumbsUp'`,
-`'victory'`; `'palm'` is accepted and hides nothing, the HUD draws no palm hold), `unit` (px of one HUD unit, else the CSS variable `--m-hands-u`,
-default 20px), `holdIcons`, `buttonAttrs`, `noticeMs` (1600), `hintMs` (3000), `texts`.
+`'victory'`, `'fists'` (the ring of two fists held); `'palm'` is accepted and hides nothing, the HUD draws no palm hold), `unit` (px of one HUD unit, else the CSS variable `--m-hands-u`,
+default 20px), `holdIcons` (`{ thumbsUp, victory, press, fists }`: the icon in each ring, by what the gesture does in the app; defaults `lightbulb`, `play`, `flip-horizontal-2`, `hand-grab`), `buttonAttrs`, `noticeMs` (1600), `hintMs` (3000), `texts`.
 The source mark says what it is: `hudCameraOn` (camera), `hudStreamOn` (`sourceKind="stream"`, an MJPEG / server stream, « Caméra du mur »)
 or `hudPhoneOn` (`phone`, « iPhone »), `hudCameraStarting` / `hudStreamStarting` while the source is `loading` / `connecting`, and the
 reason when it cannot. While that problem line shows, the notice pill steps down below it (it never overlaps; no movement under

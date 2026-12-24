@@ -43,7 +43,20 @@
     *Done* leaves. Every change is a `home.propose`, like the overview's: the application applies it. While editing, the track does
     not drag, the bar of dots is hidden, a tile opens nothing and no tile turns over. `editButton` puts a button at the end of the
     bar of dots that starts it; exposed: `startEdit()`, `stopEdit()`. Opening the overview leaves it. Slot `choice` (`{ choice }`)
-    replaces what an entry of the list shows.
+    replaces what an entry of the list shows. `editPages` puts a *Pages* button in that bar: it opens the overview from the
+    editing, and closing the overview (a page chosen, or not) comes back to the editing when the page shown is a grid. So an
+    application can offer the overview from the editing only (`editPages` without `overviewButton`). With `tileOptions`, the
+    tiles it accepts have a settings button (icon `settings`) that emits `tile-options`; the application does the rest.
+  - **The list of what can be added** is grouped by `choice.group` (a heading per group, in the order each first appears; the
+    choices with none first). With a `preview` slot (`{ choice, width, height, cols, rows }`) every entry is a **card**: the slot
+    is drawn at the size the tile would have on the page (`width` × `height` px, its own size container, like a tile), shrunk
+    to fit the card's picture, inert, with the name under it; the same slot fills the ghost that follows the pointer when the
+    entry is dragged in, at its real size. Cards are laid in columns that fill the list's width (14 units a card at least). The
+    list scrolls in itself behind a thin, quiet scrollbar, fades at the end that hides something, and its height follows what
+    it lists with a glide (never a jump when an entry leaves). While it scrolls, a finger scrolls it from an entry too and
+    pulls an entry out sideways; when everything fits, a finger pulls an entry out any way (a mouse always does). The pictures
+    are drawn from the first time the list opens. The list is tuned by `--mhm-tray-width`, `--mhm-tray-max-height`,
+    `--mhm-tray-card` (least width of a card), `--mhm-tray-picture-height`, `--mhm-tray-scrollbar-size` and `-color`.
 -->
 <template>
   <div
@@ -80,11 +93,24 @@
               :held="edit.page.value === def.id ? edit.held.value : null"
               :drop="edit.page.value === def.id ? edit.drop.value : null"
               :edit-label="editLabel"
+              :edit-options="optionsFor(def.id)"
               @remove="edit.remove($event.id)"
+              @options="onTileOptions(def.id, $event)"
             >
               <template #remove-icon><MLayoutIcon name="x" :label="''" :size="14" :icons="icons" /></template>
+              <template #options-icon><MLayoutIcon name="settings" :label="''" :size="14" :icons="icons" /></template>
               <template #ghost>
-                <span v-if="edit.placing.value" class="mhm__ghost">
+                <span v-if="edit.placing.value && cards && edit.drop.value" class="mhm__ghost mhm__ghost--pic">
+                  <slot
+                    name="preview"
+                    :choice="edit.placing.value"
+                    :width="edit.drop.value.box.width"
+                    :height="edit.drop.value.box.height"
+                    :cols="edit.drop.value.width"
+                    :rows="edit.drop.value.height"
+                  />
+                </span>
+                <span v-else-if="edit.placing.value" class="mhm__ghost">
                   <slot name="choice" :choice="edit.placing.value">
                     <MLayoutIcon v-if="edit.placing.value.icon" :name="edit.placing.value.icon" :label="''" :size="20" :icons="icons" />
                     <span class="mhm__choice-name">{{ edit.placing.value.name }}</span>
@@ -153,21 +179,58 @@
       <div v-if="editOn" class="mhm__edit" :class="{ 'mhm__edit--aside': edit.drop.value }" role="toolbar" :aria-label="ovTexts.edit">
         <div class="mhm__tray" :class="{ 'mhm__tray--open': trayOpen }" v-bind="trayOpen ? {} : { inert: true }">
           <div class="mhm__tray-clip">
-            <div class="mhm__tray-list" role="group" :aria-label="ovTexts.tray">
-              <TransitionGroup name="mhm-choice">
-                <button v-for="c in open" :key="choiceKey(c)" type="button" class="mhm__choice" @pointerdown="onChoiceDown(c, $event)" @click="addChoice(c)">
-                  <slot name="choice" :choice="c">
-                    <MLayoutIcon v-if="c.icon" :name="c.icon" :label="''" :size="20" :icons="icons" />
-                    <span class="mhm__choice-name">{{ c.name }}</span>
-                  </slot>
-                </button>
-              </TransitionGroup>
+            <div
+              ref="trayList"
+              class="mhm__tray-list"
+              :class="{ 'mhm__tray-list--cards': cards, 'mhm__tray-list--scrolls': trayScrolls }"
+              :style="trayStyle"
+              role="group"
+              :aria-label="ovTexts.tray"
+              @scroll.passive="readTray()"
+            >
+              <div ref="trayBody" class="mhm__tray-body">
+                <TransitionGroup name="mhm-group" @before-leave="pinLeaving">
+                  <div v-for="g in groups" :key="g.key" class="mhm__group" role="group" :aria-label="g.title ?? undefined">
+                    <p v-if="g.title" class="mhm__group-title" aria-hidden="true">{{ g.title }}</p>
+                    <div class="mhm__group-list">
+                      <TransitionGroup name="mhm-choice" @before-leave="pinLeaving">
+                        <template v-if="cards">
+                          <div v-for="c in g.choices" :key="choiceKey(c)" class="mhm__choice mhm__choice--card">
+                            <span class="mhm__pic" aria-hidden="true">
+                              <span class="mhm__pic-in" v-bind="{ inert: true }" :style="picStyle(c)">
+                                <slot v-if="previewsOn" name="preview" :choice="c" :width="picOf(c).width" :height="picOf(c).height" :cols="picOf(c).cols" :rows="picOf(c).rows" />
+                              </span>
+                            </span>
+                            <span class="mhm__choice-text" aria-hidden="true">
+                              <slot name="choice" :choice="c"><span class="mhm__choice-name">{{ c.name }}</span></slot>
+                            </span>
+                            <button type="button" class="mhm__choice-hit" :aria-label="c.name" @pointerdown="onChoiceDown(c, $event)" @click="addChoice(c)" />
+                          </div>
+                        </template>
+                        <template v-else>
+                          <button v-for="c in g.choices" :key="choiceKey(c)" type="button" class="mhm__choice" @pointerdown="onChoiceDown(c, $event)" @click="addChoice(c)">
+                            <slot name="choice" :choice="c">
+                              <MLayoutIcon v-if="c.icon" :name="c.icon" :label="''" :size="20" :icons="icons" />
+                              <span class="mhm__choice-name">{{ c.name }}</span>
+                            </slot>
+                          </button>
+                        </template>
+                      </TransitionGroup>
+                    </div>
+                  </div>
+                </TransitionGroup>
+              </div>
+              <i v-if="cards" ref="trayProbe" class="mhm__tray-probe" aria-hidden="true" />
               <p class="mhm__tray-note" :class="{ 'mhm__tray-note--on': !open.length }">{{ ovTexts.trayEmpty }}</p>
             </div>
           </div>
         </div>
         <div class="mhm__edit-row">
           <p class="mhm__edit-note" :class="{ 'mhm__edit-note--on': full }" role="status">{{ full ? ovTexts.full : '' }}</p>
+          <button v-if="editPages" type="button" class="mhm__edit-btn mhm__edit-btn--pages" :aria-label="ovTexts.pages" @click="openPagesFromEdit()">
+            <MLayoutIcon name="layout-grid" :label="''" :size="18" :icons="icons" />
+            <span class="mhm__edit-label">{{ ovTexts.pages }}</span>
+          </button>
           <button type="button" class="mhm__edit-btn" :disabled="!edit.page.value" :aria-expanded="trayOpen" @click="trayOpen = !trayOpen">
             <MLayoutIcon name="plus" :label="''" :size="18" :icons="icons" />
             <span>{{ ovTexts.addTile }}</span>
@@ -226,8 +289,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, ref, watch, type Component } from 'vue'
 import type { AppDefinition, AppEmbed, Apps } from 'gesture-os/apps'
+import { fitSize } from 'gesture-os/grid'
 import type { Home, HomePage, HomeTile } from 'gesture-os/home'
 import type { PageDef, PagerOptions } from 'gesture-os/pages'
 import MAppIcon, { type MAppIconApp } from '../apps/MAppIcon.vue'
@@ -243,7 +307,7 @@ import MHomeFlip from './MHomeFlip.vue'
 import MHomeOverview from './MHomeOverview.vue'
 import MHomeTile from './MHomeTile.vue'
 import { useHomeEdit } from './edit'
-import { openChoices, type HomeTileChoice } from './edit-plan'
+import { groupedChoices, openChoices, previewScale, tileBoxPx, trayColumns, type HomeChoiceGroup, type HomeTileChoice } from './edit-plan'
 import { homeUnit, useHomeState } from './state'
 import { fillHomeText, useMHomeTexts, type MHomeTexts } from './texts'
 
@@ -286,11 +350,20 @@ const props = withDefaults(
     editButton?: boolean
     /** What the editing bar offers to add. Default: the registered applications, as icons. */
     choices?: readonly HomeTileChoice[]
+    /** A *Pages* button in the editing bar: it opens the overview, and closing the overview comes back to the editing. */
+    editPages?: boolean
+    /** While editing, a tile this says `true` for has a settings button at its top right, which emits `tile-options`. */
+    tileOptions?: (tile: HomeTile, page: HomePage) => boolean
   }>(),
-  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined, editing: false, editButton: false, choices: undefined },
+  { home: undefined, apps: undefined, icons: undefined, gap: undefined, nav: true, pager: true, keepMounted: true, axis: 'x', ms: undefined, tileAttrs: undefined, texts: undefined, tileName: undefined, overview: false, overviewButton: false, overviewEditable: undefined, editing: false, editButton: false, choices: undefined, editPages: false, tileOptions: undefined },
 )
 
-const emit = defineEmits<{ 'update:overview': [open: boolean]; 'update:editing': [on: boolean] }>()
+const emit = defineEmits<{
+  'update:overview': [open: boolean]
+  'update:editing': [on: boolean]
+  /** The settings button of a tile was pressed (`tileOptions`). Nothing else happens: the application decides. */
+  'tile-options': [tile: HomeTile, page: HomePage]
+}>()
 
 const slots = defineSlots<{
   /** A tile of type `widget`. */
@@ -311,8 +384,14 @@ const slots = defineSlots<{
   front(props: { tile: HomeTile; page: HomePage; cols: number; rows: number }): unknown
   /** Replaces what a card of the overview shows. */
   card(props: { page: HomePage; index: number; current: boolean; active: boolean }): unknown
-  /** Replaces what an entry of the editing bar's list shows (default: its icon and its name). */
+  /** Replaces what an entry of the editing bar's list shows (default: its icon and its name; under a `preview`, its name). */
   choice(props: { choice: HomeTileChoice }): unknown
+  /**
+   * The picture of an entry of the editing bar's list. Given, every entry is a card: this slot drawn at the size the tile would
+   * have on the page (`width` × `height` px, `cols` × `rows` cells), shrunk to fit the card, and never touched by a pointer.
+   * It is also what follows the pointer when an entry is dragged in.
+   */
+  preview(props: { choice: HomeTileChoice; width: number; height: number; cols: number; rows: number }): unknown
 }>()
 
 const { home, apps, homeApps, landscape, limits, list, profile, tick, pageOf, tilesOf } = useHomeState(
@@ -446,12 +525,20 @@ const cardView = (page: string | null): HTMLElement | null =>
 const easeOf = () => parseEase(root.value ? getComputedStyle(root.value).getPropertyValue('--ease-in-out') : null)
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/** The overview was opened from the editing bar (`editPages`): the editing starts again once it has closed. */
+let backToEdit = false
 function openOverview(): void {
   if (shown.value) return
+  backToEdit = false
   stopEdit()
   ;(home.value as OpeningHome).closeTile?.()
   shown.value = true
   emit('update:overview', true)
+}
+function openPagesFromEdit(): void {
+  if (shown.value) return
+  openOverview()
+  backToEdit = true
 }
 function closeOverview(): void {
   if (!shown.value) return
@@ -527,6 +614,11 @@ async function closeFlow(): Promise<void> {
   goTarget.value = null
   await nextTick()
   ovStill.value = false
+  if (backToEdit) {
+    backToEdit = false
+    // Only a grid has tiles to edit: on another page the overview simply closes.
+    if (pageOf(home.value.pages.current ?? '')?.kind === 'grid') startEdit()
+  }
   if (props.overviewButton && typeof document !== 'undefined' && (!document.activeElement || document.activeElement === document.body)) ovButton.value?.focus({ preventScroll: true })
 }
 watch(shown, (v) => void (v ? openFlow() : closeFlow()), { flush: 'post' })
@@ -544,6 +636,7 @@ const full = ref(false)
 let fullTimer: ReturnType<typeof setTimeout> | undefined
 function startEdit(): void {
   if (editOn.value) return
+  backToEdit = false
   ;(home.value as OpeningHome).closeTile?.()
   closeOverview()
   editOn.value = true
@@ -556,8 +649,18 @@ function stopEdit(): void {
   emit('update:editing', false)
 }
 const nameOfTile = (tile: HomeTile): string => props.tileName?.(tile) ?? appOf(tile.type === 'app' ? tile.ref : undefined)?.name ?? tile.ref
-const editLabel = (part: 'move' | 'resize' | 'remove', tile: HomeTile): string =>
-  fillHomeText(part === 'move' ? ovTexts.value.moveTile : part === 'resize' ? ovTexts.value.resizeTile : ovTexts.value.removeTile, nameOfTile(tile))
+const EDIT_TEXTS = { move: 'moveTile', resize: 'resizeTile', remove: 'removeTile', options: 'optionsTile' } as const
+const editLabel = (part: keyof typeof EDIT_TEXTS, tile: HomeTile): string => fillHomeText(ovTexts.value[EDIT_TEXTS[part]], nameOfTile(tile))
+const pageNamed = (id: string): HomePage => pageOf(id) ?? { id, kind: '', tiles: [] }
+/** `tileOptions` for the grid of one page: one function per page, kept, as `attrsFor`. None without the prop. */
+const optionFns = new Map<string, (tile: HomeTile) => boolean>()
+function optionsFor(id: string): ((tile: HomeTile) => boolean) | undefined {
+  if (!props.tileOptions) return undefined
+  let fn = optionFns.get(id)
+  if (!fn) optionFns.set(id, (fn = (tile) => props.tileOptions?.(tile, pageNamed(id)) ?? false))
+  return fn
+}
+const onTileOptions = (id: string, tile: HomeTile): void => emit('tile-options', tile, pageNamed(id))
 /** What can be added: the app's choices, else the registered applications. */
 const allChoices = computed<readonly HomeTileChoice[]>(
   () => props.choices ?? list.value.map((d) => ({ type: 'app' as const, ref: d.id, name: d.name, ...(d.icon ? { icon: d.icon } : {}) })),
@@ -567,6 +670,130 @@ const open = computed<HomeTileChoice[]>(() => {
   return id ? openChoices(allChoices.value, tilesOf(id), home.value.rules.uniqueRef === true) : []
 })
 const choiceKey = (c: HomeTileChoice): string => c.id ?? `${c.type}:${c.ref}`
+
+// _ the list of what can be added: its headings, its cards, its scroll
+/** With a `preview` slot every entry is a card: its picture, its name under it. */
+const cards = ref(!!slots.preview)
+// `slots` is not reactive: an application may give the slot or take it away.
+onBeforeUpdate(() => { cards.value = !!slots.preview })
+/**
+ * The pictures are drawn from the first time the list opens in this editing (an application's widgets may be heavy), then stay
+ * until the bar is gone, so the list closes and fades with them. Their room is the card's: nothing moves when they come.
+ */
+const previewsOn = ref(false)
+watch(trayOpen, (open) => { if (open) previewsOn.value = true })
+// Editing ended by `v-model` closes the list too; a new editing starts with no picture drawn.
+watch(editOn, (on) => {
+  if (on) previewsOn.value = false
+  else trayOpen.value = false
+})
+const groups = computed<HomeChoiceGroup[]>(() => groupedChoices(open.value))
+const trayList = ref<HTMLElement | null>(null)
+const trayBody = ref<HTMLElement | null>(null)
+/** The list's width inside its padding and its scrollbar, the height of what it lists (-1: not measured yet), and what the app set a card's least width and picture height to (0: nothing), in px. */
+const trayBox = ref({ width: 0, body: -1, card: 0, picture: 0 })
+/** An empty box sized by the CSS variables that size the cards: how their lengths are read in px. */
+const trayProbe = ref<HTMLElement | null>(null)
+/** What the list holds is taller than the list: it scrolls. */
+const trayScrolls = ref(false)
+/** The least width of a card, in units (`--mhm-tray-card` sets another), and what its picture's height is to its width. */
+const CARD_UNITS = 14
+const PIC_RATIO = 0.72
+/** How far the list fades at an end that hides something, in px. */
+const FADE_PX = 24
+const trayLayout = computed(() => {
+  const u = unit.value ?? 8
+  const gap = Math.max(6, Math.round(u * 0.6))
+  const { columns, card } = trayColumns(trayBox.value.width, Math.max(96, trayBox.value.card || u * CARD_UNITS), gap)
+  const inset = Math.max(4, Math.round(u * 0.4))
+  const height = trayBox.value.picture || Math.round(card * PIC_RATIO)
+  return { gap, columns, height, box: { width: Math.max(0, card - inset * 2), height: Math.max(0, height - inset * 2) } }
+})
+const trayStyle = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  // The list's bounds are shares of the home, not of the window (a home may be a part of the page).
+  if (size.value.w > 0) out['--_home-w'] = `${size.value.w}px`
+  if (size.value.h > 0) out['--_home-h'] = `${size.value.h}px`
+  if (trayBox.value.body >= 0) out['--_tray-h'] = `${trayBox.value.body}px`
+  if (!cards.value) return out
+  const l = trayLayout.value
+  out['--_cols'] = String(l.columns)
+  out['--_gap'] = `${l.gap}px`
+  out['--_pic-h'] = `${l.height}px`
+  return out
+})
+interface ChoicePic { width: number; height: number; cols: number; rows: number; scale: number }
+/** Each entry's picture: the size its tile would have on the page (px and cells) and the scale that fits it in its card. */
+const pics = computed(() => {
+  const out = new Map<string, ChoicePic>()
+  if (!cards.value) return out
+  const area = edit.area.value
+  const lim = limits.value
+  const box = trayLayout.value.box
+  // Every choice, not only the open ones: an entry that is leaving keeps its picture while it fades.
+  for (const c of allChoices.value) {
+    const cells = fitSize(c.id ?? c.ref, lim, c.width ?? 1, c.height ?? 1)
+    // Until the page's grid is measured the picture is drawn at its card's own size.
+    const px = area ? tileBoxPx(area, lim, cells.width, cells.height) : box
+    out.set(choiceKey(c), { width: px.width, height: px.height, cols: cells.width, rows: cells.height, scale: previewScale(box, px) })
+  }
+  return out
+})
+const NO_PIC: ChoicePic = { width: 0, height: 0, cols: 1, rows: 1, scale: 1 }
+const picOf = (c: HomeTileChoice): ChoicePic => pics.value.get(choiceKey(c)) ?? NO_PIC
+function picStyle(c: HomeTileChoice): Record<string, string> {
+  const p = picOf(c)
+  return { width: `${p.width}px`, height: `${p.height}px`, transform: `translate(-50%, -50%) scale(${p.scale})` }
+}
+/**
+ * An entry or a heading that leaves is taken out of the flow (so the others can glide into its room): it is pinned where it
+ * was first, or it would jump to the start of its row while it fades.
+ */
+function pinLeaving(el: Element): void {
+  const e = el as HTMLElement
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = e
+  e.style.left = `${offsetLeft}px`
+  e.style.top = `${offsetTop}px`
+  e.style.width = `${offsetWidth}px`
+  e.style.height = `${offsetHeight}px`
+}
+/** Where the list is in its scroll: whether it scrolls at all, and how much each end hides (the fades follow it, with no switch). */
+function readTray(): void {
+  const el = trayList.value
+  if (!el) return
+  const hidden = el.scrollHeight - el.clientHeight
+  const scrolls = hidden > 1
+  if (trayScrolls.value !== scrolls) trayScrolls.value = scrolls
+  el.style.setProperty('--_fade-top', `${Math.min(FADE_PX, Math.max(0, el.scrollTop))}px`)
+  el.style.setProperty('--_fade-bottom', `${Math.min(FADE_PX, Math.max(0, hidden - el.scrollTop))}px`)
+}
+function measureTray(): void {
+  const el = trayList.value
+  const body = trayBody.value
+  if (!el || !body) return
+  const cs = getComputedStyle(el)
+  const width = Math.max(0, el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0))
+  const height = body.offsetHeight
+  const probe = trayProbe.value
+  const next = { width, body: height, card: probe?.offsetWidth ?? 0, picture: probe?.offsetHeight ?? 0 }
+  const was = trayBox.value
+  if (next.width !== was.width || next.body !== was.body || next.card !== was.card || next.picture !== was.picture) trayBox.value = next
+  readTray()
+}
+watch(
+  [trayList, trayBody],
+  ([el, body], _old, onCleanup) => {
+    if (!el || !body) return
+    measureTray()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measureTray)
+    ro.observe(el)
+    ro.observe(body)
+    onCleanup(() => ro.disconnect())
+  },
+  { flush: 'post' },
+)
+
 /** A choice pulled out of the tray (6 px) is dragged into the grid; a plain press stays a tap, which adds it at the first free place. */
 const DRAG_PX = 6
 let pulled = false
@@ -576,7 +803,12 @@ function onChoiceDown(c: HomeTileChoice, down: PointerEvent): void {
   pulled = false
   if (down.button !== 0 || down.isPrimary === false) return
   const move = (e: PointerEvent): void => {
-    if (e.pointerId !== down.pointerId || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < DRAG_PX) return
+    if (e.pointerId !== down.pointerId) return
+    const dx = e.clientX - down.clientX
+    const dy = e.clientY - down.clientY
+    if (Math.hypot(dx, dy) < DRAG_PX) return
+    // A finger on a list that scrolls: up and down is the list's (the browser pans it), sideways pulls the entry out.
+    if (down.pointerType === 'touch' && trayScrolls.value && Math.abs(dy) > Math.abs(dx)) return
     dropPull?.()
     // The grid takes the gesture from the press it started with, then follows the pointer on the window by itself.
     pulled = edit.beginPlace(c, down)
@@ -762,6 +994,8 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   flex-direction: column;
   align-items: stretch;
   box-sizing: border-box;
+  /* As wide as what it shows (an absolute box at `left: 50%` would stop at half the home): its buttons, or the open list. */
+  width: max-content;
   max-width: calc(100% - var(--_pad) * 2);
   padding: 6px;
   border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
@@ -820,6 +1054,15 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   background: var(--primary, Highlight);
   color: var(--primary-foreground, HighlightText);
 }
+/* Three buttons do not fit a phone held upright: the one that opens the overview keeps its icon alone there. */
+@media (max-width: 420px) {
+  .mhm__edit-btn--pages {
+    padding: 0;
+  }
+  .mhm__edit-btn--pages .mhm__edit-label {
+    display: none;
+  }
+}
 .mhm__edit-btn:focus-visible,
 .mhm__choice:focus-visible {
   outline: 2px solid var(--ring, currentColor);
@@ -847,35 +1090,127 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   opacity: 1;
 }
 /* The list: its room opens and closes, its content fades. */
+/* It opens in both directions: the bar is only as wide as its buttons while the list is closed. */
 .mhm__tray {
   display: grid;
   grid-template-rows: 0fr;
+  grid-template-columns: 0fr;
+  justify-content: center;
   opacity: 0;
   transition:
+    grid-template-columns var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
     grid-template-rows var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
     opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
 }
 .mhm__tray--open {
   grid-template-rows: 1fr;
+  grid-template-columns: 1fr;
   opacity: 1;
 }
+/* The list keeps its own size while the room opens: it is uncovered from its middle, never squeezed. */
 .mhm__tray-clip {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
+/* It scrolls in itself. Its height is what it lists (measured: `--_tray-h`), so an entry that leaves makes it glide, not jump. */
 .mhm__tray-list {
+  --_fade-top: 0px;
+  --_fade-bottom: 0px;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: min(var(--mhm-tray-width, min(calc(var(--_u) * 60), calc(var(--_home-w, 100vw) * 0.8))), calc(var(--_home-w, 100vw) - var(--_pad) * 2 - 14px));
+  min-height: var(--_target);
+  height: min(calc(var(--_tray-h, 0px) + 10px), var(--mhm-tray-max-height, calc(var(--_home-h, 100vh) * 0.4)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The same room on both sides, scrolling or not: what it lists stays centred and never changes width. */
+  scrollbar-gutter: stable both-edges;
+  padding: 2px 2px 8px;
+  /* The end that hides something fades, by as much as it hides. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--_fade-top), #000 calc(100% - var(--_fade-bottom)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--_fade-top), #000 calc(100% - var(--_fade-bottom)), transparent);
+  transition: height var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+/* Cards want room: a wider list and a taller one. */
+.mhm__tray-list--cards {
+  width: min(var(--mhm-tray-width, min(calc(var(--_u) * 80), calc(var(--_home-w, 100vw) * 0.9))), calc(var(--_home-w, 100vw) - var(--_pad) * 2 - 14px));
+  height: min(calc(var(--_tray-h, 0px) + 16px), var(--mhm-tray-max-height, min(calc(var(--_u) * 52), calc(var(--_home-h, 100vh) * 0.56))));
+  padding: 8px 6px;
+}
+/* A quiet scrollbar: thin, translucent, clearer under the pointer. */
+.mhm__tray-list::-webkit-scrollbar {
+  width: var(--mhm-tray-scrollbar-size, 6px);
+  height: var(--mhm-tray-scrollbar-size, 6px);
+}
+.mhm__tray-list::-webkit-scrollbar-track {
+  /* Clear of the bar's rounded corners. */
+  margin-block: calc(var(--_target) / 4);
+  background: transparent;
+}
+.mhm__tray-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--mhm-tray-scrollbar-color, color-mix(in srgb, var(--foreground, CanvasText) 16%, transparent));
+}
+.mhm__tray-list:hover::-webkit-scrollbar-thumb,
+.mhm__tray-list[data-gos-air]::-webkit-scrollbar-thumb {
+  background: var(--mhm-tray-scrollbar-color, color-mix(in srgb, var(--foreground, CanvasText) 32%, transparent));
+}
+@supports not selector(::-webkit-scrollbar) {
+  .mhm__tray-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mhm-tray-scrollbar-color, color-mix(in srgb, var(--foreground, CanvasText) 24%, transparent)) transparent;
+  }
+}
+.mhm__tray-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--mhm-tray-card, 0px);
+  height: var(--mhm-tray-picture-height, 0px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.mhm__tray-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--_u) * 1.2);
+}
+.mhm__group {
+  position: relative;
+  min-width: 0;
+}
+.mhm__group-title {
+  margin: 0 0 6px;
+  padding: 0 4px;
+  color: var(--muted-foreground, inherit);
+  font-size: max(12px, calc(var(--_u) * 1.2));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mhm__group-list {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  box-sizing: border-box;
-  width: min(calc(var(--_u) * 60), 80vw);
-  max-width: 100%;
-  min-height: var(--_target);
-  max-height: 40vh;
-  overflow-y: auto;
-  padding: 2px 2px 8px;
+}
+/* With headings everything starts where they do; with none, the list stays centred. */
+.mhm__tray-body:has(.mhm__group-title) .mhm__group-list {
+  justify-content: flex-start;
+}
+.mhm__tray-list--cards .mhm__group-list {
+  display: grid;
+  grid-template-columns: repeat(var(--_cols, 1), minmax(0, 1fr));
+  gap: var(--_gap, 8px);
 }
 .mhm__choice {
   flex: none;
@@ -888,19 +1223,102 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   padding: 0 calc(var(--_u) * 1.4);
   border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
   border-radius: calc(var(--_target) / 2);
-  corner-shape: round;
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: max(14px, calc(var(--_u) * 1.4));
   white-space: nowrap;
   cursor: grab;
-  /* A finger pulls it out of the tray: the tray does not scroll from a choice. */
+  /* A finger pulls it out of the tray: the tray does not scroll from a choice (unless it has to: see below). */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+  transition:
+    opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    transform var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm__choice:not(.mhm__choice--card) {
+  corner-shape: round;
+}
+/* A card: the picture, the name under it, and one button over the whole of it. */
+.mhm__choice--card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--_u) * 1.4);
+  /* The picture is the tile as on the page: it does not take the pills' type. */
+  font-size: inherit;
+  white-space: normal;
+  cursor: default;
+  touch-action: auto;
+}
+.mhm__pic {
+  position: relative;
+  display: block;
+  height: var(--_pic-h, 72px);
+  overflow: hidden;
+  border: 1px solid var(--glass-border, color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent));
+  border-radius: inherit;
+  background: var(--pill, color-mix(in srgb, var(--foreground, CanvasText) 7%, transparent));
+  transition:
+    background-color var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    border-color var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+.mhm__choice--card:hover .mhm__pic,
+.mhm__choice--card[data-gos-air] .mhm__pic {
+  border-color: color-mix(in srgb, var(--foreground, CanvasText) 34%, transparent);
+  background: color-mix(in srgb, var(--foreground, CanvasText) 12%, transparent);
+}
+/* The tile itself, at its size on the page, shrunk into the picture: its own container, as on the page. */
+.mhm__pic-in {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  container-type: size;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.mhm__choice-text {
+  display: block;
+  padding: 6px 4px 2px;
+  text-align: center;
+  font-size: max(13px, calc(var(--_u) * 1.3));
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.mhm__choice-hit {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mhm__choice-hit:focus-visible {
+  outline: 2px solid var(--ring, currentColor);
+  outline-offset: 2px;
+}
+/* A list that scrolls: a finger scrolls it from an entry too, and pulls the entry out sideways. */
+.mhm__tray-list--scrolls .mhm__choice:not(.mhm__choice--card),
+.mhm__tray-list--scrolls .mhm__choice-hit {
+  touch-action: pan-y;
 }
 /* While a choice is dragged in, the bar steps aside so the page shows under it. */
 .mhm .mhm__edit--aside {
@@ -917,13 +1335,40 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   font-size: max(14px, calc(var(--_u) * 1.4));
   white-space: nowrap;
 }
+/* With a preview the ghost is the tile itself: it fills its box, and is its own container. */
+.mhm__ghost--pic {
+  position: absolute;
+  inset: 0;
+  display: block;
+  max-width: none;
+  padding: 0;
+  font-size: inherit;
+  container-type: size;
+  white-space: normal;
+}
+/* An entry or a heading that comes or goes fades; the ones that stay glide to their new place. */
 .mhm-choice-enter-from,
-.mhm-choice-leave-to {
+.mhm-choice-leave-to,
+.mhm-group-enter-from,
+.mhm-group-leave-to {
   opacity: 0;
 }
-.mhm-choice-leave-active {
+.mhm-choice-leave-active,
+.mhm-group-leave-active {
   position: absolute;
   pointer-events: none;
+}
+.mhm-group-enter-active,
+.mhm-group-leave-active,
+.mhm-group-move {
+  transition:
+    opacity var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1))),
+    transform var(--mhm-ms, 300ms) var(--mhm-ease, var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)));
+}
+/* What leaves fades faster than the rest moves into its room, so the two are not read one over the other. */
+.mhm-choice-leave-active,
+.mhm-group-leave-active {
+  transition: opacity calc(var(--mhm-ms, 300ms) * 0.4) ease-out;
 }
 .mhm__tray-note {
   position: absolute;
@@ -946,7 +1391,13 @@ defineExpose({ el: root, home, cancelDrag, openOverview, closeOverview, openTile
   .mhm__nav,
   .mhm .mhm__edit,
   .mhm__tray,
+  .mhm__tray-list,
   .mhm__choice,
+  .mhm__pic,
+  .mhm-group-enter-active,
+  .mhm-choice-leave-active,
+  .mhm-group-leave-active,
+  .mhm-group-move,
   .mhm__tray-note,
   .mhm__edit-note {
     transition: none;
