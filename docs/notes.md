@@ -30,7 +30,7 @@ it on that page, and it is shown only there. A note pinned with no page is shown
 
 | Component | What it is |
 |---|---|
-| `MNotes` | The layer. Props `notes`, `page`, `handoff` (follows the screens, so that Send dims when there is none), `spatial`, `host` (draw inside a positioned element instead of the window), `reduced`, `texts`, `handoffTexts`. Events `received`, `sent`, `refused`. Exposes `add(init?)` (makes a note, focuses its text) and `focus(id)`. |
+| `MNotes` | The layer. Props `notes`, `page`, `handoff` (follows the screens, so that Send dims when there is none), `spatial`, `host` (draw inside a positioned element instead of the window), `fx` (how a note comes in and goes out: `true`, the default, draws among every effect of [`mastok/fx`](fx.md); a list of their ids keeps only those; `false` is a fade with a slight zoom), `reduced`, `texts`, `handoffTexts`. Events `received`, `sent`, `refused`. Exposes `add(init?)` (makes a note, focuses its text) and `focus(id)`. |
 | `MNote` | One note, placed by its parent. `MNotes` draws them. |
 | `MNoteButton` | "New note", to put anywhere. Props `notes`, `texts`; event `note`. `MHandoffBar` draws it when given `notes`. |
 

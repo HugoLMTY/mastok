@@ -178,6 +178,7 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Presence](docs/presence.md) | Cursors, avatars, chat, pings, follow |
 | [Handoff](docs/handoff.md) | Sending a view, edges, pairing, placement |
 | [Sticky notes](docs/notes.md) | Notes with text and sketches, pinned or floating, sent between screens |
+| [Effects](docs/fx.md) | 24 ways for an element to come in and go out, drawn at random |
 | [Bridges](docs/bridges.md) | Linking the screen of another account |
 | [Hands](docs/hands.md) | Status, preview, viewfinder, HUD |
 | [Contributing](CONTRIBUTING.md) | Tests, playground, docs site, releases |

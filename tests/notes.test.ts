@@ -436,7 +436,7 @@ describe('MNotes', () => {
     expect(slots()[1]!.hasAttribute('data-halo')).toBe(false)
   })
 
-  it('slides in from the edge it came through, fades otherwise, and only fades under reduced motion', async () => {
+  it('slides in from the edge it came through, fades otherwise without the effects, and only fades under reduced motion', async () => {
     const frames: Keyframe[][] = []
     const proto = HTMLElement.prototype as unknown as { animate?: unknown }
     const before = proto.animate
@@ -448,7 +448,7 @@ describe('MNotes', () => {
     }
     try {
       const f = fakeNotes()
-      const w = mountIt({ notes: f.notes }, { 'transition-group': false, transition: false })
+      const w = mountIt({ notes: f.notes, fx: false }, { 'transition-group': false, transition: false })
       f.receive({}, { edge: 'left', pos: 0.5 })
       await flush()
       expect(String(frames.at(-1)![0]!.translate)).toMatch(/px 0px$/)

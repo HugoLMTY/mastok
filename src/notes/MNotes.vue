@@ -3,9 +3,11 @@
   with no page is always there). Each is an `MNote`; the layer takes no click outside them, stands above the content and
   under the handoff notices.
 
-  A note that arrives through a screen edge slides in from that edge; otherwise it fades in and grows a little, like one
-  made here. A note replaced by a reply shows a short ring. A note that leaves slides towards the edge it was dragged to,
-  else fades. The notes already there when the layer appears (the store's) fade in. The last one touched is in front. Under reduced motion nothing moves: it only fades.
+  A note that arrives through a screen edge slides in from that edge; otherwise it comes in with an effect of `mastok/fx`
+  (a pushpin, a paper plane, a genie…), drawn at random so that every one is seen before any comes back. A note replaced
+  by a reply shows a short ring. A note that leaves slides towards the edge it was dragged to, else goes out with an
+  effect drawn the same way. The notes already there when the layer appears (the store's) fade in. The last one touched
+  is in front. Under reduced motion nothing moves: it only fades.
 
   Props   notes (a `createNotes` instance of `gesture-os/handoff`, or anything shaped like one)
           page (the page the app shows; a pinned note is shown on its own page)
@@ -13,6 +15,8 @@
           screens are read when the menu opens)
           spatial (the screen-edge controller: a note can then be dragged to a neighbour; its `size()` must be this layer's)
           host (an element or a getter: the layer is drawn inside it, absolute; it must be positioned. Default: the window)
+          fx (true, the default: every effect of `mastok/fx`, at random; a list of their ids: only those; false: the
+          plain fade with a slight zoom)
           reduced (force the reduced-motion version)  texts  handoffTexts
   Events  received, sent, refused (the ones of the notes)
   Expose  add(init?) (makes a note and focuses its text; null at the limit)  focus(id)
@@ -49,6 +53,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { createFxDeck, playFx, stopFx, type FxDirection, type FxId } from '../fx'
 import { useReducedMotion } from '../handoff/motion'
 import type { HandoffSpatialLike } from '../handoff/spatial-types'
 import type { MHandoffTexts } from '../handoff/texts'
@@ -64,11 +69,12 @@ const props = withDefaults(
     handoff?: NotesTargetsSource | null
     spatial?: HandoffSpatialLike | null
     host?: HTMLElement | null | (() => HTMLElement | null | undefined)
+    fx?: boolean | readonly FxId[]
     reduced?: boolean
     texts?: Partial<MNotesTexts>
     handoffTexts?: Partial<MHandoffTexts>
   }>(),
-  { page: null, handoff: null, spatial: null, host: undefined, reduced: undefined, texts: undefined, handoffTexts: undefined },
+  { page: null, handoff: null, spatial: null, host: undefined, fx: true, reduced: undefined, texts: undefined, handoffTexts: undefined },
 )
 const emit = defineEmits<{ received: [e: NoteReceivedLike]; sent: [e: NoteSentLike]; refused: [e: NoteRefusedLike] }>()
 
@@ -135,6 +141,25 @@ function play(el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOpt
   anim.onfinish = () => done()
   anim.oncancel = () => done()
 }
+/** The layer's own deck of effects: all of them, or the ones named by `fx`. */
+const deck = computed(() => createFxDeck(Array.isArray(props.fx) ? props.fx : undefined))
+/** An effect of mastok/fx on a slot. Some hide the note behind copies of it while they play: a field that was to take the focus takes it at the end. */
+function effect(el: HTMLElement, dir: FxDirection, done: () => void) {
+  const id = el.dataset.id ?? ''
+  let over = false
+  const end = () => {
+    if (over) return
+    over = true
+    entering.delete(id)
+    done()
+    if (wantsFocus === id) { wantsFocus = null; if (dir === 'in') void focus(id) }
+  }
+  if (dir === 'in') entering.add(id)
+  try { void playFx(el, dir, { deck: deck.value, paper: '.mn-note', reduced: false }).then(end, end) } catch (err) { console.error(err); end() }
+}
+const entering = new Set<string>()
+let wantsFocus: string | null = null
+onBeforeUnmount(() => layer.value?.querySelectorAll<HTMLElement>('.mn-notes__slot').forEach(stopFx))
 /** The notes already held when the layer mounts: they only fade in, nothing under reduced motion. */
 function onAppear(node: Element, done: () => void) {
   if (reducedMotion.value) { done(); return }
@@ -152,6 +177,7 @@ function onEnter(node: Element, done: () => void) {
     play(el, [{ translate: `${x}px ${y}px`, opacity: 0.4 }, { translate: '0 0', opacity: 1 }], { duration: 450, easing: EASE }, done)
     return
   }
+  if (props.fx !== false) { effect(el, 'in', done); return }
   play(el, [{ scale: 0.92, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 240, easing: EASE }, done)
 }
 function onLeave(node: Element, done: () => void) {
@@ -164,6 +190,7 @@ function onLeave(node: Element, done: () => void) {
     play(el, [{ translate: '0 0', opacity: 1 }, { translate: `${x}px ${y}px`, opacity: 0.4 }], { duration: 320, easing: 'cubic-bezier(0.5, 0, 0.85, 0.5)', fill: 'forwards' }, done)
     return
   }
+  if (props.fx !== false) { effect(el, 'out', done); return }
   play(el, [{ scale: 1, opacity: 1 }, { scale: 0.94, opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }, done)
 }
 
@@ -173,6 +200,8 @@ async function focus(id: string) {
   await nextTick()
   const slot = [...(layer.value?.querySelectorAll<HTMLElement>('.mn-notes__slot') ?? [])].find((el) => el.dataset.id === id)
   slot?.querySelector('textarea')?.focus({ preventScroll: true })
+  // still coming in, perhaps hidden behind its copies: asked again when the effect is over
+  if (entering.has(id)) wantsFocus = id
 }
 function add(init?: Parameters<NotesLike['create']>[0]): NoteLike | null {
   const note = props.notes.create(init)

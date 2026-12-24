@@ -1,6 +1,6 @@
 {
   "name": "mastok",
-  "version": "0.6.0-rc.15",
+  "version": "0.6.0-rc.17",
   "description": "Vue 3 components for windows, menus, home screens, shared cursors, screen-to-screen handoff and hand tracking. Mastok draws, gesture-os handles the gestures.",
   "keywords": [
     "vue",
@@ -78,6 +78,10 @@
     "./notes": {
       "types": "./src/notes/index.ts",
       "default": "./src/notes/index.ts"
+    },
+    "./fx": {
+      "types": "./src/fx/index.ts",
+      "default": "./src/fx/index.ts"
     },
     "./MFloat.vue": "./src/MFloat.vue",
     "./MResizeHandle.vue": "./src/MResizeHandle.vue",

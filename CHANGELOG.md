@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0-rc.17 (2026-12-24)
+
+Effects for what comes in and goes out. (0.6.0-rc.16 is the number of two changes still under review.)
+
+- New entry `mastok/fx`: 24 ways for an element to come in or go out, each a function of time from 0 to 1. Paper (`pin`, `fold`, `roll`, `plane`, `wind`, `crumple`, `confetti`), motion (`plain`, `bounce`, `blinds`, `swirl`, `genie`) and nods to films, cartoons and games (`iris`, `crt`, `warp`, `crawl`, `snap`, `rain`, `beam`, `pipe`, `blade`, `lines`, `burn`, `comic`). `playFx(el, 'in' | 'out', options?)`, `prepareFx`, `stopFx`, `hasFx`, `fxIds`, `FX_IDS`, and `createFxDeck` (every effect is dealt once, in a random order, before any comes back). Works on any element in a positioned parent, with or without Vue. Under reduced motion every effect is the plain fade. See [docs/fx.md](docs/fx.md).
+- `MNotes`: a note made, received without an edge, or closed now plays one of these effects, drawn from the layer's own deck. New prop `fx`: `true` (default, every effect), a list of ids (only those), `false` (the fade with a slight zoom of before). A note that comes or goes through a screen edge still slides, and reduced motion still only fades. `add()` and `focus(id)` give the focus to a note that is still coming in once its effect is over.
+
 ## 0.6.0-rc.15 (2026-12-23)
 
 Fixes to the sticky notes, with gesture-os 0.9.0-rc.14 (which gives the reason of a refused note).
