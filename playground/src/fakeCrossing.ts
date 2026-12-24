@@ -83,6 +83,8 @@ export function createCrossingPair(a: FakeScreen, b: FakeScreen, dwell = DWELL):
   /** Where my cursor is while away: `vx`, `vy` in the other screen's px. */
   let trip: { from: Screen; to: Screen; vx: number; vy: number; down: boolean; button: CrossingGuestLike['button'] } | null = null
   let lastPos = 0.5
+  /** A mouse button is held: no dwell runs. */
+  let held = false
 
   const stopTimer = () => { if (timer !== null) clearTimeout(timer); timer = null }
   const idle = () => {
@@ -162,6 +164,7 @@ export function createCrossingPair(a: FakeScreen, b: FakeScreen, dwell = DWELL):
 
   const move = (e: PointerEvent) => {
     if (!e.isTrusted) return // the air pointer's own events are not my mouse
+    held = e.buttons !== 0
     if (trip) {
       const h = trip.to.host()
       if (!h) return
@@ -174,16 +177,20 @@ export function createCrossingPair(a: FakeScreen, b: FakeScreen, dwell = DWELL):
       else guest('move')
       return
     }
+    aim(e.clientX, e.clientY)
+  }
+  /** My pointer is here, on no other screen: the edge it is near and its dwell. */
+  const aim = (x: number, y: number) => {
     // a pointer on a stage is that stage's; only one in no stage may be just past an edge (the gap is narrower than PAST)
     const boxes = screens.flatMap((s) => {
       const r = s.host()?.getBoundingClientRect()
-      return r && e.clientY >= r.top && e.clientY <= r.bottom ? [{ s, r }] : []
+      return r && y >= r.top && y <= r.bottom ? [{ s, r }] : []
     })
-    const under = boxes.filter(({ r }) => e.clientX >= r.left && e.clientX <= r.right)
+    const under = boxes.filter(({ r }) => x >= r.left && x <= r.right)
     let found: { s: Screen; d: number; pos: number } | null = null
     for (const { s, r } of under.length ? under : boxes) {
-      const d = s.edge === 'right' ? r.right - e.clientX : e.clientX - r.left
-      if (d > -PAST && d < ZONE && d < r.width) found = { s, d, pos: (e.clientY - r.top) / r.height }
+      const d = s.edge === 'right' ? r.right - x : x - r.left
+      if (d > -PAST && d < ZONE && d < r.width) found = { s, d, pos: (y - r.top) / r.height }
     }
     if (!found || found.d > AGAINST * 2) armed = true
     if (!found) { idle(); return }
@@ -191,10 +198,13 @@ export function createCrossingPair(a: FakeScreen, b: FakeScreen, dwell = DWELL):
     if (near && near !== s) idle()
     near = s
     lastPos = pos
-    const against = armed && d <= AGAINST
+    const against = d <= AGAINST
+    // over and waiting (for the lock or a click), or running: not with a button held, nor just back before leaving the edge
+    const waiting = s.api.state === 'ready' || s.api.state === 'blocked' || s.api.state === 'asking'
+    const dwelling = against && (waiting || (armed && !held))
     const to = other(s)
-    s.api.setEdge({ edge: s.edge, pos, progress: Math.min(1, Math.max(0, 1 - Math.max(0, d) / ZONE)), against, target: { device: to.id, peer: to.id, name: to.name } })
-    if (!against) {
+    s.api.setEdge({ edge: s.edge, pos, progress: Math.min(1, Math.max(0, 1 - Math.max(0, d) / ZONE)), against, dwelling, target: { device: to.id, peer: to.id, name: to.name } })
+    if (!dwelling) {
       stopTimer()
       if (s.api.state !== 'asking') s.api.setState('near')
     } else if (s.api.state === 'near' || s.api.state === 'idle') {
@@ -210,9 +220,13 @@ export function createCrossingPair(a: FakeScreen, b: FakeScreen, dwell = DWELL):
       trip.button = e.button === 2 ? 'right' : e.button === 1 ? 'middle' : 'left'
       guest('down')
     } else if (near && near.api.state === 'blocked') ask()
+    else { held = true; aim(e.clientX, e.clientY) }
   }
   const release = (e: PointerEvent) => {
-    if (!e.isTrusted || !trip?.down) return
+    if (!e.isTrusted) return
+    held = e.buttons !== 0
+    if (!trip) { if (near) aim(e.clientX, e.clientY); return }
+    if (!trip.down) return
     trip.down = false
     trip.button = null
     guest('up')

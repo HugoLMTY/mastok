@@ -16,6 +16,11 @@ export interface CrossingEdgeLike {
   progress: number
   /** The cursor is against the edge: the dwell runs or is over. */
   against: boolean
+  /**
+   * The dwell runs, or is over and the crossing waits for the lock or a click. False against the edge when no dwell runs (a
+   * button held, or just back). Absent from an older crossing: `against` is read instead.
+   */
+  dwelling?: boolean
   target: { device: string; peer: string; name: string }
 }
 

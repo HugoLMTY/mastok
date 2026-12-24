@@ -237,6 +237,17 @@ describe('MCrossing: the edge hint', () => {
     expect(q(w, '.mx-line')).toBeNull()
   })
 
+  it('draws the line from dwelling when the crossing says it, not from the touch of the edge', async () => {
+    const { f, w } = await near({}, { against: true, dwelling: false, progress: 1 })
+    expect(q(w, '.mx-line')).toBeNull()
+    f.setEdge(edgeOf({ against: true, dwelling: true, progress: 1 }))
+    await flush()
+    expect(q(w, '.mx-line')).not.toBeNull()
+    f.setEdge(edgeOf({ against: true, dwelling: false, progress: 1 }))
+    await flush()
+    expect(q(w, '.mx-line')).toBeNull()
+  })
+
   it('asks for a click when blocked, and goes when the edge is left', async () => {
     const { f, w } = await near()
     f.setState('blocked')

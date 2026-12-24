@@ -9,7 +9,8 @@
   relative to the overlay, so it works where the overlay does not start at the viewport's corner.
 
   Sending side, `near`, `ready`, `blocked`, `asking`: a glow on the edge around `edge.pos`, as strong as `edge.progress`, and
-  "Vers {name}" (the `edgeTo` text) with an arrow out of the screen, kept clear of the pointer. While `against`, a line along
+  "Vers {name}" (the `edgeTo` text) with an arrow out of the screen, kept clear of the pointer. While the dwell runs (`edge.dwelling`,
+  or `edge.against` when the crossing does not say), a line along
   the edge fills over `crossing.dwell`. In `blocked` the label asks for a click and pulses once.
 
   Sending side, `away`: a pill at the edge the cursor left through says where it is and how to come back (`role="status"`).
@@ -47,7 +48,9 @@
         aria-hidden="true"
       >
         <div class="mx-glow" />
-        <div v-if="aimed.against" class="mx-line" :style="{ '--mx-dwell': `${crossing.dwell}ms` }" />
+        <Transition name="mx-line" type="transition">
+          <div v-if="aimed.line" class="mx-line" :style="{ '--mx-dwell': `${crossing.dwell}ms` }" />
+        </Transition>
         <div class="mx-label">
           <MHandoffIcon class="mx-label__arrow" :name="`arrow-${OUT[aimed.edge]}`" :size="16" />
           <span class="mx-label__text">{{ fillName(state === 'blocked' ? t.crossingClick : t.edgeTo, aimed.name) }}</span>
@@ -114,8 +117,8 @@ const root = shallowRef<HTMLElement | null>(null)
 
 // ---- the hint: what changes rarely is reactive, `pos` and `progress` are written straight to the element
 
-/** The hint's edge, name and contact with the edge. The same object while none of them changes. */
-const aimed = shallowRef<{ edge: EdgeLike; name: string; against: boolean } | null>(null)
+/** The hint's edge, name and whether the dwell line is drawn. The same object while none of them changes. */
+const aimed = shallowRef<{ edge: EdgeLike; name: string; line: boolean } | null>(null)
 let hintEl: HTMLElement | null = null
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0))
@@ -148,8 +151,12 @@ watch(
     const e = hinted(edge.value)
     const now = aimed.value
     if (!e) aimed.value = null
-    else if (!now || now.edge !== e.edge || now.name !== e.target.name || now.against !== e.against) {
-      aimed.value = { edge: e.edge, name: e.target.name, against: e.against }
+    else {
+      // `against` only says the cursor touches the edge: a crossing that knows whether its dwell runs says so.
+      const line = e.dwelling ?? e.against
+      if (!now || now.edge !== e.edge || now.name !== e.target.name || now.line !== line) {
+        aimed.value = { edge: e.edge, name: e.target.name, line }
+      }
     }
     write()
   },
@@ -299,6 +306,13 @@ if (typeof window !== 'undefined') {
 }
 .mx-hint--top .mx-line { top: 0; border-radius: 0 0 3px 3px; }
 .mx-hint--bottom .mx-line { bottom: 0; border-radius: 3px 3px 0 0; }
+/* A dwell that stops (a button pressed) fades the line. `filter`, since the fill's animation holds `scale` and `opacity`. */
+.mx-line-leave-active {
+  transition: filter 150ms ease;
+}
+.mx-line-leave-to {
+  filter: opacity(0);
+}
 @keyframes mx-fill-y {
   from { scale: 1 0; }
   to { scale: 1 1; }
@@ -454,6 +468,8 @@ if (typeof window !== 'undefined') {
 .mx-crossing--reduced .mp-cursor-enter-active,
 .mx-crossing--reduced .mp-cursor-leave-active { transition: opacity 0.1s linear; }
 .mx-crossing--reduced .mp-cursor__arrow { transition: none; }
+.mx-crossing--reduced .mp-cursor__label,
+.mx-crossing--reduced .mp-bubble { transition: opacity 150ms ease; }
 .mx-crossing--reduced .mp-cursor[data-down] .mp-cursor__arrow { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .mx-glow { scale: none !important; }

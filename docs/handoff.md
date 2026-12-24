@@ -310,7 +310,9 @@ onScopeDispose(() => { binding.destroy(); crossing.destroy() })
 What it draws:
 
 - **The screen the mouse leaves**: a glow on the edge that follows the pointer and grows towards it, with "Vers {name}" and an
-  arrow pointing out. Against the edge, a thin line fills over `crossing.dwell`. If the browser wants a click before the mouse
+  arrow pointing out. While the dwell runs, a thin line fills over `crossing.dwell`: `CrossingEdgeLike.dwelling` says so (the
+  dwell runs, or is over and the crossing waits for the lock or a click). It is optional: without it the line follows
+  `against`, which only says that the cursor touches the edge. If the browser wants a click before the mouse
   can be captured (`blocked`), the label says "Cliquer pour passer sur {name}" and pulses once. Once the mouse is away, a note
   on that edge says where it is and that Escape brings it back (`role="status"`).
 - **The screen it arrives on**: each guest's cursor, drawn by `MPresenceCursors` (the same arrow and name label as
