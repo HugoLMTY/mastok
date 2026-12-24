@@ -7,9 +7,9 @@
     tells `home.touchTile()`.
   - **The move** is measured when it starts (Web Animations, `transform` and `opacity` only): from the tile's rectangle to the
     card and back, half a turn about the vertical axis. Closing measures the tile again (it may have moved); a tile that is gone
-    makes the card shrink a little and fade. The tile itself is hidden while its card is out (`lifted`, MHome puts the class).
+    makes the card shrink a little and fade, as its back alone, flat. The tile itself is hidden while its card is out (`lifted`, MHome puts the class).
   - **The front** is the tile drawn again at the tile's size and scaled to the card (the `front` slot replaces it: a picture of a
-    canvas that must not exist twice, say), inert. **The back** gets `{ tile, page, active, landscape, close }`; `active` is true
+    canvas that must not exist twice, say), inert, and not drawn once the card has stopped turning. **The back** gets `{ tile, page, active, landscape, close }`; `active` is true
     once the card has stopped turning.
   - **Sizes**: the card is `--mhm-flip-w` × `--mhm-flip-h` (48 × 64 units in portrait, 84 × 50 in landscape, never more than the
     home leaves); `--mhm-flip-radius`, `--mhm-flip-bg`, `--mhm-flip-scrim`, `--mhm-flip-blur`, `--mhm-flip-ms` (650 ms).
@@ -20,7 +20,7 @@
     v-if="target"
     ref="rootEl"
     class="mhm-flip"
-    :class="{ 'mhm-flip--landscape': landscape, 'mhm-flip--still': still }"
+    :class="{ 'mhm-flip--landscape': landscape, 'mhm-flip--still': still, 'mhm-flip--open': phase === 'open' }"
     v-bind="{ 'data-gos-no-drag': '' }"
     @pointerdown="touch"
     @pointermove="touch"
@@ -187,10 +187,19 @@ async function shut() {
   const ms = durationOf()
   const el = props.tileEl(t.page.id, t.tile.id)
   const r = el?.getBoundingClientRect()
-  const scrim = play(scrimEl.value, [{ opacity: 1 }, { opacity: 0 }], still.value ? 200 : ms)
+  const seen = !!r && r.width > 0 && r.height > 0
+  const fading = still.value
+  // The tile is gone and the card fades where it is. An opacity below 1 flattens the 3D card, and a browser then draws the
+  // front, mirrored: the card becomes the flat one first (the back alone, unturned).
+  if (!fading && !seen) {
+    still.value = true
+    await nextTick()
+    if (mine !== flow) return
+  }
+  const scrim = play(scrimEl.value, [{ opacity: 1 }, { opacity: 0 }], fading ? 200 : ms)
   let move: Animation | null
-  if (still.value) move = play(c, [{ opacity: 1 }, { opacity: 0 }], 200)
-  else if (r && r.width > 0 && r.height > 0) {
+  if (fading) move = play(c, [{ opacity: 1 }, { opacity: 0 }], 200)
+  else if (r && seen) {
     const { dx, dy, sx, sy } = offsetOf(cardBox(c), r)
     move = play(
       c,
@@ -202,7 +211,7 @@ async function shut() {
       ms,
     )
   } else {
-    move = play(c, [{ transform: 'rotateY(180deg) scale(1)', opacity: 1 }, { transform: 'rotateY(180deg) scale(0.8)', opacity: 0 }], Math.min(300, ms))
+    move = play(c, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.8)', opacity: 0 }], Math.min(300, ms))
   }
   running = [move, scrim].filter((a): a is Animation => a !== null)
   await settle([move, scrim])
@@ -279,7 +288,14 @@ defineExpose({ target, phase })
   -webkit-backface-visibility: hidden;
 }
 .mhm-flip__face--front {
+  /* Not useless: without a transform of its own, Firefox hides the face's box when the card is turned (backface-visibility)
+     but still draws what is inside it, mirrored behind the back. */
+  transform: rotateY(0deg);
   pointer-events: none;
+}
+/* At rest the back is read: the front is not drawn at all, whatever a browser does with faces turned away. */
+.mhm-flip--open .mhm-flip__face--front {
+  visibility: hidden;
 }
 .mhm-flip__face--back {
   transform: rotateY(180deg);
@@ -332,7 +348,7 @@ defineExpose({ target, phase })
   outline: 2px solid var(--ring, currentColor);
   outline-offset: 2px;
 }
-/* Without motion: the back alone, flat, fades in the middle. */
+/* Without motion, or closing on a tile that is gone: the back alone, flat, fades in the middle. */
 .mhm-flip--still .mhm-flip__card {
   transform-style: flat;
 }

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
@@ -111,6 +113,64 @@ describe('MHome: an opened tile', () => {
     expect(home!.opened).toBe(null)
   })
 
+  it('marks the card open once it has stopped turning, and no longer while it goes back', async () => {
+    const turns: (() => void)[] = []
+    const animate = () => {
+      let done!: () => void
+      const finished = new Promise<void>((r) => { done = r })
+      turns.push(done)
+      return { finished, finish: done, cancel: done }
+    }
+    vi.spyOn(HTMLElement.prototype as any, 'animate', 'get').mockReturnValue(animate)
+    const turned = async () => { turns.splice(0).forEach((done) => done()); await settle() }
+    const w = view({ back })
+    const classes = () => w.find('.mhm-flip').classes()
+    home!.openTile('a', 'w')
+    await settle()
+    expect(classes()).not.toContain('mhm-flip--open')          // still turning
+    await turned()
+    expect(classes()).toContain('mhm-flip--open')
+    home!.closeTile()
+    await settle()
+    expect(w.find('.mhm-flip').exists()).toBe(true)
+    expect(classes()).not.toContain('mhm-flip--open')          // on its way back, the front is needed again
+    await turned()
+    expect(w.find('.mhm-flip').exists()).toBe(false)
+    // closed in the middle of the opening: never marked open
+    home!.openTile('a', 'w')
+    await settle()
+    home!.closeTile()
+    await settle()
+    expect(classes()).not.toContain('mhm-flip--open')
+    await turned()
+    expect(w.find('.mhm-flip').exists()).toBe(false)
+  })
+
+  it('a tile that is gone: the card fades as the back alone, flat, without a turned transform', async () => {
+    const frames: Keyframe[][] = []
+    const animate = (f: Keyframe[]) => {
+      frames.push(f)
+      return { finished: new Promise<void>(() => {}), finish: () => {}, cancel: () => {} }
+    }
+    vi.spyOn(HTMLElement.prototype as any, 'animate', 'get').mockReturnValue(animate)
+    // The tile has a size when the card leaves it, none when the card closes (happy-dom lays nothing out).
+    let box = { left: 0, top: 0, width: 100, height: 100 }
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (this.hasAttribute('data-mhm-tile') ? box : { left: 0, top: 0, width: 400, height: 300 }) as DOMRect
+    })
+    const w = view({ back })
+    home!.openTile('a', 'w')
+    await settle()
+    expect(w.find('.mhm-flip').classes()).not.toContain('mhm-flip--still')
+    box = { left: 0, top: 0, width: 0, height: 0 }
+    frames.length = 0
+    home!.closeTile()
+    await settle()
+    expect(w.find('.mhm-flip').classes()).toContain('mhm-flip--still')
+    const card = frames.find((f) => 'transform' in f[0]!)!
+    expect(card.map((f) => f.transform)).toEqual(['scale(1)', 'scale(0.8)'])
+  })
+
   it('openTileAt opens the tile of the current page under a point', async () => {
     const w = view({ back })
     const el = w.find('.mhm__pages [data-mhm-page="a"] [data-mhm-tile="x"]').element
@@ -122,5 +182,14 @@ describe('MHome: an opened tile', () => {
     expect((w.vm as any).openTileAt(1, 0)).toBe(true)
     expect(home!.opened!.tile.id).toBe('x')
     delete (document as any).elementsFromPoint
+  })
+})
+
+// Firefox draws what is inside a face turned away, mirrored, when that face has no transform of its own.
+describe('MHomeFlip styles', () => {
+  const src = readFileSync(resolve(process.cwd(), 'src/home/MHomeFlip.vue'), 'utf8')
+
+  it.each(['front', 'back'])('gives the %s face a transform of its own', (face) => {
+    expect(src).toMatch(new RegExp(`^\\.mhm-flip__face--${face} \\{\\n(?:  [^\\n]*\\n)*?  transform: rotateY\\(`, 'm'))
   })
 })
