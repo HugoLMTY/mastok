@@ -23,6 +23,10 @@
   gives null for hides, and shows again where the projection puts it, without gliding in from its old place. A change of the
   `map` or `space` prop is treated the same way.
 
+  Near the right or bottom edge of the overlay, a label (or bubble) that would pass it goes to the left of the arrow, or above
+  it: `data-side="left"` and `data-above` on the `.mp-cursor`. Its size is measured once per name or message change, not at each
+  move; the change of side glides (150 ms, none under reduced motion). The arrow never moves: its tip is at the cursor's point.
+
   Cursor chat: with `chat` (a gesture-os cursor chat, read through `CursorChatLike`), a participant who has a message gets a bubble
   in their colour (readable ink) instead of the plain label: the name small, the text under it (max 240 px wide, 4 lines), a
   blinking caret while it is being typed (none under reduced motion). The bubble keeps the label's place. The messages live in
@@ -51,7 +55,7 @@
       >
         <slot name="cursor" :participant="p">
           <MPresenceIcon class="mp-cursor__arrow" name="mouse-pointer-2" :size="20" fill="currentColor" :stroke-width="1.5" />
-          <MPresenceTag :id="p.id" :name="participantLabel(p)" :read="chat ? readMessage : null" />
+          <MPresenceTag :id="p.id" :name="participantLabel(p)" :read="chat ? readMessage : null" @change="remeasure(p.id)" />
         </slot>
       </div>
     </TransitionGroup>
@@ -83,6 +87,9 @@ const { others } = usePresence(() => props.presence)
 /** The last cursor of each participant, applied or not. Plain data: nothing here is reactive. */
 const latest = new Map<string, CursorLike>()
 const els = new Map<string, HTMLElement>()
+/** The measured size of each cursor's label or bubble (dropped when it is redrawn), and the ones already put on a side. */
+const sizes = new Map<string, { width: number; height: number }>()
+const sided = new WeakSet<HTMLElement>()
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const pending = new Set<string>()
 /** Cursors faded out by `hideAfter`: they come back with their next move. */
@@ -139,6 +146,41 @@ function flush() {
   pending.clear()
 }
 
+/** Where the label hangs from the point (the CSS below): `left` and `top` of `.mp-cursor__label` and `.mp-bubble`. */
+const TAG_LEFT = 14
+const TAG_TOP = 18
+
+function remeasure(id: string) {
+  sizes.delete(id)
+  if (!els.has(id)) return // `setEl` measures it
+  pending.add(id)
+  schedule()
+}
+
+/** Puts the label on the side of the arrow where it stays inside the overlay. */
+function side(id: string, el: HTMLElement, at: CursorSpot) {
+  let size = sizes.get(id)
+  let fresh: HTMLElement | null = null
+  if (!size) {
+    const tag = el.querySelector<HTMLElement>('.mp-bubble:not(.mp-tag-leave-active), .mp-cursor__label:not(.mp-tag-leave-active)')
+    if (!tag) return
+    // A label placed for the first time must not glide from the default side. Set before measuring: that reads the style.
+    if (!sided.has(tag)) { fresh = tag; el.toggleAttribute('data-still', true) }
+    size = { width: tag.offsetWidth, height: tag.offsetHeight }
+    if (size.width) sizes.set(id, size)
+  }
+  const left = box.width > 0 && at.x + TAG_LEFT + size.width > box.width
+  const above = box.height > 0 && at.y + TAG_TOP + size.height > box.height
+  if (left) el.setAttribute('data-side', 'left')
+  else el.removeAttribute('data-side')
+  el.toggleAttribute('data-above', above)
+  if (fresh) {
+    void fresh.offsetWidth // take the side in before transitions come back
+    el.removeAttribute('data-still')
+    sided.add(fresh)
+  }
+}
+
 const usable = (at: CursorSpot | null): at is CursorSpot => !!at && Number.isFinite(at.x) && Number.isFinite(at.y)
 
 function apply(id: string, known?: CursorSpot | null, jump = false) {
@@ -151,6 +193,7 @@ function apply(id: string, known?: CursorSpot | null, jump = false) {
   el.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`
   el.toggleAttribute('data-down', !!c.down)
   el.toggleAttribute('data-dim', at.dim === true)
+  side(id, el, at)
 }
 
 /** Drops `data-jump` once a whole frame went by without a refresh (so the next ordinary move glides again). */
@@ -176,8 +219,9 @@ function armJump() {
 }
 
 function setEl(id: string, el: HTMLElement | null) {
-  if (!el) { els.delete(id); return }
+  if (!el) { els.delete(id); sizes.delete(id); return }
   if (els.get(id) === el) return
+  sizes.delete(id)
   els.set(id, el)
   if (box.width === 0 && box.height === 0) measure()
   apply(id)
@@ -339,10 +383,15 @@ onScopeDispose(() => {
 .mp-cursor[data-jump] {
   transition: opacity 0.2s ease;
 }
+/*
+ * The painted tip of `mouse-pointer-2` is at (2.77, 2.77) of its 24 box: the rounded corner of the path reaches 3.30, and half
+ * the 1.5 stroke goes 0.53 further. 11.55 % of the box, whatever its size, puts it on the point; a press shrinks around it.
+ */
 .mp-cursor__arrow {
   display: block;
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 35%));
-  transform-origin: 3px 3px;
+  translate: -11.55% -11.55%;
+  transform-origin: 11.55% 11.55%;
   transition: transform 0.12s ease, opacity 150ms ease;
 }
 .mp-cursor__arrow path {
@@ -365,7 +414,7 @@ onScopeDispose(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   border: 1px dashed transparent;
-  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease, translate 150ms ease;
 }
 /* Dimmed: the arrow is drawn empty with a dashed outline, the label is a pale opaque ground of the person's colour. */
 .mp-cursor[data-dim] .mp-cursor__arrow {
@@ -410,12 +459,25 @@ onScopeDispose(() => {
   padding: 3px 9px 4px;
   border: 1px dashed transparent;
   border-radius: 12px;
-  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease, translate 150ms ease;
   background: var(--mp-color, #3d6be5);
   box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
   color: var(--mp-ink, #fff);
   font-size: 13px;
   line-height: 1.4;
+}
+/* No room to the right of the point, or under it: the other side of the arrow. `left` is 14px, `top` 18px. */
+.mp-cursor[data-side='left'] :is(.mp-cursor__label, .mp-bubble) {
+  translate: calc(-100% - 20px) 0;
+}
+.mp-cursor[data-above] :is(.mp-cursor__label, .mp-bubble) {
+  translate: 0 calc(-100% - 22px);
+}
+.mp-cursor[data-side='left'][data-above] :is(.mp-cursor__label, .mp-bubble) {
+  translate: calc(-100% - 20px) calc(-100% - 22px);
+}
+.mp-cursor[data-still] :is(.mp-cursor__label, .mp-bubble) {
+  transition: none;
 }
 .mp-bubble__name {
   display: block;

@@ -90,6 +90,25 @@ describe('MPresenceCursors chat bubbles', () => {
     expect(w.find('.mp-cursor__label').text()).toBe('Ada')
   })
 
+  it('measures a bubble again when its text grows, and puts it left of the arrow', async () => {
+    // jsdom has no layout: a tag is 8 px per character in the 800 px overlay, and the cursor is in its middle
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return (this.textContent ?? '').length * 8 } })
+    try {
+      const c = fakeChat()
+      const { w } = setup(c.chat)
+      const side = async () => { await flush(); await new Promise((r) => setTimeout(r, 40)); return w.find('.mp-cursor').attributes('data-side') }
+      expect(await side()).toBeUndefined()
+      c.set('ada', msg('ada', 'oui'))
+      expect(await side()).toBeUndefined()
+      c.set('ada', msg('ada', 'un message bien plus long, qui ne tient pas à droite'))
+      expect(await side()).toBe('left')
+      c.set('ada', msg('ada', 'non'))
+      expect(await side()).toBeUndefined()
+    } finally {
+      delete (HTMLElement.prototype as any).offsetWidth
+    }
+  })
+
   it('reads the messages already there when the prop is set, and uses the colour and ink', async () => {
     const c = fakeChat()
     c.preset('ada', msg('ada', 'déjà là'))

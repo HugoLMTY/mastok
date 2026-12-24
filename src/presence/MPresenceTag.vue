@@ -5,6 +5,7 @@
   bubble swap with a short fade and scale; under `prefers-reduced-motion` only a fade.
 
   Props  id (the participant)  name  read (a function giving a participant's message, reading a shallowRef; or null)
+  Event  change — the label or bubble was drawn or redrawn: its size is to be measured again
 -->
 <template>
   <Transition name="mp-tag">
@@ -17,12 +18,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import type { ChatMessageLike } from './types'
 
 const props = defineProps<{ id: string; name: string; read: ((id: string) => ChatMessageLike | undefined) | null }>()
+const emit = defineEmits<{ change: [] }>()
 const message = computed(() => {
   const m = props.read?.(props.id)
   return m && m.text !== '' ? m : undefined
 })
+onMounted(() => emit('change'))
+// Not `onUpdated`: the text is read inside the slot of the transition, so a new one does not update this component.
+watch(() => [props.name, message.value?.text, message.value?.typing], () => emit('change'), { flush: 'post' })
 </script>

@@ -263,6 +263,42 @@ describe('MPresenceCursors', () => {
     expect(w.findAll('.mp-cursor').map((e) => e.attributes('data-participant')).sort()).toEqual(['bob', 'eve'])
   })
 
+  it('puts the label left of the arrow or above it where it would pass the edge, and back again', async () => {
+    // jsdom has no layout: every label is 100 x 20 in an 800 x 400 overlay
+    let measured = 0
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => { measured++; return 100 } })
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 20 })
+    try {
+      const f = fakePresence(team())
+      const w = draw(f, { map: (c: CursorLike) => ({ x: c.x, y: c.y }) })
+      const sides = async (x: number, y: number) => {
+        f.emitCursor('ada', { x, y })
+        await frame()
+        const el = cursorEl(w, 'ada')
+        return [el.attributes('data-side'), el.attributes('data-above') !== undefined]
+      }
+      expect(await sides(793, 100)).toEqual(['left', false]) // placed at the edge from the start
+      expect(cursorEl(w, 'ada').attributes('data-still')).toBeUndefined()
+      const once = measured
+      expect(await sides(686, 100)).toEqual([undefined, false]) // 686 + 14 + 100 fits exactly
+      expect(await sides(687, 100)).toEqual(['left', false])
+      expect(await sides(200, 370)).toEqual([undefined, true])
+      expect(await sides(793, 395)).toEqual(['left', true])
+      expect(await sides(200, 100)).toEqual([undefined, false])
+      expect(measured).toBe(once) // not measured again at each move
+      // a longer name is measured again, and the cursor changes side without moving
+      expect(await sides(650, 100)).toEqual([undefined, false])
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 160 })
+      f.set(team().map((p) => (p.id === 'ada' ? { ...p, name: 'Augusta Ada King, Lovelace', cursor: { x: 650, y: 100 } } : p)))
+      await nextTick()
+      await frame()
+      expect(cursorEl(w, 'ada').attributes('data-side')).toBe('left')
+    } finally {
+      delete (HTMLElement.prototype as any).offsetWidth
+      delete (HTMLElement.prototype as any).offsetHeight
+    }
+  })
+
   it('shows the pressed look while down', async () => {
     const f = fakePresence(team())
     const w = draw(f)
