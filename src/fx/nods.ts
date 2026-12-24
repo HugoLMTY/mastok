@@ -247,7 +247,7 @@ export const burn: FxVariant = {
 
 // ---- Comic: pops in behind a "POP !" burst; going out, it is knocked off the wall with a "PAF !". ----
 const burst = (st: FxStage, word: string, fill: string) => {
-  const s = st.w * 0.85, pts = []
+  const s = st.w * 0.85, pts: string[] = []
   for (let i = 0; i < 28; i++) {
     const a = (i / 28) * 2 * Math.PI, rad = i % 2 ? 31 + R() * 5 : 47 + R() * 3
     pts.push(`${(50 + Math.cos(a) * rad).toFixed(1)},${(50 + Math.sin(a) * rad).toFixed(1)}`)
