@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.21 (2026-12-24)
 
-Experimental: the mouse crossing to a neighbour's screen, drawn.
+Experimental: the mouse crossing to a neighbour's screen, drawn. Everything else of rc.20 below is unchanged.
 
-- `mastok/handoff`: new `MCrossing` draws a cursor crossing (the `createCursorCrossing` of a coming gesture-os release, or anything shaped like `CrossingLike`): a hint on the edge the mouse is near, a note while the cursor is on another screen, and the guests' cursors drawn by `MPresenceCursors`. With `crossingPresence`, `useCrossing` and the types. New texts `crossingClick`, `crossingAway`, `crossingBack`. See [docs/handoff.md](docs/handoff.md#cursor-crossing-experimental).
+- `mastok/handoff`: new `MCrossing` draws a cursor crossing (the `createCursorCrossing` of gesture-os 0.9.0-rc.16, or anything shaped like `CrossingLike`): a hint on the edge the mouse is near, a note while the cursor is on another screen, and the guests' cursors drawn by `MPresenceCursors`. With `crossingPresence`, `useCrossing` and the types. New texts `crossingClick`, `crossingAway`, `crossingBack`. See [docs/handoff.md](docs/handoff.md#cursor-crossing-experimental).
 - Icons: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`.
 - Presence cursors: near the right or bottom edge of the overlay, the name (and the chat bubble) goes to the left of the arrow or above it instead of going off screen (`data-side="left"`, `data-above` on `.mp-cursor`).
 - Presence cursors: the tip of the arrow is on the cursor's point (it was 2.3 px right of it and below it).
