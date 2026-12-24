@@ -179,6 +179,7 @@ Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
 | [Présence](docs/presence.md) | Curseurs, avatars, messages, points, suivi |
 | [Transfert](docs/handoff.md) | Envoyer une vue, bords, appairage, placement |
 | [Post-it](docs/notes.md) | Notes écrites ou dessinées, épinglées ou flottantes, envoyées d’un écran à l’autre |
+| [Effets](docs/fx.md) | 24 façons de faire arriver et partir un élément, tirées au hasard |
 | [Ponts](docs/bridges.md) | Relier l'écran d'un autre compte |
 | [Mains](docs/hands.md) | État, aperçu, viseur, affichage |
 | [Contribuer](CONTRIBUTING.md) | Tests, bac à sable, site de doc, versions |
