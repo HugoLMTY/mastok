@@ -282,6 +282,67 @@ DOM rectangles in approximate millimetres. It reads a plain `SpatialLike` (`arra
   `above`. Variables `--mh-fill`, `--mh-ink`, `--mh-seam` (the seam, `--chart-2`), `--mh-bad`, `--mh-device-border`, `--mhpl-grid`.
   `playground/` has a `?placement=1` page over a fake spatial.
 
+## Cursor crossing (experimental)
+
+What a person sees when their **mouse** leaves for a neighbour's screen: push it against the edge that touches that screen, and
+it shows up there as a named, coloured cursor that drives it. `gesture-os` does the crossing (capture, network, the clicks on
+the other side) and draws nothing; `MCrossing` draws it. Mouse only, and the API may still change.
+
+Like the rest of `mastok/handoff`, nothing is imported from gesture-os: `CrossingLike` (`state`, `edge`, `away`, `dwell`,
+`guests()`, `back()`, `on()`) is declared here, so a fake works.
+
+```vue
+<MCrossing :crossing="crossing" />          <!-- once per page: fixed over the whole viewport -->
+```
+
+With gesture-os, from the gesture-os release that brings it (not published when this was written, so this wiring is not
+checked against it):
+
+```ts
+import { attachCursorCrossing, createCursorCrossing } from 'gesture-os/handoff'
+
+// `spatial` is the page's HandoffSpatial: it says which screens the edges lead to
+const crossing = createCursorCrossing({ transport, spatial, size: () => ({ width: innerWidth, height: innerHeight }) })
+const binding = attachCursorCrossing(crossing)   // mouse listeners, Pointer Lock, one air pointer per guest
+onScopeDispose(() => { binding.destroy(); crossing.destroy() })
+```
+
+What it draws:
+
+- **The screen the mouse leaves**: a glow on the edge that follows the pointer and grows towards it, with "Vers {name}" and an
+  arrow pointing out. While the dwell runs, a thin line fills over `crossing.dwell`: `CrossingEdgeLike.dwelling` says so (the
+  dwell runs, or is over and the crossing waits for the lock or a click). It is optional: without it the line follows
+  `against`, which only says that the cursor touches the edge. If the browser wants a click before the mouse
+  can be captured (`blocked`), the label says "Cliquer pour passer sur {name}" and pulses once. Once the mouse is away, a note
+  on that edge says where it is and that Escape brings it back (`role="status"`).
+- **The screen it arrives on**: each guest's cursor, drawn by `MPresenceCursors` (the same arrow and name label as
+  [presence](presence.md), pressed state included).
+
+The overlay takes no pointer events, is not reached by an air pointer, and nothing in the page moves. With reduced motion
+nothing travels, grows or fills: it all only fades.
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `crossing` | `null` | The `CrossingLike`; nothing is drawn without one. |
+| `fixed` | `true` | Fixed over the viewport. `false`: absolute over the nearest positioned parent (guests stay in viewport px: they are converted). |
+| `cursors` | `true` | Draw the guests. |
+| `hint` | `true` | Draw the edge hint. |
+| `notice` | `true` | Draw the "your cursor is on …" note. |
+| `color` | theme primary | The colour of the hint. |
+| `texts` | | Partial texts. |
+| `reduced` | follows the system | Force reduced motion on or off. |
+
+Slot `cursor` (`{ guest }`) replaces the arrow and label of one guest; the pressed state is `data-down` on the `.mp-cursor`
+around it.
+
+Texts: `edgeTo` ("Vers {name}" / "To {name}"), `crossingClick`, `crossingAway`, `crossingBack`, through
+`provideMHandoffTexts` or the `texts` prop. CSS variables: `--mx-glow` (the hint's colour), `--mx-glow-size` (120px, how far
+the glow reaches into the screen), `--mx-label-gap` (28px, between the pointer and the label), `--mx-z` (70).
+
+`useCrossing(crossing)` gives `state`, `edge`, `away` and `guests` as shallow refs for a drawing of your own, and
+`crossingPresence(crossing)` gives `{ presence, map, destroy }` to hand to `MPresenceCursors` directly. `playground/` has a
+`?crossing=1` page: two screens in one page over a fake crossing that takes a real Pointer Lock.
+
 ## Bridges to another account
 
 Connecting the screen of another account is documented in [bridges](bridges.md).

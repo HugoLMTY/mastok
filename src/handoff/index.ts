@@ -113,5 +113,19 @@ export type {
   PairingOutcome,
   PairingSpatialLike,
 } from './pairing-types'
+// ---- cursor crossing (experimental): my mouse on a neighbour's screen
+export { default as MCrossing } from './MCrossing.vue'
+export { crossingPresence } from './crossing-presence'
+export type { CrossingPresence } from './crossing-presence'
+export { useCrossing } from './use-crossing'
+export type { UseCrossing } from './use-crossing'
+export type {
+  CrossingLike,
+  CrossingStateLike,
+  CrossingEdgeLike,
+  CrossingAwayLike,
+  CrossingGuestLike,
+  GuestEventLike,
+} from './crossing-types'
 export { createMastok, provideMastokLocale, useMastokLocale, resolveLocale } from '../locale'
 export type { MastokLocale, MastokLocaleChoice, MastokOptions } from '../locale'

@@ -95,6 +95,10 @@ on port 5199, and Playwright installed on your machine (it is not a dependency o
 `node drive-air.cjs <dir>` checks this and takes screenshots. Both need a gesture-os with `createAirPointer` in
 `playground/node_modules` (0.9.0-rc.10 or later).
 
+`?crossing=real&side=left|right` is the cursor crossing between two windows over a real gesture-os (0.9.0-rc.16 or
+later). `BASE=http://127.0.0.1:5199/ node drive-crossing.cjs <dir>` checks it with a real mouse under a real Pointer
+Lock: it needs a headed Chromium (it restarts itself under `xvfb-run` when there is no display), python3 and libXtst.
+
 A new `:hover` or `:active` rule needs its `[data-gos-air]` twin: `tests/air-twins.test.ts` says which one is missing.
 
 The address picks the page. The default one shows `MFloat`. `#hands` shows the hands components with made-up data
