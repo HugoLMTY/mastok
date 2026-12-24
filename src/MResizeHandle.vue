@@ -5,8 +5,15 @@
 
   Props
   - corner   'r' (bottom right, default) or 'l' (bottom left, mirrored)
-  - radius   the parent's corner radius in px. Left out, the arc follows the CSS variable `--mf-radius` it inherits (20px
-             without one), so a theme that rounds the windows more or less, live, moves the arc with them
+  - radius   the parent's corner radius in px. Left out, the arc follows the corner of its parent element by itself: it reads
+             the parent's computed radius and border (again whenever the parent is resized, or on `measure()`). A parent
+             with no radius of its own leaves it to the CSS variables `--m-resize-radius`, then `--mf-radius` (20px
+             without one). `--m-resize-radius`, set from outside, wins over what is read.
+
+  The shape of the arc is the parent's too: where its computed `corner-shape` is a squircle or another superellipse, the
+  arc is the curve parallel to that edge instead of a circle (`corner-arc.ts`), whatever gave the radius.
+
+  Exposes `measure()`: reads the parent again (after a change of its radius that does not resize it).
   - label    name read by screen readers, and tooltip
   - active   while it is being dragged (fully visible)
   - axis     what the grip changes: 'xy' (default), 'x' (width only) or 'y' (height only); sets the cursor
@@ -25,10 +32,11 @@
 -->
 <template>
   <button
+    ref="el"
     type="button"
     class="m-resize"
     :class="[`m-resize--${corner}`, { 'm-resize--active': active, 'm-resize--edge': edge, 'm-resize--x': axis === 'x', 'm-resize--y': axis === 'y' }]"
-    :style="radius === undefined ? undefined : { '--m-resize-radius': `${radius}px` }"
+    :style="gripStyle"
     :aria-label="label"
     :title="label"
     v-bind="NO_DRAG"
@@ -38,14 +46,16 @@
     @keydown="onKey"
   >
     <!-- A quarter circle drawn once and sized by CSS; the stroke keeps its width whatever the radius. -->
-    <svg class="m-resize__arc" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M 100 0 A 100 100 0 0 1 0 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+    <svg ref="arc" class="m-resize__arc" viewBox="0 0 100 100" aria-hidden="true">
+      <path :d="path" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
     </svg>
     <span class="m-resize__bar" aria-hidden="true" />
   </button>
 </template>
 
 <script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { cornerArcPath, cornerExponent } from './corner-arc'
 import { NO_DRAG } from './types'
 
 const props = withDefaults(
@@ -53,6 +63,76 @@ const props = withDefaults(
   { corner: 'r', radius: undefined, label: 'Redimensionner', active: false, keyboard: true, axis: 'xy', edge: false },
 )
 const emit = defineEmits<{ nudge: [dx: number, dy: number] }>()
+
+/** The quarter circle, in the arc's `viewBox`: the shape of a round corner. */
+const CIRCLE = 'M 100 0 A 100 100 0 0 1 0 100'
+/** How far the arc runs from the parent's padding edge, px (the `right` / `bottom` of `.m-resize__arc`). */
+const EDGE = 4
+
+const el = ref<HTMLElement | null>(null)
+const arc = ref<SVGElement | null>(null)
+/** What was read on the parent: the radius to give the CSS (as `radius` would be), `null` when the parent has no corner of its own. */
+const seen = ref<number | null>(null)
+const path = ref(CIRCLE)
+
+const gripStyle = computed<Record<string, string> | undefined>(() => {
+  const style: Record<string, string> = {}
+  if (props.radius !== undefined) style['--m-resize-radius'] = `${props.radius}px`
+  else if (seen.value !== null) style['--m-resize-seen'] = `${seen.value}px`
+  else return undefined
+  return style
+})
+
+const px = (value: string | undefined): number => {
+  const m = /^\s*(-?[0-9]*\.?[0-9]+)px/.exec(value ?? '')
+  return m ? Number(m[1]) : 0
+}
+
+/**
+ * Reads the parent's corner (radius, border, shape) and shapes the arc on it. The radius only counts without the `radius` prop; the shape always does.
+ * The box of the arc is `radius − 5` px, 4 px from the padding edge: given the outer radius minus the border plus 1, its top left corner is the corner's centre.
+ */
+async function measure() {
+  const parent = el.value?.parentElement
+  if (!parent || typeof getComputedStyle !== 'function') return
+  const cs = getComputedStyle(parent)
+  const left = props.corner === 'l'
+  // a radius larger than half the box is drawn smaller
+  const most = Math.min(parent.offsetWidth, parent.offsetHeight) / 2
+  const raw = px(left ? cs.borderBottomLeftRadius : cs.borderBottomRightRadius)
+  const outer = most > 0 ? Math.min(raw, most) : raw
+  const border = outer > 0 ? px(left ? cs.borderLeftWidth : cs.borderRightWidth) : 1
+  seen.value = outer > 0 ? Math.round((outer - border + 1) * 100) / 100 : null
+  const read = (name: string): string => (typeof cs.getPropertyValue === 'function' ? cs.getPropertyValue(name) : '')
+  const shape = read(`corner-bottom-${left ? 'left' : 'right'}-shape`) || read('corner-shape')
+  const exponent = cornerExponent(shape)
+  if (exponent === 2) {
+    path.value = CIRCLE
+    return
+  }
+  // the box follows the style just given: read it once applied
+  await nextTick()
+  const box = arc.value ? px(getComputedStyle(arc.value).width) : 0
+  const inset = EDGE + border
+  path.value = (box > EDGE && cornerArcPath({ radius: box + inset, inset, exponent, scale: 100 / box })) || CIRCLE
+}
+defineExpose({ measure })
+
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  void measure()
+  const parent = el.value?.parentElement
+  if (parent && typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(() => void measure())
+    observer.observe(parent)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
+watch(
+  () => [props.radius, props.corner],
+  () => void measure(),
+  { flush: 'post' },
+)
 
 const ARROWS: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }
 function onKey(e: KeyboardEvent) {
@@ -124,13 +204,13 @@ function onKey(e: KeyboardEvent) {
 }
 
 /* 4 px from the window's edge and centred on its corner's centre: the radius is the corner's, minus its 1 px border and
-   those 4 px. */
+   those 4 px. `--m-resize-seen` is what the grip read on its parent. */
 .m-resize__arc {
   position: absolute;
   right: 4px;
   bottom: 4px;
-  width: max(4px, calc(var(--m-resize-radius, var(--mf-radius, 20px)) - 5px));
-  height: max(4px, calc(var(--m-resize-radius, var(--mf-radius, 20px)) - 5px));
+  width: max(4px, calc(var(--m-resize-radius, var(--m-resize-seen, var(--mf-radius, 20px))) - 5px));
+  height: max(4px, calc(var(--m-resize-radius, var(--m-resize-seen, var(--mf-radius, 20px))) - 5px));
   overflow: visible;
   pointer-events: none;
 }
