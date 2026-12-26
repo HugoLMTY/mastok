@@ -12,7 +12,8 @@ The menus that `gesture-os/layout` describes in JSON: dock, rail, strips, launch
 ## Setup
 
 ```ts
-import { createLayout, provideLayout } from 'gesture-os/layout/vue'
+import { createLayout } from 'gesture-os/layout'
+import { provideLayout } from 'gesture-os/layout/vue'
 import { providePanels } from 'gesture-os/panels/vue'
 import { MLayout, provideMLayoutIcons, pascalCase } from 'mastok/layout'
 import * as lucide from '@lucide/vue'
