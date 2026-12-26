@@ -46,7 +46,7 @@ const onOpen = (e) => open(e.target.id)              // hovered 800 ms: open the
 
 ## `MDrag`
 
-The provider. It makes a `createDrag` on its root element when mounted (`destroy()` before unmount; a changed option makes a new one),
+The provider. It makes a `createDrag` on its root element when mounted (`destroy()` before unmount; an option whose content changes makes a new one),
 **shares the app's `Gestures`** when you give it (`gestures` prop: priorities, a virtual pointer), and **provides** the reactive state to
 what is drawn below it.
 
@@ -59,10 +59,15 @@ what is drawn below it.
 | `ghostScale` | `number` | 0.6 | |
 | `scroll` | `{ zone?, speed? } \| false` | core's | scroll at the edge of a scroller |
 | `gestures` | `Gestures` | private | the app's press machine |
+| `multiple` | `boolean \| (source, candidate) => boolean` | `false` | while a finger holds a source, a tap of another finger adds one; the function gets the payloads, a throw is a refusal |
+| `attach` | `boolean` | `true` | `false` when something else already feeds the shared `gestures` |
+| `priority` | `number` | 10 | of the drag's handlers on the `gestures` |
 | `disabled` | `boolean` | `false` | no controller |
 | `tag` | `string` | `'div'` | |
 
-- Emits `start`, `over`, `open`, `drop`, `cancel`, each with an **`MDragEvent`**: `{ source, sourceEl, target, targetEl, accepted?, reason?, x, y, pointer }` (`source` / `target` are the payloads; `target` is `null` over none; `reason` is the core's: `outside`, `refused`, `escape`, `blur`, `pointercancel`, `multitouch`, `leave`, `api`). A drag that ends over no target or over a refusal is a **cancel**, never a drop.
+- **When the controller is made again**: `holdMs`, `openDelayMs`, `ghost`, `ghostScale`, `scroll`, `multiple`, `attach`, `priority` and `gestures` are compared by content (`scroll` by `zone` and `speed`, `gestures` by instance), so `:scroll="{ zone: 40 }"` or an inline function written in a template changes nothing; a `ghost` or `multiple` function is always the latest one. A change during a drag is applied once the drag has ended. `disabled` acts at once.
+- Emits `start`, `over`, `open`, `drop`, `cancel`, each with an **`MDragEvent`**: `{ source, sourceEl, sources, sourceEls, target, targetEl, accepted?, reason?, x, y, pointer }` (`source` / `target` are the payloads; `target` is `null` over none; `reason` is the core's: `outside`, `refused`, `escape`, `blur`, `pointercancel`, `multitouch`, `leave`, `api`). A drag that ends over no target or over a refusal is a **cancel**, never a drop. With `multiple`, move everything in `sources` (`source` is the held one).
+- Emits `hold-progress` (**`MDragHoldEvent`**: `{ source, sourceEl, progress, phase }`, `progress` 0..1) while a finger or a pen waits on a source for `holdMs`: draw a ring with it.
 - Slot `default` `{ state }`. Exposes `state`, `canDrop(source, target)`, `cancel()`.
 - `useDrag()` (below it, `null` without one) returns `{ state, canDrop, cancel, drag }`; `state` is `{ phase: 'idle' | 'dragging', source, over, accepted, pointer }`, reactive.
 - **Never re-create the dragged element during a drag** (stable `:key`s: the same node); opening a folder on `open` by toggling a class or a `v-show` is fine.
