@@ -162,6 +162,78 @@ describe('MDrag', () => {
     expect(made.length).toBe(n)
   })
 
+  it('an equal option written inline (scroll, ghost, multiple) keeps the controller', async () => {
+    const { w } = setup({ scroll: { zone: 40 }, ghost: (el: HTMLElement) => el, multiple: () => true })
+    const n = made.length
+    await w.setProps({ scroll: { zone: 40 }, ghost: (el: HTMLElement) => el, multiple: () => false })
+    expect(made.length).toBe(n)
+    await w.setProps({ scroll: { zone: 20 } })
+    expect(made.length).toBe(n + 1)
+    expect(made.at(-1).options.scroll).toEqual({ zone: 20 })
+  })
+
+  it('a new inline ghost function is the one called, without a new controller', async () => {
+    const first = document.createElement('i')
+    const second = document.createElement('b')
+    const { w, drag } = setup({ ghost: () => first })
+    await w.setProps({ ghost: () => second })
+    expect(drag.options.ghost(document.getElementById('src'))).toBe(second)
+  })
+
+  it('a change during a drag is applied once the drag has ended', async () => {
+    const { w, drag } = setup({ holdMs: 300 })
+    const info = { source: document.getElementById('src')!, data: card, x: 0, y: 0, pointer: 'mouse' as const }
+    drag.options.onStart(info)
+    await w.setProps({ holdMs: 500 })
+    expect(drag.destroy).not.toHaveBeenCalled()
+    drag.options.onDrop({ ...info, target: document.getElementById('dst') })
+    // not at once: the click that follows the release is still swallowed by this controller
+    expect(drag.destroy).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(drag.destroy).toHaveBeenCalledTimes(1))
+    expect(made.at(-1).options.holdMs).toBe(500)
+  })
+
+  it('disabled during a drag cancels it at once, as before', async () => {
+    const { w, drag } = setup()
+    drag.options.onStart({ source: document.getElementById('src')!, data: card, x: 0, y: 0, pointer: 'mouse' })
+    await w.setProps({ disabled: true })
+    expect(drag.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes multiple, attach and priority, and leaves them out when not given', () => {
+    const none = setup().drag.options
+    expect(['multiple', 'attach', 'priority'].filter((k) => k in none)).toEqual([])
+    const { drag } = setup({ multiple: true, attach: false, priority: 20 })
+    expect(drag.options).toMatchObject({ multiple: true, attach: false, priority: 20 })
+  })
+
+  it('a multiple function receives payloads; a throw is a refusal', () => {
+    const multiple = vi.fn((a: any, b: any) => a.id === 'card' && b.id === 'folder')
+    const { drag } = setup({ multiple })
+    const src = document.getElementById('src')!
+    const dst = document.getElementById('dst')!
+    expect(drag.options.multiple(src, dst)).toBe(true)
+    expect(multiple).toHaveBeenCalledWith(card, folder)
+    const t = setup({ multiple: () => { throw new Error('x') } })
+    expect(t.drag.options.multiple(document.getElementById('src'), document.getElementById('dst'))).toBe(false)
+  })
+
+  it('events carry everything dragged', () => {
+    const { w, drag } = setup({ multiple: true })
+    const src = document.getElementById('src')!
+    const other = document.getElementById('dst')!
+    drag.options.onDrop({ source: src, data: card, sources: [src, other], items: [card, folder], x: 0, y: 0, pointer: 'touch', target: other })
+    expect(w.emitted('drop')![0]![0]).toMatchObject({ source: card, sources: [card, folder], sourceEls: [src, other] })
+  })
+
+  it('emits hold-progress while a finger waits', () => {
+    const { w, drag } = setup()
+    const src = document.getElementById('src')!
+    setDragPayload(src, card)
+    drag.options.onHoldProgress({ source: src, progress: 0.5, phase: 'move' })
+    expect(w.emitted('hold-progress') ?? w.emitted('holdProgress')).toEqual([[{ source: card, sourceEl: src, progress: 0.5, phase: 'move' }]])
+  })
+
   it('a changed option makes a new controller and cancels the old one', async () => {
     const { w, drag } = setup({ holdMs: 300 })
     await w.setProps({ holdMs: 500 })

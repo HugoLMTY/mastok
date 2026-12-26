@@ -5,6 +5,10 @@ export interface MDragEvent {
   /** The payload of the source (`dataset` copy when none was bound). */
   source: unknown
   sourceEl: HTMLElement
+  /** Everything dragged: `source` first, then what was added (`multiple`). One entry otherwise. */
+  sources: unknown[]
+  /** The elements of `sources`. */
+  sourceEls: HTMLElement[]
   /** The payload of the target (`null` over none). */
   target: unknown
   targetEl: HTMLElement | null
@@ -16,6 +20,15 @@ export interface MDragEvent {
   x: number
   y: number
   pointer: 'mouse' | 'touch' | 'pen'
+}
+
+/** What `MDrag` emits as `hold-progress` while a finger (or a pen) waits on a source for its hold. */
+export interface MDragHoldEvent {
+  source: unknown
+  sourceEl: HTMLElement
+  /** 0 to 1. */
+  progress: number
+  phase: 'start' | 'move' | 'end'
 }
 
 /** A destination of `MMoveSheet`: one line of the flattened tree. */

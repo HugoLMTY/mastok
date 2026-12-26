@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Drag: `MDrag` makes its controller again only when an option's content changes, never during a drag: a change waits for the drag to end (`disabled` still acts at once). An option object or a function written inline in the template no longer cancels a drag in progress.
+- Drag: `MDrag` props `multiple`, `attach`, `priority`; event `hold-progress` (`MDragHoldEvent`); `MDragEvent` has `sources` and `sourceEls`.
+- Layout: the box of a dock or strip no longer sticks out of its host (8 px before). Its shadow towards the screen edge is clipped at the lane's distance from that edge.
+- Docs: `createLayout` is imported from `gesture-os/layout`; `setActive` of a space emits `budget`. A test checks that every `gesture-os` import written in `docs/` exists.
+
 ## 0.6.0-rc.21 (2026-12-24)
 
 Experimental: the mouse crossing to a neighbour's screen, drawn. Everything else of rc.20 below is unchanged.
