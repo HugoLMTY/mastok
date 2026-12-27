@@ -29,6 +29,8 @@ export interface MLayoutTexts {
   zone: string
   /** `aria-label` of a context menu with no title. */
   contextMenu: string
+  /** `aria-label` of a menu bar whose zone has no label. */
+  menuBar: string
 }
 
 export const LAYOUT_DEFAULT_TEXTS: MLayoutTexts = {
@@ -47,6 +49,7 @@ export const LAYOUT_DEFAULT_TEXTS: MLayoutTexts = {
   detachLabel: 'Sortir {zone} de la fenêtre',
   zone: 'le menu',
   contextMenu: 'Menu contextuel',
+  menuBar: 'Barre de menus',
 }
 
 /** The French table (the same as `LAYOUT_DEFAULT_TEXTS`). */
@@ -69,6 +72,7 @@ export const MLAYOUT_TEXTS_EN: MLayoutTexts = {
   detachLabel: 'Take {zone} out of the window',
   zone: 'the menu',
   contextMenu: 'Context menu',
+  menuBar: 'Menu bar',
 }
 
 const MLAYOUT_TEXTS_BY: Record<MastokLocale, MLayoutTexts> = { fr: MLAYOUT_TEXTS_FR, en: MLAYOUT_TEXTS_EN }

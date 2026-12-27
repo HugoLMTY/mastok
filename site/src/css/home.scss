@@ -565,6 +565,22 @@ $ease: cubic-bezier(0.3, 1.15, 0.4, 1);
   position: absolute;
   border-radius: u(12);
 }
+.s-menubar {
+  z-index: 15;
+  justify-content: flex-start;
+  gap: u(4);
+  padding: 0 u(6);
+  border-radius: 0;
+
+  span {
+    padding: u(2) u(8);
+    border-radius: u(6);
+    font-size: u(11);
+  }
+  .on {
+    background: color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+}
 .s-strip {
   padding: 0 u(18);
 }

@@ -209,6 +209,13 @@ const keyOf = (e: EntryView, i: number) => (e.type === 'item' ? e.item.id : e.ty
   height: 1px;
   background: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
+/* Compact (asked for, a fine pointer only): the blocks of undo / redo too. */
+@media (pointer: fine) {
+  [data-m-density='compact'] .ml-rail__group > .ml-item {
+    width: var(--ml-rail-group-w, var(--ml-rail-w, 44px));
+    min-height: var(--ml-rail-group-h, 34px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ml-rail {
     transition: none;

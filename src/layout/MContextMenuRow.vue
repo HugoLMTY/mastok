@@ -1,4 +1,7 @@
-<!-- MContextMenuRow — one row of MContextMenu (internal): icon column, label, shortcut or chevron. Not exported. -->
+<!--
+  MContextMenuRow — one row of MContextMenu (internal): icon column, label, shortcut or chevron, then the app's `row-end`
+  slot (read by injection), whose clicks stay in it. Not exported.
+-->
 <template>
   <div
     :id="domId"
@@ -47,14 +50,18 @@
     <svg v-if="submenu && inline" class="mcm-row__chevron mcm-row__chevron--down" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     <svg v-else-if="submenu" class="mcm-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
     <span v-else-if="item.keyLabel" class="mcm-row__key" aria-hidden="true">{{ item.keyLabel }}</span>
+    <span v-if="endSlot && endMenu" class="mcm-row__end" @click.stop @contextmenu.stop.prevent>
+      <SlotRender :slot="endSlot" :args="{ item, entry, menu: endMenu, focused }" />
+    </span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import type { ItemView, MenuEntry } from 'gesture-os/layout'
 import { MLayoutIcon, type MLayoutIconResolver } from './icons'
-import { keyAria, tintOf } from './shared'
+import SlotRender from './SlotRender'
+import { keyAria, menuRowEndKey, tintOf } from './shared'
 
 const props = defineProps<{
   entry: Extract<MenuEntry, { type: 'item' | 'submenu' }>
@@ -76,6 +83,9 @@ const emit = defineEmits<{
 }>()
 
 const item = computed(() => props.entry.item)
+const rowEnd = inject(menuRowEndKey, null)
+const endSlot = computed(() => rowEnd?.slot())
+const endMenu = computed(() => rowEnd?.menu() ?? null)
 const submenu = computed(() => props.entry.type === 'submenu')
 const isSwatches = computed(() => item.value.input === 'swatches' && !!item.value.swatches)
 const inline = computed(() => props.entry.type === 'submenu' && props.entry.mode === 'inline')
@@ -126,7 +136,7 @@ function onEnter(ev: PointerEvent): void {
   align-items: center;
   gap: 12px;
   box-sizing: border-box;
-  min-height: var(--mcm-row-h, 44px);
+  min-height: var(--mcm-row-h, var(--_mcm-row-h, 44px));
   padding: 0 10px;
   border-radius: 10px;
   cursor: pointer;
@@ -225,7 +235,7 @@ function onEnter(ev: PointerEvent): void {
   color: var(--muted-foreground);
 }
 .mcm-row.has-swatches {
-  min-height: var(--mcm-row-h, 44px);
+  min-height: var(--mcm-row-h, var(--_mcm-row-h, 44px));
   padding-top: 6px;
   padding-bottom: 6px;
   cursor: default;
@@ -277,5 +287,49 @@ function onEnter(ev: PointerEvent): void {
 .mcm-row.is-armed .mcm-row__icon,
 .mcm-row.is-armed .mcm-row__key {
   color: var(--destructive);
+}
+/* The end slot. Empty (the slot drew nothing for this row): no room taken. */
+.mcm-row__end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -4px;
+  cursor: default;
+}
+.mcm-row__end:empty {
+  display: none;
+}
+/* With a fine pointer: on the hovered or focused row, or when its content asks to stay (`data-keep`). The room is kept. */
+@media (pointer: fine) {
+  .mcm-row:not(.is-focused):not(:hover):not([data-gos-air]):not(:focus-within):not(:has([data-gos-air])) > .mcm-row__end:not(:has([data-keep])) {
+    opacity: 0;
+  }
+}
+@media (pointer: fine) {
+  [data-m-density='compact'] .mcm-row {
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 5px;
+  }
+  [data-m-density='compact'] .mcm-row.has-swatches {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  [data-m-density='compact'] .mcm-row__icon {
+    width: 16px;
+    height: 16px;
+  }
+  [data-m-density='compact'] .mcm-row__icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  [data-m-density='compact'] .mcm-row__key {
+    font-size: 11px;
+  }
+  [data-m-density='compact'] .mcm-row__sw {
+    width: 22px;
+    height: 22px;
+  }
 }
 </style>

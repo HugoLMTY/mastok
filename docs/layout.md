@@ -4,8 +4,14 @@ The menus that `gesture-os/layout` describes in JSON: dock, rail, strips, launch
 
 - [Setup](#setup)
 - [Renderers and items](#renderers-and-items)
+- [Menu bar and menu buttons](#menu-bar-and-menu-buttons)
+  - [The menu bar](#the-menu-bar)
+  - [Menu buttons in docks and rails, short names](#menu-buttons-in-docks-and-rails-short-names)
 - [Context menu](#context-menu)
+  - [Hung from its button](#hung-from-its-button)
+  - [A button of the application at the end of a row](#a-button-of-the-application-at-the-end-of-a-row)
   - [A zone that leaves its window](#a-zone-that-leaves-its-window)
+- [Compact density](#compact-density)
 
 `MLayout` (sub-entry `mastok/layout`) draws the menus that `gesture-os/layout` describes in JSON: a dock, a rail, strips, a launcher, floating windows and, on a narrow screen, a bottom sheet. gesture-os decides what is shown, active, armed and reachable by hand; MLayout only draws it. 
 
@@ -35,11 +41,11 @@ provideMLayoutIcons((name) => lucide[pascalCase(name)])
 
 `setHost` and the absence of `keepOut: layoutKeepOut(…)` are on purpose: see bugs 1 and 2 of [TODO.md](../TODO.md).
 
-The overlay is `position: absolute; inset: 0; pointer-events: none` (put it in a positioned host). It renders each zone by its `kind` (`dock`, `rail`, `panels`, `strip`, `launcher`, `sheet`; everything becomes the sheet when the layout is `narrow`), keeps a zone mounted while it animates out, and registers every zone and item element with the layout, so keep-out rectangles and navigation work.
+The overlay is `position: absolute; inset: 0; pointer-events: none` (put it in a positioned host). It renders each zone by its `kind` (`menubar`, `dock`, `rail`, `panels`, `strip`, `launcher`, `sheet`; everything becomes the sheet when the layout is `narrow`), keeps a zone mounted while it animates out, and registers every zone and item element with the layout, so keep-out rectangles and navigation work.
 
 ## Renderers and items
 
-- **Renderers**, also exported alone: `MLayoutDock` (a glass toolbar at the top or bottom, items with their label under the icon), `MLayoutRail` (a column of groups at the left or right edge), `MLayoutStrip` (the content of a tool, shown only while its owner is open), `MLayoutPanels` (one `MFloat` window per panel item, following the panels' visibility), `MLayoutLauncher` (a corner stack of labelled items and rows of icons that folds with a toggle), `MLayoutSheet` (a bottom sheet for one panel, closed by its button or by pulling the grab bar down). `MLayoutItem` is the button they all share.
+- **Renderers**, also exported alone: `MMenuBar` (a flat bar of text menus, see [below](#the-menu-bar)), `MLayoutDock` (a glass toolbar at the top or bottom, items with their label under the icon), `MLayoutRail` (a column of groups at the left or right edge), `MLayoutStrip` (the content of a tool, shown only while its owner is open), `MLayoutPanels` (one `MFloat` window per panel item, following the panels' visibility), `MLayoutLauncher` (a corner stack of labelled items and rows of icons that folds with a toggle), `MLayoutSheet` (a bottom sheet for one panel, closed by its button or by pulling the grab bar down). `MLayoutItem` is the button they all share.
 - **Items** are native buttons. A mouse or touch click emits nothing (gesture-os reads the pointer); a keyboard activation (`detail === 0`) emits `tap` with `source: 'key'`. They carry `aria-pressed` / `aria-expanded`, `aria-keyshortcuts`, a title with the key (`⌘` on a Mac, `Ctrl` elsewhere), `disabled`, and styles for active, armed, badge, modified dot, compact and `color`.
 - **Navigation** (hand or keyboard): the focused item gets a ring, the active zone a highlight.
 - **Icons**: items name Lucide icons; the app resolves them (`provideMLayoutIcons(resolver)` or the `icons` prop). An unknown name shows the item's initials and warns once in development.
@@ -63,14 +69,93 @@ The overlay is `position: absolute; inset: 0; pointer-events: none` (put it in a
 - **The rail's column glides**: each tile or group sits in a slot that opens and closes its room (CSS grid `0fr` <-> `1fr`, its gap with it, the content fading, 0.3 s on `--ml-ease`; instant with reduced motion), so a tile that comes or goes (a mode, `hideBelow`, `fit: "end"`) changes the column's length smoothly instead of the whole column being swapped. The lengths reported for `fit` are each tile's own, never a slot's animated height. The dock and the launcher still swap their whole row (the dock's columns share a fixed width, so its height does not change; the launcher is not done yet).
 - **One id per panel**: a `type: 'panel'` item may be a button in a dock, rail or launcher and also the window in a `panels` zone or the sheet (the spec does not call it a duplicate), so two ids sharing one `panel` are not needed.
 
+## Menu bar and menu buttons
+
+This needs a gesture-os whose layout knows the zone `kind: "menubar"`, the item `type: "menu"` with its `short` name, and `menu.open({ item })` (the `menus` and `menu` items of its layout guide). gesture-os decides which menu is open, where a key goes and what is enabled; Mastok draws the bar, the buttons and the panel.
+
+### The menu bar
+
+```json
+{
+  "zones": { "bar": { "kind": "menubar", "items": ["file", "edit"] } },
+  "items": {
+    "file": { "type": "menu", "label": "File", "items": ["save", "export"] },
+    "edit": { "type": "menu", "label": "Edit the model", "short": "Edit", "items": ["undo", "redo"] }
+  }
+}
+```
+
+```vue
+<MLayout :layout="layout" :icons="resolveIcon" />
+<MContextMenu :layout="layout" :icons="resolveIcon" />  <!-- the panels of the menus -->
+```
+
+`MLayout` draws every `menubar` zone across the whole width of its host, above a top dock (or below a bottom one when the zone says `"side": "bottom"`): a flat bar with a hairline, not a glass pill. Each button shows the item's `short` name, else its `label`. The bar is `role="menubar"`, its buttons `role="menuitem"` with `aria-haspopup="menu"` and `aria-expanded`.
+
+- A tap or click opens the menu under the button, a second one closes it (gesture-os reads the pointer).
+- `Enter`, `Space` and `ArrowDown` open it with the first entry focused. While it is open the keys are the menu's: `←` / `→` pass to the next menu of the bar and wrap, `Escape` closes.
+- With no menu open, the bar is one tab stop: `←` / `→` / `Home` / `End` move between its buttons.
+- With a mouse, while a menu of the bar is open, entering another button opens that one. Hovering a closed bar does nothing, and a finger or pen never opens on hover.
+
+**In a header of the application's own**: `<MLayout :menubar="false" />` draws none, and `<MMenuBar zone="bar" />` goes wherever the application wants (under the same `provideLayout`, or with `:layout`). `zone` is the zone's id or its view; `texts` and `density` are the other props. When the bar is outside the layout's host, say so in the zone: `"insets": false, "keepOut": false`. A zone's cover is measured as its box relative to the host (from the host's top edge for a top zone, from its bottom edge for a bottom one), so a top bar wholly above the host already counts nothing, but a `"side": "bottom"` zone whose element is above the host would count as covering the whole view, and any bar that overlaps the host partly is counted for that part.
+
+CSS variables: `--mmb-h` (44px), `--mmb-pad` (6px), `--mmb-gap` (2px), `--mmb-radius` (8px), `--mmb-font` (14px). In `MLayout`, a rail and the launcher stay clear of the bar by `--mmb-h`. Text: `menuBar`, the bar's name when the zone has no `label`.
+
+### Menu buttons in docks and rails, short names
+
+- An item with a `short` name shows it under its icon in a dock or a rail; the full `label` stays in the tooltip and the `aria-label`. A launcher row keeps the full label.
+- A `type: "menu"` item in a dock, rail or launcher carries `aria-haspopup="menu"`, `aria-expanded`, a small corner mark and the open look while its menu is shown. The panel hangs beside a rail and above a bottom dock.
+- An item with no icon (only a menu bar entry may be written without one in the JSON; elsewhere it comes from `layout.addItem` or an arrangement) shows its short name alone, centred on up to two lines.
+
 ## Context menu
 
-`MContextMenu` (`mastok/layout`) draws `layout.menu.view()` (the `menus` of the layout file, opened by right click, long press or `Shift+F10`): `<MContextMenu :layout="layout" :icons="resolveIcon" />`, anywhere in the page (it teleports to the body, above the floating windows). Dark or light glass from the theme variables (`--card`, `--foreground`, `--muted-foreground`, `--primary`, `--destructive`), rows of 44 px with the icon column, the label and the shortcut (`keyLabel`), a check mark for an active toggle, an armed `confirm` entry in the danger colour, submenus on hover or tap; a round swatch before the title (`view.swatch`) and in place of an entry's icon (`swatch`), small muted `header` lines, `note` lines (normal-weight muted text that wraps, with an optional icon), swatch rows (`input: 'swatches'`: round colour buttons, the current one ringed, a click calls `activate(id, { value })`, Left / Right / Enter by the keyboard), accordion submenus (`mode: 'inline'`: a chevron that turns, the entries unfolded under the row, a click toggles, no hover-open), `color` (`danger` paints label and icon, other names tint the icon), `input: 'color'` entries (a dot on the right with a native colour picker, opened by click or Enter, its `change` calls `activate(id, { value })`, the menu not closing on outside presses meanwhile) and `keepOpen` entries (the menu stays open). It clicks into `layout.menu.activate`, forwards the keys to `layout.menu.key` while open and closes on a press outside, Escape, blur, resize and scroll. Props `layout`, `icons`, `texts`; events `open`, `close`.
+`MContextMenu` (`mastok/layout`) draws `layout.menu.view()` (the `menus` of the layout file, opened by right click, long press or `Shift+F10`): `<MContextMenu :layout="layout" :icons="resolveIcon" />`, anywhere in the page (it teleports to the body, above the floating windows). Dark or light glass from the theme variables (`--card`, `--foreground`, `--muted-foreground`, `--primary`, `--destructive`), rows of 44 px with the icon column, the label and the shortcut (`keyLabel`), a check mark for an active toggle, an armed `confirm` entry in the danger colour, submenus on hover or tap; a round swatch before the title (`view.swatch`) and in place of an entry's icon (`swatch`), small muted `header` lines, `note` lines (normal-weight muted text that wraps, with an optional icon), swatch rows (`input: 'swatches'`: round colour buttons, the current one ringed, a click calls `activate(id, { value })`, Left / Right / Enter by the keyboard), accordion submenus (`mode: 'inline'`: a chevron that turns, the entries unfolded under the row, a click toggles, no hover-open), `color` (`danger` paints label and icon, other names tint the icon), `input: 'color'` entries (a dot on the right with a native colour picker, opened by click or Enter, its `change` calls `activate(id, { value })`, the menu not closing on outside presses meanwhile) and `keepOpen` entries (the menu stays open). It clicks into `layout.menu.activate`, forwards the keys to `layout.menu.key` while open and closes on a press outside, Escape, blur, resize and scroll. Props `layout`, `icons`, `texts`, `density`; slot `row-end`; events `open`, `close`.
 
-`playground/` has a `#layout` page (two sample layouts, `node playground/shoot-layout.cjs <dir>` for screenshots).
+### Hung from its button
+
+A menu opened by a `menu` item (`view.item`) hangs from that button instead of the pointer: from `view.anchor`, else from the element Mastok drew for the item in that zone (`data-ml-item`). Under a top zone, left edges aligned; above a bottom one; beside a rail or a launcher, tops aligned; under it when the zone is unknown. With no room on that side it flips, then it is kept inside the screen. The space to the button is `--mcm-anchor-gap` (6px). The panel moves when the anchor changes, and a press on the item's own button is not a press outside (gesture-os closes it, or keeps it). The root carries `data-mcm-anchored` and, when known, `data-mcm-zone` (the zone's kind). A button that is not drawn by Mastok (an element of the application given to `layout.item`) is not recognised for that exemption. Menus opened by right click are placed as before.
+
+### A button of the application at the end of a row
+
+The slot `row-end` is drawn at the end of every item and submenu row, after the shortcut or the chevron: a pin, a star, an eye.
+
+```vue
+<MContextMenu :layout="layout">
+  <template #row-end="{ item, focused }">
+    <button type="button" :data-keep="pinned.has(item?.id) || undefined" :aria-pressed="pinned.has(item?.id)" @click="togglePin(item?.id)"><Pin :size="14" /></button>
+  </template>
+</MContextMenu>
+```
+
+Slot props: `item` (the `ItemView`), `entry`, `menu` (the open `MenuView`), `focused`. A click or press inside does not activate the row nor close the menu. With a mouse it shows while the row is hovered or focused; put `data-keep` on an element of the slot to keep it visible (a pin that is on). On a touch screen it is always visible. Nothing is drawn and no room is taken without the slot, or when it renders nothing. The keys belong to the menu (`Tab` closes it), so the control cannot be reached by keyboard: give the same action somewhere else.
+
+`playground/` has a `?menubar=1` page (`node playground/drive-menubar.cjs <dir>` checks it) and a `#layout` page (two sample layouts, `node playground/shoot-layout.cjs <dir>` for screenshots).
 
 ### A zone that leaves its window
 
 A zone whose spec has a `place` key (`"page"` or `"view"`) can be taken out of the application's window and drawn on the page (`MSpacePage`). The application gives its layout the place that `gesture-os/apps` hands it: `createLayout(host, spec, { place: ctx.place })`. `MLayout` then draws a **handle** at the start of the dock and of the strip (a grip in a 32 px column, 44 on a coarse pointer), at the head of a rail and in the launcher's stack (a small glass tile); a press on it calls the place's `grab` (a mouse's main button, a finger). The handle is there only while the zone is in its window and `place.can` allows it (never under the `wall` profile). The zone is **moved, not recreated**: its component is teleported into the element the page gives it (`<Teleport :disabled>`), so its state, its focus and its DOM node stay the same, and its buttons keep working outside (the application's own handlers answer). A zone with no `place` key is not affected. Hidden while out when the window's own rules hide it (`data-ml-place-gone`). Texts: `detach`, `detachLabel` (`MLayoutTexts`).
 
 **Not done:** the keyboard cannot take a zone out of its window (the handle takes a press, not a key). The windows of a `panels` zone of the layout file (`MLayout`) do not leave their window yet: the file has no key to say so (an `MFloat` with `place` does, see [MFloat](float.md#a-window-that-leaves-its-window)).
+
+## Compact density
+
+For an application driven with a mouse that wants a desktop's tighter measures. Off by default, and only on a fine pointer (`pointer: fine`): a finger keeps the usual sizes.
+
+```ts
+app.use(createMastok({ density: 'compact' }))   // everywhere; a ref or getter is followed
+```
+
+```vue
+<MLayout density="compact" />  <MContextMenu density="comfortable" />  <!-- a prop wins over the app's choice -->
+```
+
+`MLayout`, `MContextMenu`, `MMenuBar` and `MFloat` take the prop; each puts `data-m-density="compact"` on its root, also when it is teleported. `provideMastokDensity` and `useMastokDensity` are exported for a subtree.
+
+| | Comfortable | Compact |
+| --- | --- | --- |
+| Menu rows | 44px | 26px, 12px text, 15px icons, 4px panel padding, radius 8px, 210px wide at least |
+| Menu bar | 44px, 14px text | 28px, 12px text |
+| `MFloat` | by `size` | `--mf-bar` 28px, `--mf-bar-pad` 9px, `--mf-btn` 22px, `--mf-gap` 6px, 12px title |
+| Dock and rail tiles | 56px and up | about 40px, 10px names |
+
+Your own values of the same variables still win: compact only changes the fallbacks of the menus and the menu bar (`--mcm-row-h`, `--mcm-min-width`, `--mmb-*`) and of the dock and rail sizes (`--ml-dock-tile-h`, `--ml-rail-w`, `--ml-rail-h`, `--ml-rail-group-w`, `--ml-rail-group-h`), and sets the `--mf-*` of a window at no added specificity.

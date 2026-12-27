@@ -97,4 +97,21 @@ const keyOf = (e: MenuEntry, i: number): string =>
   border-radius: 4px 0 0 4px;
   background: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
+@media (pointer: fine) {
+  [data-m-density='compact'] .mcm__header {
+    padding: 5px 8px 1px;
+    font-size: 10px;
+  }
+  [data-m-density='compact'] .mcm__note {
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  [data-m-density='compact'] .mcm__note-icon {
+    width: 16px;
+  }
+  [data-m-density='compact'] .mcm__sep {
+    margin: 3px 8px;
+  }
+}
 </style>

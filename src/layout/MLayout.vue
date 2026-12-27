@@ -13,7 +13,11 @@
   except on the zones). The layout is the app's: `createLayout(host, spec, { state, panels })`, then
   `provideLayout(layout)` in an ancestor (or the `layout` prop).
 
+  A `menubar` zone is drawn by `MMenuBar`, flush against the top (or bottom) edge of the host, before the docks of that side
+  (`:menubar="false"`: MLayout draws none, the app places `MMenuBar` itself).
+
   Props    layout · icons · texts · inset · railTop · launcherBottom · launcherActive · panelDefaults · panelProps
+           menubar (true) · density (`'compact'`, for this layout and its windows)
   Emits    insets ({ top, right, bottom, left }: how far the docks, rails, strips and sheets cover the view, live)
   Slots    strip-<zoneId> | strip ({ zone, owner }) · panel-<panelId> | panel ({ id, item }) · icon ({ item, active, size })
            sheet-header-<panelId> ({ id, item, close, titleId, detent, setDetent }): the header row of that panel's sheet, in
@@ -23,6 +27,7 @@
            --ml-launcher-bottom · --ml-launcher-lift · --ml-dock-h · --ml-launcher-width · --ml-dock-max · --ml-strip-max · --ml-sheet-max · --ml-lane-gap
            sizes: --ml-rail-w (56px) · --ml-rail-h (52px) · --ml-rail-h-compact · --ml-rail-gap (8px) · --ml-rail-group-h (43px) · --ml-rail-group-w (--ml-rail-w) · --ml-rail-sep (6px)
                   --ml-dock-tile-h (52px) · --ml-dock-pad (4px) · --ml-dock-gap (2px) · --ml-dock-sep-h (28px) · --ml-dock-sep-gap (3px)
+           --mmb-h (44px, the menu bar: the rail and the launcher stay clear of it)
            set by MLayout: --ml-covered-top|right|bottom|left (the same as the `insets` event, in px)
            --glass-filter / --glass-shadow (the same as MFloat)
 
@@ -34,7 +39,7 @@
   ```
 -->
 <template>
-  <div class="ml" :class="{ 'ml--narrow': view.narrow, 'ml--navigating': view.navigating, 'ml--dock-bottom': dockBelow }" :style="rootStyle" v-bind="rootAttrs">
+  <div class="ml" :class="{ 'ml--narrow': view.narrow, 'ml--navigating': view.navigating, 'ml--dock-bottom': dockBelow, 'ml--menubar-top': barOn(true), 'ml--menubar-bottom': barOn(false) }" :style="rootStyle" v-bind="rootAttrs">
     <!-- The bottom lane stacks, from the edge: the dock, the strips, the sheet. The top lane, from the top edge. -->
     <div v-for="lane in lanes" :key="lane.side" class="ml-lane" :class="`ml-lane--${lane.side}`">
       <template v-for="z in lane.zones" :key="z.id">
@@ -63,6 +68,7 @@ import MLayoutPanels from './MLayoutPanels.vue'
 import MLayoutPlace from './MLayoutPlace.vue'
 import MLayoutZone from './MLayoutZone.vue'
 import { provideMLayoutIcons, useMLayoutIcons, type MLayoutIconResolver } from './icons'
+import { densityAttr, provideMastokDensity, useMastokDensity, type MastokDensity } from '../density'
 import { layoutSlotsKey, itemsOfEntries, launcherActiveKey, panelOptionsKey, type LauncherActiveLook } from './shared'
 import { provideMLayoutTexts, type MLayoutTexts } from './texts'
 
@@ -80,7 +86,11 @@ export interface SheetHeaderSlotProps {
   setDetent: (index: number) => void
 }
 const emit = defineEmits<{ insets: [insets: Insets] }>()
-const props = defineProps<{
+const props = withDefaults(defineProps<{
+  /** Draw the `menubar` zones (default). `false`: the app places `MMenuBar` itself. */
+  menubar?: boolean
+  /** `compact`: the tighter measures of a mouse-driven application. Wins over the app's `createMastok({ density })`. */
+  density?: MastokDensity
   /** The layout (`createLayout`). Default: the one the app provided with `provideLayout`. */
   layout?: LayoutCore
   /** Icon names → components (over `provideMLayoutIcons`). */
@@ -96,7 +106,7 @@ const props = defineProps<{
   /** `MFloat` props for every window, and per panel id (`width`, `size`, `fit`, `scrollable`…). */
   panelDefaults?: Record<string, unknown>
   panelProps?: Record<string, Record<string, unknown>>
-}>()
+}>(), { menubar: true, density: undefined, layout: undefined, icons: undefined, texts: undefined, inset: undefined, railTop: undefined, launcherBottom: undefined, launcherActive: undefined, panelDefaults: undefined, panelProps: undefined })
 
 defineSlots<{
   [name: `strip-${string}`]: (props: { zone: ZoneView; owner: string | null }) => unknown
@@ -123,12 +133,14 @@ provide(layoutSlotsKey, useSlots())
 provide(launcherActiveKey, () => props.launcherActive ?? 'fill')
 provide(panelOptionsKey, () => ({ defaults: props.panelDefaults, byId: props.panelProps }))
 provideMLayoutTexts(() => props.texts ?? {})
+const density = useMastokDensity(() => props.density)
+provideMastokDensity(() => props.density)
 const upstreamIcons = useMLayoutIcons()
 const resolver = computed(() => props.icons ?? upstreamIcons.value)
 provideMLayoutIcons(resolver)
 
-const RANK: Partial<Record<ZoneView['kind'], number>> = { dock: 0, strip: 1, sheet: 2 }
-const inLane = (z: ZoneView) => z.kind === 'dock' || z.kind === 'strip' || z.kind === 'sheet'
+const RANK: Partial<Record<ZoneView['kind'], number>> = { menubar: -1, dock: 0, strip: 1, sheet: 2 }
+const inLane = (z: ZoneView) => z.kind === 'dock' || z.kind === 'strip' || z.kind === 'sheet' || (props.menubar && z.kind === 'menubar')
 /** Docks and strips go along the top or the bottom (a `left` / `right` side is read as the bottom); the rail and the
  *  launcher along the left or the right (`top` / `bottom` read as the right). */
 const lanes = computed(() => {
@@ -140,6 +152,7 @@ const lanes = computed(() => {
     { side: 'top' as const, zones: of(true) },
   ]
 })
+const barOn = (top: boolean): boolean => props.menubar && view.value.zones.some((z) => z.kind === 'menubar' && z.visible && (z.side !== 'bottom') === top)
 const dockBelow = computed(() => view.value.zones.some((z) => z.kind === 'dock' && z.visible && z.side !== 'top'))
 const sideZones = computed(() => view.value.zones.filter((z) => z.kind === 'rail' || z.kind === 'launcher'))
 const panelZones = computed(() => view.value.zones.filter((z) => z.kind === 'panels'))
@@ -162,7 +175,7 @@ const rootStyle = computed(() => {
   return s as CSSProperties
 })
 
-const rootAttrs = { 'data-ml-root': '' }
+const rootAttrs = computed(() => ({ 'data-ml-root': '', 'data-m-density': densityAttr(density.value) }))
 
 defineExpose({ layout })
 </script>
@@ -190,6 +203,14 @@ defineExpose({ layout })
 @container ml (max-width: 900px) {
   .ml--dock-bottom .ml-launcher {
     --ml-launcher-lift: calc(var(--ml-dock-h, calc(var(--ml-dock-tile-h, 52px) + 2 * var(--ml-dock-pad, 4px))) + var(--ml-lane-gap, 8px));
+  }
+}
+
+@media (pointer: fine) {
+  @container ml (max-width: 900px) {
+    [data-m-density='compact'].ml--dock-bottom .ml-launcher {
+      --ml-launcher-lift: calc(var(--ml-dock-h, calc(var(--ml-dock-tile-h, 40px) + 2 * var(--ml-dock-pad, 4px))) + var(--ml-lane-gap, 8px));
+    }
   }
 }
 
@@ -230,5 +251,27 @@ defineExpose({ layout })
 .ml-lane--top {
   top: calc(var(--ml-inset-top) + var(--ml-edge));
   flex-direction: column;
+}
+
+/* The menu bar: in its lane, but flush with the edges (a bar, not a floating block). The next zone keeps the lane's gap. */
+.ml-lane > .mmb-wrap {
+  align-self: stretch;
+  width: auto;
+  max-width: none;
+  margin-left: calc(var(--ml-edge) * -1);
+  margin-right: calc(var(--ml-edge) * -1);
+}
+.ml-lane--top > .mmb-wrap.is-open {
+  margin-top: calc(var(--ml-edge) * -1);
+}
+.ml-lane--bottom > .mmb-wrap.is-open {
+  margin-bottom: calc(var(--ml-edge) * -1);
+}
+/* The rail and the launcher stay clear of the bar (an app's `railTop` / `launcherBottom` still wins). */
+.ml--menubar-top .ml-rail {
+  top: var(--ml-rail-top, calc(var(--ml-inset-top, 0px) + var(--ml-edge, 8px) + var(--mmb-h, var(--_mmb-h, 44px))));
+}
+.ml--menubar-bottom .ml-launcher {
+  bottom: var(--ml-launcher-bottom, calc(var(--ml-inset-bottom, 0px) + var(--ml-edge, 8px) + var(--ml-launcher-lift, 0px) + var(--mmb-h, var(--_mmb-h, 44px))));
 }
 </style>

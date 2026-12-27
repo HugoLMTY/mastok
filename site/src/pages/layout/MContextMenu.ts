@@ -5,13 +5,13 @@ export default {
   entry: 'layout',
   kind: 'component',
   summary: {
-    en: 'The context menu of a layout: opened by right click or long press, with shortcuts, colours and confirmations.',
-    fr: 'Le menu contextuel d’une disposition : ouvert au clic droit ou à l’appui long, avec raccourcis, couleurs et confirmations.',
+    en: 'The menus of a layout: opened by right click, long press or a menu button, with shortcuts, colours and confirmations.',
+    fr: 'Les menus d’une disposition : ouverts au clic droit, à l’appui long ou par un bouton de menu, avec raccourcis, couleurs et confirmations.',
   },
   importLine: "import { MContextMenu } from 'mastok/layout'",
   demos: [
     { kind: 'live', id: 'menu', title: { en: 'A menu per kind of target', fr: 'Un menu par type de cible' } },
   ],
-  related: ['MLayout'],
+  related: ['MLayout', 'MMenuBar'],
   doc: 'layout.md#context-menu',
 } satisfies ComponentPage

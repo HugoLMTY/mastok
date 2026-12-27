@@ -1,9 +1,12 @@
-import { shallowRef, watch, type InjectionKey, type Ref, type Slots } from 'vue'
-import type { EntryView, ItemView, ZoneView } from 'gesture-os/layout'
+import { shallowRef, watch, type InjectionKey, type Ref, type Slot, type Slots } from 'vue'
+import type { EntryView, ItemView, MenuView, ZoneView } from 'gesture-os/layout'
 import type { UseLayoutPlace } from 'gesture-os/layout/vue'
 
 /** The slots of the MLayout that renders: renderers read them here instead of passing them down level by level. */
 export const layoutSlotsKey: InjectionKey<Slots> = Symbol('mastok.mlayout.slots')
+
+/** The `#row-end` slot of MContextMenu and the menu it is open on: rows read them here (accordions nest rows deeply). */
+export const menuRowEndKey: InjectionKey<{ slot: () => Slot | undefined; menu: () => MenuView | null }> = Symbol('mastok.mcontextmenu.row-end')
 
 /** Extra props of the floating windows (`MFloat`), for every window and per panel id. */
 export interface MLayoutPanelOptions {

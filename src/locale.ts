@@ -1,4 +1,7 @@
 import { computed, inject, provide, toValue, type App, type ComputedRef, type InjectionKey, type MaybeRefOrGetter, type Plugin } from 'vue'
+import { densityKey, type MastokDensity } from './density'
+
+export { provideMastokDensity, useMastokDensity, type MastokDensity } from './density'
 
 /** The languages of the texts mastok ships. */
 export type MastokLocale = 'fr' | 'en'
@@ -9,6 +12,8 @@ export type MastokLocaleChoice = MastokLocale | 'auto'
 export interface MastokOptions {
   /** The language of every text of the library (a ref or a getter changes it live). Default `'auto'`. */
   locale?: MaybeRefOrGetter<MastokLocaleChoice>
+  /** `'compact'` draws the menus, bars and tiles at desktop sizes for a fine pointer (see `density.ts`). */
+  density?: MaybeRefOrGetter<MastokDensity>
 }
 
 const localeKey: InjectionKey<MaybeRefOrGetter<MastokLocaleChoice>> = Symbol('mastok.locale')
@@ -33,6 +38,7 @@ export function createMastok(options: MastokOptions = {}): Plugin {
   return {
     install(app: App) {
       app.provide(localeKey, options.locale ?? 'auto')
+      if (options.density !== undefined) app.provide(densityKey, options.density)
     },
   }
 }

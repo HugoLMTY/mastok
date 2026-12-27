@@ -51,6 +51,7 @@
       { 'm-float--max': heightMode === 'max', 'm-float--bare': !padded, 'm-float--fit': !!fit, 'm-float--leaving': leaving, 'm-float--grip-edge': gripShown && state.collapsed },
     ]"
     :style="rootStyle"
+    v-bind="{ 'data-m-density': densityAttr(density) }"
     role="group"
     :aria-label="title"
   >
@@ -182,7 +183,7 @@
         class="m-float__pop bg-popover text-popover-foreground"
         role="dialog"
         :aria-label="fill(t.opacityLabel)"
-        v-bind="NO_DRAG"
+        v-bind="{ ...NO_DRAG, 'data-m-density': densityAttr(density) }"
         :style="popStyle"
         @keydown.esc.stop="closeOpacity(true)"
       >
@@ -207,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import { densityAttr, useMastokDensity, type MastokDensity } from './density'
 import { computed, h, inject, nextTick, onBeforeUnmount, ref, Teleport, watch, type Component, type FunctionalComponent } from 'vue'
 import { panelsKey, usePanel } from 'gesture-os/panels/vue'
 import type { PanelDef, PanelEdge, PanelRefusal, PanelsDismissal } from 'gesture-os/panels'
@@ -268,6 +270,8 @@ const props = withDefaults(
     texts?: Partial<MFloatTexts>
     /** The layer the window takes when it leaves its host (`gesture-os/panels` `place`): `page` or `view`. The controller needs a place (`providePanels({ place: ctx.place })`). Absent: it never leaves. */
     place?: 'page' | 'view'
+    /** `'compact'`: a 28 px title bar and 22 px buttons for a fine pointer (default: `createMastok`'s, else comfortable). */
+    density?: MastokDensity
   }>(),
   {
     subtitle: undefined,
@@ -295,8 +299,10 @@ const props = withDefaults(
     open: undefined,
     texts: undefined,
     place: undefined,
+    density: undefined,
   },
 )
+const density = useMastokDensity(() => props.density)
 
 const emit = defineEmits<{ 'update:open': [open: boolean]; close: []; change: []; refused: [refusal: PanelRefusal] }>()
 defineSlots<{
@@ -673,6 +679,18 @@ defineExpose({ panel, state, el: rootEl })
   --mf-title: 15px;
   --mf-sub: 13px;
   --mf-gap: 8px;
+}
+
+/* Compact (asked for, a fine pointer only). The same specificity as the size classes above, and after them. */
+@media (pointer: fine) {
+  .m-float:where([data-m-density='compact']) {
+    --mf-bar: 28px;
+    --mf-bar-pad: 9px;
+    --mf-btn: 22px;
+    --mf-title: 12px;
+    --mf-sub: 11px;
+    --mf-gap: 6px;
+  }
 }
 
 .m-float[data-gos-ready] {

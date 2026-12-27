@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "narrow": 640,
+  "zones": {
+    "bar": { "kind": "menubar", "items": ["file", "edit", "locked", "view"] },
+    "side": { "kind": "rail", "side": "right", "items": ["add", "cube"] },
+    "bottom": { "kind": "dock", "accepts": true, "items": ["grid", "tools", "plain"] },
+    "stack": { "kind": "launcher", "side": "left", "items": ["grid2"] }
+  },
+  "items": {
+    "file": { "type": "menu", "label": "File", "items": ["save", "export"] },
+    "edit": { "type": "menu", "label": "Edit the model", "short": "Edit", "items": ["undo", "redo"] },
+    "locked": { "type": "menu", "label": "Locked", "when": "never", "items": ["save"] },
+    "view": { "type": "menu", "label": "View", "items": ["grid", "grid2"] },
+    "add": { "type": "menu", "icon": "plus", "label": "Add a shape", "short": "Add", "items": ["cube", "ball"] },
+    "tools": { "type": "menu", "icon": "wrench", "label": "Tools", "items": ["save"] },
+    "save": { "type": "action", "label": "Save" },
+    "export": { "type": "action", "label": "Export" },
+    "undo": { "type": "action", "label": "Undo" },
+    "redo": { "type": "action", "label": "Redo" },
+    "cube": { "type": "action", "icon": "box", "label": "Cube" },
+    "ball": { "type": "action", "label": "Ball" },
+    "grid": { "type": "toggle", "icon": "grid", "label": "Show the grid", "short": "Grid" },
+    "grid2": { "type": "toggle", "icon": "grid", "label": "Show the other grid", "short": "Other" },
+    "noicon": { "type": "action", "label": "Recalculate supports", "short": "Supports" },
+    "plain": { "type": "action", "icon": "eye", "label": "Plain" }
+  },
+  "menus": { "*": { "items": ["save"] } }
+}

@@ -18,3 +18,5 @@ export type {
 export { NO_DRAG } from './types'
 export { createMastok, provideMastokLocale, useMastokLocale, resolveLocale } from './locale'
 export type { MastokLocale, MastokLocaleChoice, MastokOptions } from './locale'
+export { provideMastokDensity, useMastokDensity } from './locale'
+export type { MastokDensity } from './locale'

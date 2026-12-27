@@ -3,7 +3,8 @@
   only lets MLayout draw a zone the same way with or without the `MLayoutPlace` wrapper.
 -->
 <template>
-  <MLayoutDock v-if="zone.kind === 'dock'" :zone="zone" :icons="icons" />
+  <MMenuBar v-if="zone.kind === 'menubar'" :zone="zone" />
+  <MLayoutDock v-else-if="zone.kind === 'dock'" :zone="zone" :icons="icons" />
   <MLayoutStrip v-else-if="zone.kind === 'strip'" :zone="zone" :owner-label="ownerLabel ?? null" />
   <MLayoutSheet v-else-if="zone.kind === 'sheet'" :zone="zone" :icons="icons" />
   <MLayoutRail v-else-if="zone.kind === 'rail'" :zone="zone" :icons="icons" />
@@ -16,6 +17,7 @@ import MLayoutDock from './MLayoutDock.vue'
 import MLayoutLauncher from './MLayoutLauncher.vue'
 import MLayoutRail from './MLayoutRail.vue'
 import MLayoutSheet from './MLayoutSheet.vue'
+import MMenuBar from './MMenuBar.vue'
 import MLayoutStrip from './MLayoutStrip.vue'
 import type { MLayoutIconResolver } from './icons'
 

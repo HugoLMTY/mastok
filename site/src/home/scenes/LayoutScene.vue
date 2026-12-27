@@ -7,6 +7,10 @@
       </g>
     </svg>
 
+    <div class="s-o s-glass s-menubar" :style="at(0, 0, phone ? 212 : 592, 24, { show: is('MMenuBar') })">
+      <span v-for="(l, i) in fr ? ['Fichier', 'Édition', 'Vue'] : ['File', 'Edit', 'View']" :key="l" :class="{ on: i === 1 }">{{ l }}</span>
+    </div>
+
     <template v-for="z in zones" :key="z.name">
       <div class="s-o s-zone" :style="at(z.box[0], z.box[1], z.box[2], z.box[3], { show: is('MLayout') })"><span>{{ z.name }}</span></div>
     </template>
@@ -65,6 +69,7 @@ const pointer = computed<[number, number]>(() => {
   if (is('MLayoutLauncher')) return [582, 348]
   if (is('MContextMenu')) return [300, 116]
   if (is('MContextMenu:2')) return [350, 172]
+  if (is('MMenuBar')) return [100, 34]
   return is('MLayoutSheet') ? [320, 268] : [320, 224]
 })
 </script>

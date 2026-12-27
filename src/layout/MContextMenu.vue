@@ -23,13 +23,23 @@
   `mode: 'inline'` is an accordion: a chevron-down that turns when open, its entries drawn right under it in the same panel
   (indented, recursively); a click toggles it (`layout.menu.openSubmenu`), a hover does not open it (only side submenus do).
 
+  A menu opened from an item (`view.item`: a menu bar title, a menu tile of a dock or a rail) hangs from that item's button
+  instead of the pointer: under it for a bar or a dock at the top, above it for one at the bottom, beside it for a rail or a
+  launcher (the other side when there is no room), at `--mcm-anchor-gap`. The rect is `view.anchor`, else that of the button
+  Mastok drew (`data-ml-item` in `data-ml-zone`: ← / → in a menu bar give no rect). A press on the item's own button does not
+  close the menu here (gesture-os closes it on that tap, so a second tap does not open it again). The root carries
+  `data-mcm-anchored` and `data-mcm-zone` (the zone's kind).
+
   Closes on a press outside, Escape (one level, then the menu), a window blur, a resize or a scroll of the page. While open,
   the keys of the window go to `layout.menu.key()` and are kept from the page when it used them.
 
-  Props    layout (default: the one `provideLayout` gave) · icons · texts
+  Props    layout (default: the one `provideLayout` gave) · icons · texts · density (`'compact'`: desktop sizes for a fine pointer)
+  Slots    row-end ({ item, entry, menu, focused }): drawn at the end of every item and submenu row, after its shortcut or
+           chevron. A click in it neither activates the row nor closes the menu. With a fine pointer it shows on the hovered
+           or focused row; give an element of your content `data-keep` to keep it always shown (a pin that is set).
   Emits    close (the menu went away) · open (a menu came up)
   CSS      --mcm-z (2000010) · --mcm-row-h (44px) · --mcm-min-width (220px) · --mcm-max-width (360px) · --mcm-opacity (74%)
-           --mcm-filter (blur(24px) saturate(160%)) · --mcm-shadow; theme variables --card --foreground --muted-foreground
+           --mcm-filter (blur(24px) saturate(160%)) · --mcm-shadow · --mcm-anchor-gap (6px); theme variables --card --foreground --muted-foreground
            --primary --destructive --ring
 
   ```vue
@@ -38,13 +48,14 @@
 -->
 <template>
   <Teleport to="body">
-    <div v-if="menu" ref="root" class="mcm-root" v-bind="{ 'data-mcm-source': menu.source, 'data-mcm-root': '' }">
+    <div v-if="menu" ref="root" class="mcm-root" v-bind="rootAttrs">
       <MContextMenuPanel
         v-for="(lv, i) in levels"
         :key="lv.key"
         :entries="lv.entries"
         :level="i"
         :at="i === 0 ? menu.at : undefined"
+        :opener="i === 0 ? (opener ?? undefined) : undefined"
         :anchor="i === 0 ? undefined : () => anchorRect(lv.parentId)"
         :title="i === 0 ? menu.title : null"
         :swatch="i === 0 ? menu.swatch : null"
@@ -64,10 +75,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, inject, onScopeDispose, shallowRef, useId, type ShallowRef } from 'vue'
-import type { LayoutCore, ItemView, MenuEntry, MenuView } from 'gesture-os/layout'
+import { computed, getCurrentInstance, inject, onScopeDispose, provide, shallowRef, useId, useSlots, type ShallowRef } from 'vue'
+import type { LayoutCore, ItemView, MenuEntry, MenuView, ZoneView } from 'gesture-os/layout'
 import { layoutKey } from 'gesture-os/layout/vue'
-import MContextMenuPanel from './MContextMenuPanel.vue'
+import MContextMenuPanel, { type MenuOpener, type OpenerSide } from './MContextMenuPanel.vue'
+import { densityAttr, useMastokDensity, type MastokDensity } from '../density'
+import { menuRowEndKey } from './shared'
 import { useMLayoutIcons, type MLayoutIconResolver } from './icons'
 import { useMLayoutTexts, type MLayoutTexts } from './texts'
 
@@ -76,8 +89,11 @@ const props = defineProps<{
   layout?: LayoutCore
   icons?: MLayoutIconResolver
   texts?: Partial<MLayoutTexts>
+  /** `compact`: the tighter measures of a mouse-driven application. Wins over the app's `createMastok({ density })`. */
+  density?: MastokDensity
 }>()
 const emit = defineEmits<{ open: []; close: [] }>()
+defineSlots<{ 'row-end'?: (props: { item: ItemView; entry: MenuEntry; menu: MenuView; focused: boolean }) => unknown }>()
 
 const layout: LayoutCore = props.layout ?? (inject(layoutKey, null) as LayoutCore)
 if (!layout) throw new Error('mastok/layout: give MContextMenu a layout (prop) or call provideLayout() in an ancestor')
@@ -90,6 +106,43 @@ const resolver = computed(() => resolverRef.value)
 
 const menu: ShallowRef<MenuView | null> = shallowRef(layout.menu.view())
 const root = shallowRef<HTMLElement | null>(null)
+
+const density = useMastokDensity(() => props.density)
+const slots = useSlots()
+provide(menuRowEndKey, { slot: () => slots['row-end'], menu: () => menu.value })
+
+/** The buttons of an item that Mastok drew (MMenuBar, MLayoutItem), the one in the menu's zone first. */
+function openerElement(id: string, zone: string | null): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>('[data-ml-item]')].filter((e) => e.dataset.mlItem === id && !e.closest('[inert]'))
+  return all.find((e) => e.dataset.mlZone === zone) ?? (zone === null ? (all[0] ?? null) : null)
+}
+/** Which side of its button a menu opens on, by the zone that holds the button. No zone known: below. */
+function sideFor(zone: ZoneView | undefined): OpenerSide {
+  if (!zone) return 'bottom'
+  if (zone.kind === 'rail' || zone.kind === 'launcher') return zone.side === 'left' ? 'right' : 'left'
+  return zone.side === 'bottom' ? 'top' : 'bottom'
+}
+const zoneOfMenu = computed(() => {
+  const m = menu.value
+  if (!m || m.item === null) return undefined
+  const id = m.zone ?? openerElement(m.item, null)?.dataset.mlZone ?? null
+  return id === null ? undefined : layout.view().zones.find((z) => z.id === id)
+})
+/** What the menu hangs from; none for a context menu, which stays at its point. */
+const opener = computed<MenuOpener | null>(() => {
+  const m = menu.value
+  if (!m || m.item === null) return null
+  const rect = m.anchor ?? openerElement(m.item, m.zone)?.getBoundingClientRect()
+  if (!rect) return null
+  return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, side: sideFor(zoneOfMenu.value) }
+})
+const rootAttrs = computed(() => ({
+  'data-mcm-source': menu.value?.source,
+  'data-mcm-root': '',
+  'data-mcm-anchored': opener.value ? '' : undefined,
+  'data-mcm-zone': opener.value ? zoneOfMenu.value?.kind : undefined,
+  'data-m-density': densityAttr(density.value),
+}))
 
 type SubmenuEntry = Extract<MenuEntry, { type: 'submenu' }>
 /** A submenu entry by id in a list, looking inside the open accordions too. */
@@ -190,12 +243,20 @@ const close = (): void => { clearTimer(); layout.menu.close() }
 /** Blur, outside press: ignored while the native picker is open. */
 const closeUnlessPicker = (): void => { if (pickerOpen) pickerDone(); else close() }
 
+/** A press on a button of the item this menu hangs from: gesture-os closes it on that tap (closing here would reopen it). */
+function onOpener(t: EventTarget | null): boolean {
+  const item = menu.value?.item
+  if (item === null || item === undefined || !(t instanceof Element)) return false
+  return t.closest<HTMLElement>('[data-ml-item]')?.dataset.mlItem === item
+}
 function onPointerDown(ev: Event): void {
-  if (!insideMenu(ev.target)) closeUnlessPicker()
+  if (!insideMenu(ev.target) && !onOpener(ev.target)) closeUnlessPicker()
 }
 function onKeyDown(ev: KeyboardEvent): void {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) { return }
   if (ev.key === 'Tab') { close(); return }
+  // Enter / Space on a control of a `row-end` slot that has the DOM focus is that control's
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target instanceof Element && insideMenu(ev.target) && ev.target.closest('.mcm-row__end')) return
   if ((ev.key === 'Enter' || ev.key === ' ') && openFocusedPicker()) { ev.preventDefault(); ev.stopPropagation(); return }
   if (layout.menu.key(ev.key)) { ev.preventDefault(); ev.stopPropagation() }
 }
