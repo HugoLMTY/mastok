@@ -24,6 +24,10 @@ npm install mastok@next gesture-os@next
 
 The `next` tag matters for both: the `latest` gesture-os on npm is older than what mastok 0.6 needs.
 
+To start from a project rather than from an empty folder, the [sandbox](https://gesture-os.com/docs/#/sandbox/panels~mastok) of the GestureOS reference writes a small
+Vite project with the blocks you tick (windows, layout, pages, presence, handoff, notes…), each drawn by its mastok
+component and wired to something to try, with the setup below already in place.
+
 Peer dependencies: `vue` ^3.5, `gesture-os` >=0.9.0-rc.7 <1, `anubis-ui` >=1.5.0 (optional).
 
 ## Consumer setup
