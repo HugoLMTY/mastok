@@ -13,6 +13,6 @@ export default {
     { kind: 'live', id: 'box', title: { en: 'Resize a box', fr: 'Redimensionner une boîte' }, note: { en: 'Drag the corner, or focus it and use the arrow keys.', fr: 'Tirez le coin, ou donnez-lui le focus et utilisez les flèches.' } },
     { kind: 'live', id: 'variants', title: { en: 'Corners and edge', fr: 'Coins et bord' } },
   ],
-  related: ['MFloat'],
+  related: ['MFloat', 'MSpacePage'],
   doc: 'float.md#mresizehandle',
 } satisfies ComponentPage
