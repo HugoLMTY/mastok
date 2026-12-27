@@ -169,6 +169,7 @@ Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
 | | |
 |---|---|
 | [Premiers pas](docs/getting-started.md) | Installer, thème, première fenêtre, langue |
+| [Bac à sable](https://gesture-os.com/docs/#/sandbox/panels~mastok) | Cochez les briques voulues et récupérez un projet de départ où chacune est dessinée par son composant mastok |
 | [Fenêtres](docs/float.md) | MFloat, obstacles, Échap, poignée |
 | [Layout](docs/layout.md) | Barre, colonne, bandeau, panneaux, feuille, menu contextuel |
 | [Accueil](docs/home.md) | Tuiles, pages, vue d'ensemble |
