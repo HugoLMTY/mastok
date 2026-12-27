@@ -156,4 +156,6 @@ Not shown before `data-gos-ready`; moves animate only with `data-gos-animate`; `
 `xy`: what the grip changes; `x` gives the `ew-resize` cursor and keeps only the horizontal arrows, `y` the reverse;
 MFloat passes `x` when only the width can change), `edge` (draws a short vertical bar on the parent's right edge instead of the corner arc: MFloat uses it while collapsed, where the grip changes the width only), `label`, `active`, `keyboard` (default true: arrows emit
 `nudge(dx, dy)`; MFloat turns it off because gesture-os handles pointer and arrows). The default `label` is the French
-`Redimensionner`: pass your own when using the grip alone.
+`Redimensionner`: pass your own when using the grip alone. When something else reads the pointer and the arc is only there to be
+seen, put it in a positioned `inert` box with `pointer-events: none` that has its parent's corner: `MSpacePage` does so for the
+[grip of its windows](space.md#mspacepage) on a touch screen.

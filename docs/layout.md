@@ -12,7 +12,8 @@ The menus that `gesture-os/layout` describes in JSON: dock, rail, strips, launch
 ## Setup
 
 ```ts
-import { createLayout, provideLayout } from 'gesture-os/layout/vue'
+import { createLayout } from 'gesture-os/layout'
+import { provideLayout } from 'gesture-os/layout/vue'
 import { providePanels } from 'gesture-os/panels/vue'
 import { MLayout, provideMLayoutIcons, pascalCase } from 'mastok/layout'
 import * as lucide from '@lucide/vue'
@@ -44,7 +45,7 @@ The overlay is `position: absolute; inset: 0; pointer-events: none` (put it in a
 - **Icons**: items name Lucide icons; the app resolves them (`provideMLayoutIcons(resolver)` or the `icons` prop). An unknown name shows the item's initials and warns once in development.
 - **Texts** follow the language and are replaceable: `provideMLayoutTexts({ collapseLabel: 'Collapse {zone}' })` or the `texts` prop (`MLAYOUT_DEFAULT_TEXTS`).
 - **Placement**: props `inset`, `rail-top`, `launcher-bottom`, `panel-defaults`, `panel-props`; CSS variables `--ml-inset-top|right|bottom|left` (default the safe area), `--ml-edge` (8px), `--ml-rail-top`, `--ml-rail-edge`, `--ml-launcher-bottom`, `--ml-launcher-lift`, `--ml-launcher-width`, `--ml-dock-h`, `--ml-dock-max`, `--ml-strip-max`, `--ml-sheet-max`, `--ml-lane-gap`.
-- Docks, strips and the sheet stack in a top or bottom lane (the dock nearest its edge); rails and launchers sit at the left or right (other sides are coerced). On narrow screens a launcher rises above a bottom dock. The sheet defines the panels it shows (hidden at first) and shows one at a time.
+- Docks, strips and the sheet stack in a top or bottom lane (the dock nearest its edge); rails and launchers sit at the left or right (other sides are coerced). The box of a dock or strip stays inside its host; towards the screen edge its shadow is clipped at the lane's distance from that edge. On narrow screens a launcher rises above a bottom dock. The sheet defines the panels it shows (hidden at first) and shows one at a time.
 - Motion (fade and slide, the launcher's fold, the cross-fade when the mode changes the items) honours `prefers-reduced-motion`. Touch targets are 44 px or more.
 
 - **Nothing jumps when a zone comes back** : a dock, rail, launcher, strip or sheet keeps its last content while it is hidden and while it opens, so going from nothing to something never passes through an empty row; when the content changes under an open zone (another panel in the sheet, another tool in a strip) the container's size follows over 0.3 s (`MLayoutSwap`, internal) and the content cross-fades. Reduced motion: no size animation.

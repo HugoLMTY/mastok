@@ -12,8 +12,8 @@
   - States are drawn by default (see the style block): source faded, target outlined and tinted, refusals greyed, grabbing
     cursor; short transitions, none under `prefers-reduced-motion`. Override with `[data-gos-dragging]`, `[data-gos-over]`, `[data-gos-refused]`.
 
-  Props    accept · holdMs · openDelayMs · ghost · ghostScale · scroll · gestures · disabled · tag (div)
-  Emits    start · over · open · drop · cancel   (an `MDragEvent`)
+  Props    accept · holdMs · openDelayMs · ghost · ghostScale · scroll · gestures · multiple · attach · priority · disabled · tag (div)
+  Emits    start · over · open · drop · cancel   (an `MDragEvent`) · hold-progress (an `MDragHoldEvent`)
   Slot     default `{ state }`
   Expose   state · canDrop · cancel
 -->
@@ -29,7 +29,7 @@ import { createDrag, type Drag, type DragInfo, type DragOverInfo, type DragTarge
 import type { Gestures } from 'gesture-os'
 import { mdragKey, type MDragState } from './context'
 import { dragPayload } from './payload'
-import type { MDragEvent } from './types'
+import type { MDragEvent, MDragHoldEvent } from './types'
 
 const props = withDefaults(
   defineProps<{
@@ -46,11 +46,17 @@ const props = withDefaults(
     scroll?: { zone?: number; speed?: number } | false
     /** The app's `Gestures` (the press machine is then shared: priorities, a virtual pointer). Default: a private one. */
     gestures?: Gestures
+    /** A finger that holds a source gathers others by tapping them. A function (the payloads) says whether `candidate` may join. Default false. */
+    multiple?: boolean | ((source: any, candidate: any) => boolean)
+    /** Attach the root to the `Gestures` (pointer events, Escape, blur). `false` when something else already feeds it. Default true. */
+    attach?: boolean
+    /** Priority of the drag's handlers on the `Gestures`. Default 10. */
+    priority?: number
     /** No drag starts (a drag in progress is cancelled). */
     disabled?: boolean
     tag?: string
   }>(),
-  { accept: undefined, holdMs: undefined, openDelayMs: undefined, ghost: undefined, ghostScale: undefined, scroll: undefined, gestures: undefined, disabled: false, tag: 'div' },
+  { accept: undefined, holdMs: undefined, openDelayMs: undefined, ghost: undefined, ghostScale: undefined, scroll: undefined, gestures: undefined, multiple: undefined, attach: undefined, priority: undefined, disabled: false, tag: 'div' },
 )
 
 const emit = defineEmits<{
@@ -59,6 +65,7 @@ const emit = defineEmits<{
   open: [e: MDragEvent]
   drop: [e: MDragEvent]
   cancel: [e: MDragEvent]
+  'hold-progress': [e: MDragHoldEvent]
 }>()
 
 defineSlots<{ default(props: { state: MDragState }): unknown }>()
@@ -80,7 +87,7 @@ function canDrop(source: unknown, target: unknown): boolean {
 
 const event = (e: DragInfo | DragOverInfo | DragTargetInfo | DragCancelInfo, extra: Partial<MDragEvent> = {}): MDragEvent => {
   const targetEl = ((e as DragTargetInfo).target ?? null) as HTMLElement | null
-  return { source: e.data, sourceEl: e.source, target: payloadOr(targetEl), targetEl, x: e.x, y: e.y, pointer: e.pointer, ...extra }
+  return { source: e.data, sourceEl: e.source, sources: e.items ?? [e.data], sourceEls: e.sources ?? [e.source], target: payloadOr(targetEl), targetEl, x: e.x, y: e.y, pointer: e.pointer, ...extra }
 }
 
 function reset() {
@@ -91,7 +98,29 @@ function reset() {
   state.pointer = null
 }
 
+/** `ghost` and `multiple` may be functions written inline: the core gets a stable one that calls the prop's current value. */
+const ghostOption = () => {
+  if (typeof props.ghost !== 'function') return props.ghost
+  return (source: HTMLElement): HTMLElement => (props.ghost as (s: HTMLElement) => HTMLElement)(source)
+}
+const multipleOption = () => {
+  if (typeof props.multiple !== 'function') return props.multiple
+  return (source: HTMLElement, candidate: HTMLElement): boolean => {
+    const may = props.multiple
+    if (typeof may !== 'function') return !!may
+    try {
+      return !!may(dragPayload(source), dragPayload(candidate))
+    } catch {
+      return false
+    }
+  }
+}
+
+/** An option changed during a drag: the controller is made again once the drag has ended. */
+let stale = false
+
 function build() {
+  stale = false
   const el = root.value
   if (!el || props.disabled) return
   drag.value = createDrag(el, {
@@ -99,10 +128,16 @@ function build() {
     accept: (src, dst) => canDrop(dragPayload(src), dragPayload(dst)),
     ...(props.holdMs !== undefined ? { holdMs: props.holdMs } : {}),
     ...(props.openDelayMs !== undefined ? { openDelayMs: props.openDelayMs } : {}),
-    ...(props.ghost !== undefined ? { ghost: props.ghost } : {}),
+    ...(props.ghost !== undefined ? { ghost: ghostOption()! } : {}),
     ...(props.ghostScale !== undefined ? { ghostScale: props.ghostScale } : {}),
     ...(props.scroll !== undefined ? { scroll: props.scroll } : {}),
     ...(props.gestures ? { gestures: props.gestures } : {}),
+    ...(props.multiple !== undefined ? { multiple: multipleOption()! } : {}),
+    ...(props.attach !== undefined ? { attach: props.attach } : {}),
+    ...(props.priority !== undefined ? { priority: props.priority } : {}),
+    onHoldProgress(e) {
+      emit('hold-progress', { source: payloadOr(e.source), sourceEl: e.source, progress: e.progress, phase: e.phase })
+    },
     onStart(e) {
       state.phase = 'dragging'
       state.source = e.data
@@ -123,16 +158,32 @@ function build() {
       const ev = event(e, { accepted: true })
       reset()
       emit('drop', ev)
+      rebuildIfStale()
     },
     onCancel(e) {
       const ev = event(e, { reason: e.reason })
       reset()
       emit('cancel', ev)
+      rebuildIfStale()
     },
   })
 }
 
+function rebuild() {
+  destroy()
+  build()
+}
+
+// Not at once: this runs inside the controller's own callback, and it must still swallow the click that follows the release.
+function rebuildIfStale() {
+  if (!stale) return
+  setTimeout(() => {
+    if (stale && state.phase === 'idle') rebuild()
+  })
+}
+
 function destroy() {
+  stale = false
   drag.value?.destroy()
   drag.value = null
   reset()
@@ -141,14 +192,27 @@ function destroy() {
 onMounted(build)
 onBeforeUnmount(destroy)
 
-// The options are read when the controller is made: a change makes a new one (a drag in progress is cancelled, as `destroy()` does).
+// The options are read when the controller is made: a change of their content makes a new one (never during a drag).
+// An equal object or a new function written inline in a template is not a change.
 watch(
-  () => [props.holdMs, props.openDelayMs, props.ghost, props.ghostScale, props.scroll, props.gestures, props.disabled],
+  [
+    () => props.holdMs,
+    () => props.openDelayMs,
+    () => (typeof props.ghost === 'function' ? 'own' : props.ghost),
+    () => props.ghostScale,
+    () => (props.scroll ? `${props.scroll.zone}/${props.scroll.speed}` : props.scroll),
+    () => (typeof props.multiple === 'function' ? 'rule' : props.multiple),
+    () => props.attach,
+    () => props.priority,
+    () => props.gestures,
+  ],
   () => {
-    destroy()
-    build()
+    if (state.phase === 'dragging') stale = true
+    else rebuild()
   },
 )
+// `disabled` cancels a drag in progress at once.
+watch(() => props.disabled, rebuild)
 
 provide(mdragKey, { state, canDrop, cancel: () => drag.value?.cancel(), drag: () => drag.value })
 

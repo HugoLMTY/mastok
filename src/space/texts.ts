@@ -41,7 +41,7 @@ export interface MSpaceTexts {
   show: string
   /** `aria-label` of the veil behind the drawer or a list (a press on it closes). */
   dismiss: string
-  /** `aria-label` of the corner grip drawn on a touch screen. */
+  /** `aria-label` of the corner grip drawn on a touch screen. The grip is a drawing (`inert`), so screen readers do not reach it. */
   resize: string
   /** `aria-label` of the button that puts a zone taken out of its window back in it; `{name}` is the window's name. */
   zoneHome: string

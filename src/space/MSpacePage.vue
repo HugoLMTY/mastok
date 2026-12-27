@@ -6,7 +6,7 @@
   - **The stage is gesture-os's.** `createSpaceStage(host, space, { frame, update, bar, edge })` makes one `div` per element, writes its position,
     size and `z-index`, listens to the pointers and asks `space.can` before every press: this component writes none of that. Its `frame` builds the
     skeleton of a window in plain DOM (a glass box with a bar, the body that receives the application, a surface for a window that is not mounted,
-    a chip, a place for the `window` slot and a corner grip) and returns the body; its `update` reads the attributes the stage wrote (`data-gos-mount`,
+    a chip, a place for the `window` slot and the place of the corner grip) and returns the body; its `update` reads the attributes the stage wrote (`data-gos-mount`,
     `data-gos-grab`, `data-gos-magnet`, `data-gos-max`, `data-gos-thumb`) and `space.can`. Vue draws the *content* of the bar, the controls and the
     slots by `<Teleport>` into those elements: **the node of an element is never moved nor made again** (an iframe or a canvas would reload).
   - **A window's frame**: the application's glyph (`MAppGlyph`, else a Lucide `app-window`), its name (`options.title`, else the definition's), the
@@ -51,7 +51,12 @@
   - **The look** is MFloat's family: glass, continuous corners, theme variables only. The front window has a stronger edge, a grabbed one a bigger
     shadow and no transition of its position, the window a grabbed one is stuck to (and the grabbed one) a ring of `--primary`, a maximised one no radius
     nor shadow, a `frozen` one a dimmed body with a "Paused" chip, an `unmounted` one its thumbnail (`--gos-space-thumb`) or its glyph and the same chip.
-    Cursors follow `data-gos-hover` on the stage. On a coarse pointer a resizable window shows a grip in its bottom right corner.
+    Cursors follow `data-gos-hover` on the stage.
+  - **The corner grip**: on a coarse pointer a resizable window shows `MResizeHandle`'s arc in its bottom right corner, concentric with the
+    window's own corner (radius and `corner-shape`, read on `.msp-grip`, which lies over the window's border box); with a mouse nothing is drawn.
+    It is a drawing only: `.msp-grip` is `inert` and takes no pointer event, so the stage's edges do the resizing and there is no second resize
+    path. It fades out and back in (`data-msp-off`: the window cannot be resized; or maximised); reduced motion: at once. An app that draws its
+    own grip hides this one with `.msp .msp-grip { display: none }`.
   - **Motion**: a layout that changes with no grab (profile, Auto / Perso, maximise, a window pushed away at a drop, open, close) glides (`transform`,
     `width`, `height`, 300 ms); the window in the hand has no transition. A window opens with a fade and a slight scale; a closed one leaves a ghost
     of its frame in its place for 200 ms (the stage removes the node at once). Reduced motion: no movement, no ghost, a fade at most.
@@ -166,7 +171,7 @@
         <Teleport v-if="f.over && $slots.window" :to="f.over">
           <slot name="window" :window="winOf(f)" :app="appOf(f)" />
         </Teleport>
-        <Teleport v-if="f.grip" :to="f.grip"><MFloatIcon name="move-diagonal-2" :size="16" /></Teleport>
+        <Teleport v-if="f.grip" :to="f.grip"><MResizeHandle :keyboard="false" :label="fillSpaceText(t.resize, nameOf(f))" /></Teleport>
         <Teleport v-if="f.label" :to="f.label">
           <Transition name="msp-held-fade">
             <div v-if="heldOf(f)" :key="f.held ?? ''" class="msp-held__fade">
@@ -324,6 +329,7 @@ import {
 } from 'gesture-os/space'
 import MAppGlyph from '../apps/MAppGlyph.vue'
 import { MFloatIcon } from '../icons'
+import MResizeHandle from '../MResizeHandle.vue'
 import MHandoffName from '../handoff/MHandoffName.vue'
 import MHandoffNotice from '../handoff/MHandoffNotice.vue'
 import MHandoffSpatial from '../handoff/MHandoffSpatial.vue'
@@ -555,8 +561,11 @@ function makeFrame(node: HTMLElement, placed: SpacePlaced): HTMLElement | void {
     const away = div('msp-away')
     const over = div('msp-over')
     const chip = div('msp-chip')
+    // The arc of MResizeHandle is teleported in there: a drawing only (`inert`: no focus, no name read; no pointer events, the stage's
+    // edges take the press).
     const grip = div('msp-grip')
-    grip.hidden = true
+    grip.setAttribute('inert', '')
+    grip.setAttribute('data-msp-off', '')
     win.append(bar, body, away, over, chip, grip)
     const label = div('msp-held')
     node.append(win, label)
@@ -679,7 +688,7 @@ function makeUpdate(node: HTMLElement, placed: SpacePlaced, s: Space): void {
     asked.add(placed.id)
     const can = s.can('max', placed.id)
     if (f.canMax !== can) f.canMax = can
-    if (f.grip) f.grip.hidden = !s.can('resize', placed.id)
+    if (f.grip) flag(f.grip, 'data-msp-off', !s.can('resize', placed.id))
   }
 }
 
@@ -1387,18 +1396,33 @@ defineExpose({
 .msp--bare .msp-over {
   inset: 0;
 }
-/* The corner grip of a window that can be resized, on a touch screen only; the stage's edges do the work. */
+/* The corner grip of a window that can be resized, on a touch screen only: MResizeHandle's arc, the stage's edges do the work. The box
+   lies exactly over the window's border box, with the same radius, border width and corner shape: that is what the arc reads on its parent
+   to stay concentric. It fades out, and back in, when the window stops or starts being resizable (`data-msp-off`) or is maximised. */
 .msp-grip {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
+  inset: -1px;
   z-index: 2;
   display: none;
-  color: var(--muted-foreground);
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  corner-shape: inherit;
   pointer-events: none;
+  transition:
+    opacity var(--msp-ms) var(--msp-ease),
+    visibility 0s;
+}
+.msp-grip[data-msp-off],
+.msp-node[data-gos-max] .msp-grip {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--msp-ms) var(--msp-ease),
+    visibility 0s linear var(--msp-ms);
 }
 @media (pointer: coarse) {
-  .msp-grip:not([hidden]) {
+  .msp-grip {
     display: block;
   }
   .msp {
@@ -1407,9 +1431,6 @@ defineExpose({
   .msp-bar__btn {
     width: 48px;
   }
-}
-.msp-node[data-gos-max] .msp-grip {
-  display: none !important;
 }
 
 /* ---- a zone taken out of its window (a dock, a column of the application's layout): the page's frame is a languette to carry it, the
@@ -1831,6 +1852,9 @@ defineExpose({
   .msp-body,
   .msp-away,
   .msp-chip__pill,
+  .msp-grip,
+  .msp-grip[data-msp-off],
+  .msp-node[data-gos-max] .msp-grip,
   .msp-zone__tab,
   .msp-zone__home,
   .msp-zone__btn,

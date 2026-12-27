@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0-rc.22 (2026-12-27)
+
+On a touch screen the grip of a `mastok/space` window is now Mastok's own arc, with corrections to drag and drop, the layout's dock box and the guides. Everything else of rc.21 below is unchanged.
+
+- Space: on a coarse pointer, a window of `MSpacePage` that can be resized shows the arc of `MResizeHandle` in its bottom right corner, concentric with the window's radius and `corner-shape`, instead of the `move-diagonal-2` arrow. It is a drawing only (`.msp-grip` is `inert`, no pointer events): the stage's edges still resize. It fades when the window stops or starts being resizable, or is maximised. Nothing changes with a mouse.
+- Space: an app that drew its own `MResizeHandle` in the `window` slot would now show two arcs. Keep one: remove yours, or hide the page's with `.msp .msp-grip { display: none }`. A rule that hid the arrow through `.msp-grip svg` now hides the arc.
+- Drag: `MDrag` makes its controller again only when an option's content changes, never during a drag: a change waits for the drag to end (`disabled` still acts at once). An option object or a function written inline in the template no longer cancels a drag in progress.
+- Drag: `MDrag` props `multiple`, `attach`, `priority`; event `hold-progress` (`MDragHoldEvent`); `MDragEvent` has `sources` and `sourceEls`.
+- Layout: the box of a dock or strip no longer sticks out of its host (8 px before). Its shadow towards the screen edge is clipped at the lane's distance from that edge.
+- Docs: `createLayout` is imported from `gesture-os/layout`; `setActive` of a space emits `budget`. A test checks that every `gesture-os` import written in `docs/` exists.
+- Docs: the guides and the catalogue pages describe the window grip, the box of a dock or strip, and `multiple` and `hold-progress` of `MDrag`.
+
 ## 0.6.0-rc.21 (2026-12-24)
 
 Experimental: the mouse crossing to a neighbour's screen, drawn. Everything else of rc.20 below is unchanged.
