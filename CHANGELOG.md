@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.23 (2026-12-28)
 
-Menu bar, menu buttons, a compact density and a layout the user arranges. The menu bar and menu buttons need a gesture-os with the `menubar` zone and `menu` items.
+Menu bar, menu buttons, a compact density, a layout the user arranges, and separators and spacers drawn as capsules. Needs gesture-os 0.9.0-rc.18 or later (the `menubar` zone, `menu` items in zones, zones that accept items, the `spacer` entry): the peer range is now `>=0.9.0-rc.18 <1`.
 
 - Layout: new `MMenuBar` draws a zone `kind: "menubar"`; `MLayout` draws it by itself (new prop `menubar`, `false` to place `MMenuBar` yourself). New text `menuBar`. See [docs/layout.md](docs/layout.md#menu-bar-and-menu-buttons).
 - Layout: `MContextMenu` hangs from the button that opened it (`menu.item`), flipping when there is no room; `--mcm-anchor-gap`; `data-mcm-anchored`, `data-mcm-zone`. Right click menus are unchanged.
