@@ -80,7 +80,9 @@ const declaration = computed(() => highlight(props.type.declaration, linkerFor(p
 const names = (refs: Record<string, TypeRef>) => Object.values(refs).some((ref) => ref.to === 'type' && ref.name === props.type.name)
 /** The components and the types that write this name. */
 const usedBy = computed(() => [
-  ...pages.filter((page) => names(api.components[page.name]?.refs ?? {})),
+  ...pages.filter((page) =>
+    [page.name, ...(page.functions ?? [])].some((name) => names(api.components[name]?.refs ?? api.functions[name]?.refs ?? {})),
+  ),
   ...types.filter((type) => type.name !== props.type.name && names(type.refs)),
 ])
 </script>

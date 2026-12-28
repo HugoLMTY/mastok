@@ -8,23 +8,35 @@
   <div
     ref="el"
     class="ml-launcher"
-    :class="[`ml-launcher--${side}`, { 'is-collapsed': collapsed, 'is-hidden': !zone.visible, 'is-focused': zone.focused }]"
-    :inert="!zone.visible"
+    :class="[`ml-launcher--${side}`, { 'is-collapsed': collapsed, 'is-hidden': !shown, 'is-focused': zone.focused, 'is-mla-taking': arrange.taking.value, 'is-mla-settling': arrange.settling.value }]"
+    :inert="!shown"
     role="group"
     :aria-label="zone.label ?? undefined"
-    v-bind="zoneAttrs"
+    v-bind="{ ...zoneAttrs, ...arrange.attrs.value }"
   >
     <div class="ml-launcher__fold" :class="{ 'is-open': !collapsed }" :inert="collapsed">
       <div class="ml-launcher__stack">
         <MLayoutGrip v-if="placeable" axis="y" tile />
-        <Transition name="ml-swap" mode="out-in">
+        <TransitionGroup v-if="arrange.on.value" tag="div" name="mla" move-class="mla-launcher-move" class="ml-launcher__cells">
+          <template v-for="block in blocks" :key="block.key">
+            <i v-if="block.type === 'place'" class="mla-place mla-place--launcher" :class="[{ 'is-over': block.over }, block.mark ? `mla-place--mark-${block.mark}` : '']" aria-hidden="true" />
+            <div v-else-if="block.type === 'mark'" :class="block.entry.type === 'spacer' ? 'ml-launcher__break' : 'ml-launcher__gap'">
+              <MLayoutMarkHandle :zone="zone.id" :entry="block.entry" />
+            </div>
+            <div v-else-if="block.type === 'row'" class="ml-launcher__row" role="group">
+              <MLayoutItem v-for="item in block.items" :key="item.id" :item="item" :zone="zone.id" variant="launcher" :icons="icons" />
+            </div>
+            <MLayoutItem v-else :item="block.item" :zone="zone.id" variant="launcher" :icons="icons" />
+          </template>
+        </TransitionGroup>
+        <Transition v-else name="ml-swap" mode="out-in">
           <div v-if="rows.length > 0" :key="signature" class="ml-launcher__cells">
             <template v-for="block in blocks" :key="block.key">
-              <i v-if="block.type === 'gap'" class="ml-launcher__gap" aria-hidden="true" />
+              <i v-if="block.type === 'mark'" :class="block.entry.type === 'spacer' ? 'ml-launcher__break' : 'ml-launcher__gap'" aria-hidden="true" />
               <div v-else-if="block.type === 'row'" class="ml-launcher__row" role="group">
                 <MLayoutItem v-for="item in block.items" :key="item.id" :item="item" :zone="zone.id" variant="launcher" :icons="icons" />
               </div>
-              <MLayoutItem v-else :item="block.item" :zone="zone.id" variant="launcher" :icons="icons" />
+              <MLayoutItem v-else-if="block.type === 'item'" :item="block.item" :zone="zone.id" variant="launcher" :icons="icons" />
             </template>
           </div>
         </Transition>
@@ -55,16 +67,19 @@
 
 <script setup lang="ts">
 import { computed, inject, ref, useId } from 'vue'
-import type { ItemView, ZoneView } from 'gesture-os/layout'
+import type { ItemView, LayoutMark, ZoneView } from 'gesture-os/layout'
 import { layoutKey, useLayoutZone } from 'gesture-os/layout/vue'
 import { MFloatIcon } from '../icons'
 import MLayoutGrip from './MLayoutGrip.vue'
 import MLayoutItem from './MLayoutItem.vue'
+import MLayoutMarkHandle from './MLayoutMarkHandle.vue'
 import type { MLayoutIconResolver } from './icons'
+import { useZoneArrange } from './useZoneArrange'
 import { fillLayoutText, useMLayoutTexts } from './texts'
 import { entriesSignature, itemsOfEntries, useRetainedEntries, zonePlaceKey } from './shared'
+import './capsules.css'
 
-type Block = { type: 'item'; key: string; item: ItemView } | { type: 'row'; key: string; items: ItemView[] } | { type: 'gap'; key: string }
+type Block = { type: 'item'; key: string; item: ItemView } | { type: 'row'; key: string; items: ItemView[] } | { type: 'mark'; key: string; entry: { type: 'separator' | 'spacer'; at?: number } } | { type: 'place'; key: string; over: boolean; mark?: LayoutMark }
 
 const props = defineProps<{ zone: ZoneView; icons?: MLayoutIconResolver }>()
 const zoneAttrs = computed(() => ({ 'data-ml-zone': props.zone.id }))
@@ -82,6 +97,8 @@ const collapsed = computed(() => props.zone.collapsible && props.zone.collapsed)
 /** The cells stay drawn while the launcher fades out, and are there when it comes back. */
 const rows = useRetainedEntries(() => props.zone.entries)
 const signature = computed(() => entriesSignature(rows.value))
+const arrange = useZoneArrange(layout, () => props.zone)
+const shown = computed(() => props.zone.visible || arrange.taking.value)
 
 /** The labelled items one under the other; the compact ones, and the items of a group, in one row. */
 const blocks = computed<Block[]>(() => {
@@ -92,10 +109,17 @@ const blocks = computed<Block[]>(() => {
     if (row && first) out.push({ type: 'row', key: `row-${first.id}`, items: row })
     row = null
   }
-  rows.value.forEach((entry, i) => {
-    if (entry.type === 'separator') {
+  const slots = arrange.rows(arrange.on.value ? props.zone.entries : rows.value)
+  slots.forEach((slot, i) => {
+    if (slot.place) {
       flush()
-      out.push({ type: 'gap', key: `gap-${i}` })
+      out.push({ type: 'place', key: slot.key, over: slot.over, mark: slot.mark })
+      return
+    }
+    const entry = slot.entry
+    if (entry.type === 'separator' || entry.type === 'spacer') {
+      flush()
+      out.push({ type: 'mark', key: slot.key, entry })
     } else if (entry.type === 'group') {
       flush()
       out.push({ type: 'row', key: `row-${entry.items[0]?.id ?? i}`, items: entry.items })
@@ -190,6 +214,9 @@ const toggleLabel = computed(() => {
 }
 .ml-launcher__gap {
   height: 0;
+}
+.ml-launcher__break {
+  flex: none;
 }
 .ml-launcher__row {
   display: flex;

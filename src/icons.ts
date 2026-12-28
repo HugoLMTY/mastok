@@ -242,6 +242,21 @@ export const ICONS = {
     ['path', { d: 'm2 2 20 20' }],
     ['path', { d: 'M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11' }],
   ],
+  'separator-horizontal': [
+    ['path', { d: 'm16 16-4 4-4-4' }],
+    ['path', { d: 'M3 12h18' }],
+    ['path', { d: 'm8 8 4-4 4 4' }],
+  ],
+  'unfold-vertical': [
+    ['path', { d: 'M12 22v-6' }],
+    ['path', { d: 'M12 8V2' }],
+    ['path', { d: 'M4 12H2' }],
+    ['path', { d: 'M10 12H8' }],
+    ['path', { d: 'M16 12h-2' }],
+    ['path', { d: 'M22 12h-2' }],
+    ['path', { d: 'm15 19-3 3-3-3' }],
+    ['path', { d: 'm15 5-3-3-3 3' }],
+  ],
   'pencil': [
     ['path', { d: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' }],
     ['path', { d: 'm15 5 4 4' }],
@@ -257,6 +272,17 @@ export const ICONS = {
   'reply': [
     ['path', { d: 'M20 18v-2a4 4 0 0 0-4-4H4' }],
     ['path', { d: 'm9 17-5-5 5-5' }],
+  ],
+  'layout-panel-left': [
+    ['rect', { width: 7, height: 18, x: 3, y: 3, rx: 1 }],
+    ['rect', { width: 7, height: 7, x: 14, y: 3, rx: 1 }],
+    ['rect', { width: 7, height: 7, x: 14, y: 14, rx: 1 }],
+  ],
+  'refresh-cw': [
+    ['path', { d: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8' }],
+    ['path', { d: 'M21 3v5h-5' }],
+    ['path', { d: 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16' }],
+    ['path', { d: 'M8 16H3v5' }],
   ],
 } satisfies Record<string, Shape[]>
 

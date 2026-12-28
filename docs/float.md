@@ -39,6 +39,7 @@ A floating window over a map or a 3D view, and its resize grip.
 | `open` | | `v-model:open`, mirrors the collapsed state; unbound, the panel rules |
 | `texts` | | partial `MFloatTexts` |
 | `place` | | `'page'` or `'view'`: the window may leave its host and be drawn on the page, see [A window that leaves its window](#a-window-that-leaves-its-window) |
+| `density` | | `comfortable` `compact`: wins over the app's choice, see [Compact density](density.md) |
 
 Events: `update:open`, `close` (after `panel.hide()`: the ✕, or the third quick Escape), `change` (moved, resized or reset, not on every drag frame), `refused` (gesture-os cut a move, resize or grow short: its `PanelRefusal`, see [Refused requests](#refused-requests)).
 Slots: default `{ state, sized }`; `actions` (buttons before the built-in ones: class `m-float__btn` + `v-bind="NO_DRAG"`);

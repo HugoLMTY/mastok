@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0-rc.23 (2026-12-28)
+
+Menu bar, menu buttons, a compact density, a layout the user arranges, and separators and spacers drawn as capsules. Needs gesture-os 0.9.0-rc.18 or later (the `menubar` zone, `menu` items in zones, zones that accept items, the `spacer` entry): the peer range is now `>=0.9.0-rc.18 <1`.
+
+- Layout: new `MMenuBar` draws a zone `kind: "menubar"`; `MLayout` draws it by itself (new prop `menubar`, `false` to place `MMenuBar` yourself). New text `menuBar`. See [docs/layout.md](docs/layout.md#menu-bar-and-menu-buttons).
+- Layout: `MContextMenu` hangs from the button that opened it (`menu.item`), flipping when there is no room; `--mcm-anchor-gap`; `data-mcm-anchored`, `data-mcm-zone`. Right click menus are unchanged.
+- Layout: new slot `row-end` of `MContextMenu`, at the end of every item and submenu row.
+- Layout: docks and rails show an item's `short` name; `menu` items there have `aria-haspopup`, `aria-expanded`, a corner mark and an open look; an item with no icon shows its name alone.
+- Layout: the user can arrange the layout. New prop `arrange` of `MLayout` and `useLayoutArrange`: tiles, menu bar titles and menu rows are dragged into the zones that `accepts` them (dashed places, `pin-off` badge when a tile is taken out), events `arranged`, option `place`. New prop `pin` of `MContextMenu` and `MLayoutPin` (`Shift+Enter` on a row). New `MLayoutArrangements` for named arrangements (needs a gesture-os with `createArrangements`). New texts, icons `layout-panel-left`, `refresh-cw`. Nothing changes without them. See [docs/layout.md](docs/layout.md#letting-the-user-arrange-the-layout).
+- Layout: docks, rails and the launcher draw the `spacer` entry of gesture-os (needs a gesture-os whose layout knows it). A rail or dock that `accepts` items is now drawn as rounded capsules, cut by spacers, with separators as hairlines inside them; other zones keep their look, a spacer being a longer gap. With arranging on, the person adds, drags and removes both: new `MLayoutMark`, props `layout` and `marks` of `MLayoutArrangements`, option `marks`, new texts and icons. `LayoutMove` is now `LayoutItemMove | LayoutMarkMove`: code that reads `move.item` must first check `move.mark === undefined`. New CSS variables `--ml-break`, `--ml-cap-radius`, `--ml-line-inset`, `--ml-mark-h`, `--ml-dock-tile-w`, class `ml-break-grow` for a spacer that stretches. See [docs/arrange.md](docs/arrange.md#separators-and-spacers).
+- Layout: in a dock, the corner mark of a menu button sits at the foot of its icon, not in the far corner of the tile.
+- New opt-in `compact` density (`createMastok({ density })`, prop `density` of `MLayout`, `MContextMenu`, `MMenuBar`, `MFloat`, `provideMastokDensity`, `useMastokDensity`), for a fine pointer only. Nothing changes without it.
+
 ## 0.6.0-rc.22 (2026-12-27)
 
 On a touch screen the grip of a `mastok/space` window is now Mastok's own arc, with corrections to drag and drop, the layout's dock box and the guides. Everything else of rc.21 below is unchanged.

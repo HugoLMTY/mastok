@@ -25,13 +25,17 @@ import { computed, provide } from 'vue'
 import type { ZoneView } from 'gesture-os/layout'
 import { useLayoutPlace } from 'gesture-os/layout/vue'
 import { zonePlaceKey } from './shared'
+import { densityAttr, useMastokDensity } from '../density'
 
 const props = defineProps<{ zone: ZoneView }>()
 const place = useLayoutPlace(() => props.zone.id)
+const density = useMastokDensity()
 /** Out when the page gave an element (the layout's own `out` follows the same place). */
 const out = computed(() => place.el.value !== null)
 const attrs = computed(() => ({
   'data-ml-place': props.zone.id,
+  // out of the window, the zone has no `.ml` above it to say the density
+  'data-m-density': out.value ? densityAttr(density.value) : undefined,
   'data-ml-place-at': out.value ? 'out' : 'home',
   'data-ml-place-gone': out.value && !props.zone.visible ? '' : undefined,
 }))

@@ -340,8 +340,46 @@ for (const { name, file } of publicComponents()) {
   components[name] = { ...entry, refs: refsOf(texts, scopeOf(sourceOf(file)), name) }
 }
 
-const api = { components, types: Object.fromEntries([...exported.values()].map((type) => [type.name, typePage(type)])) }
+// ---- functions with a page of their own
+
+const FUNCTIONS = ['useLayoutArrange', 'arrangeOf', 'createMastok', 'provideMastokDensity', 'useMastokDensity']
+
+/** The signature, the comment and the arguments (`@param`) of an exported function. */
+function functionEntry(name) {
+  const found = publicIndexes()
+    .flatMap(({ file }) => types.getExportsOfModule(types.getSymbolAtLocation(sourceOf(file))))
+    .find((symbol) => symbol.name === name)
+  if (!found) throw new Error(`api.json: no public function named ${name}`)
+  const declaration = targetOf(found).declarations[0]
+  const variable = ts.isVariableDeclaration(declaration)
+  const node = variable ? declaration.initializer : declaration
+  const source = declaration.getSourceFile()
+  const jsdoc = ts.getJSDocCommentsAndTags(variable ? declaration.parent.parent : declaration).filter(ts.isJSDoc).at(-1)
+  const textOf = (comment) => oneLine(ts.getTextOfJSDocComment(comment) ?? '')
+  const args = node.parameters.map((p) => ({
+    name: p.name.getText(),
+    type: inline(p.type),
+    ...(p.initializer && { default: inline(p.initializer) }),
+    required: !p.questionToken && !p.initializer,
+    doc: textOf(ts.getJSDocParameterTags(p)[0]?.comment),
+  }))
+  const signature = `${name}(${node.parameters.map(inline).join(', ')}): ${inline(node.type)}`
+  return {
+    doc: textOf(jsdoc?.comment),
+    signature,
+    args,
+    file: relative(root, pathOf(source)).split(sep).join('/'),
+    line: source.getLineAndCharacterOfPosition(declaration.getStart()).line + 1,
+    refs: refsOf([signature], scopeOf(source), name),
+  }
+}
+
+const api = {
+  components,
+  types: Object.fromEntries([...exported.values()].map((type) => [type.name, typePage(type)])),
+  functions: Object.fromEntries(FUNCTIONS.map((name) => [name, functionEntry(name)])),
+}
 
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, `${JSON.stringify(api, null, 1)}\n`)
-console.log(`api.json: ${Object.keys(components).length} components, ${Object.keys(api.types).length} types`)
+console.log(`api.json: ${Object.keys(components).length} components, ${Object.keys(api.types).length} types, ${FUNCTIONS.length} functions`)

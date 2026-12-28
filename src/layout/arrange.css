@@ -1,0 +1,166 @@
+/* The arranging of a layout (`arrange.ts`): the dashed place, the ghost, the room a zone gives itself while it can take. */
+
+/* An accepting zone can be reached in its gaps and a little around it while something that it takes is dragged. */
+.is-mla-taking {
+  pointer-events: auto !important;
+}
+.is-mla-taking::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+}
+.mla-place {
+  box-sizing: border-box;
+  border: 1.5px dashed color-mix(in srgb, var(--foreground) 45%, transparent);
+  border-radius: 14px;
+  pointer-events: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    flex-grow 0.24s ease,
+    max-width 0.24s ease,
+    opacity 0.2s ease;
+}
+.mla-place.is-over {
+  /* mixed with the text colour: a light primary alone does not show on a light panel */
+  border-color: color-mix(in srgb, var(--primary, var(--foreground)) 55%, var(--foreground));
+  background: color-mix(in srgb, var(--primary, var(--foreground)) 14%, transparent);
+}
+.mla-place--dock {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--ml-dock-tile-h, 52px);
+}
+.mla-place--rail {
+  width: var(--ml-rail-w, 56px);
+  height: var(--ml-rail-h, 52px);
+}
+.mla-place--launcher {
+  height: 44px;
+}
+.mla-enter-from,
+.mla-leave-to {
+  opacity: 0;
+}
+.mla-place--dock.mla-enter-from,
+.mla-place--dock.mla-leave-to {
+  flex-grow: 0;
+  max-width: 0;
+  border-width: 0;
+}
+.ml-item--dock.mla-enter-from,
+.ml-item--dock.mla-leave-to {
+  flex-grow: 0;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.mla-enter-active,
+.mla-leave-active {
+  transition: flex-grow 0.24s ease, max-width 0.24s ease, opacity 0.2s ease, border-width 0.24s ease;
+}
+.mla-launcher-move {
+  transition: transform 0.24s ease;
+}
+/* The frame of a drop: the zones do not move their own way, the ghost does. */
+.is-mla-settling *,
+.is-mla-settling .mla-enter-active,
+.is-mla-settling .mla-leave-active {
+  transition: none !important;
+}
+[data-mla-arriving] {
+  visibility: hidden;
+}
+[data-mla-source][data-gos-dragging] {
+  opacity: 0.35;
+}
+[data-mla-source] {
+  -webkit-touch-callout: none;
+}
+@media (pointer: fine) {
+  [data-m-density='compact'] .mla-place {
+    border-radius: 10px;
+  }
+  [data-m-density='compact'] .mla-place--dock {
+    height: var(--ml-dock-tile-h, 40px);
+  }
+  [data-m-density='compact'] .mla-place--rail {
+    width: var(--ml-rail-w, 44px);
+    height: var(--ml-rail-h, 40px);
+  }
+  [data-m-density='compact'] .mla-place--launcher {
+    height: 30px;
+  }
+}
+
+.mla-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--mcm-z, 2000010) + 10);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35), inset 0 0 0 1px color-mix(in srgb, var(--foreground) 16%, transparent);
+  color: var(--foreground);
+  font-size: 11px;
+  pointer-events: none;
+}
+.mla-ghost > .ml-item,
+.mla-ghost > .mmb__item {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.mla-ghost__name {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.mla-ghost__badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--destructive);
+  color: var(--destructive-foreground, #fff);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.mla-ghost.is-out .mla-ghost__badge {
+  opacity: 1;
+  transform: none;
+}
+.mla-ghost.is-leaving {
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease-in;
+  opacity: 0.2;
+}
+.mla-ghost.is-gone {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mla-place,
+  .mla-enter-active,
+  .mla-leave-active,
+  .mla-launcher-move,
+  .mla-ghost,
+  .mla-ghost__badge {
+    transition: none !important;
+  }
+}

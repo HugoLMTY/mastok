@@ -10,7 +10,7 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
 export const matches = computed(() => {
   const q = plain(query.value.trim())
   if (!q) return pages
-  return pages.filter((p) => plain(`${p.name} ${p.entry} ${tr(p.summary)}`).includes(q))
+  return pages.filter((p) => plain(`${p.name} ${p.functions?.join(' ') ?? ''} ${p.entry} ${tr(p.summary)}`).includes(q))
 })
 
 /** Types are only listed when searched for, by name. */

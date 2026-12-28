@@ -24,7 +24,7 @@ export const SCENES: Record<Entry, { scene: Component; score: Score }> = {
   layout: {
     scene: LayoutScene,
     score: score('MLayoutLauncher', `MLayout MLayoutDock MLayoutItem MLayoutRail MLayoutStrip MLayoutPanels MLayoutLauncher
-      MContextMenu MContextMenu:2 MLayoutSheet MLayoutSheet:2`),
+      MContextMenu MContextMenu:2 MMenuBar MLayoutSheet MLayoutSheet:2`),
   },
   pages: { scene: PagesScene, score: score('MPages:3', 'MPages MPages:2 MPages:3 MPagesNav MPagesNav:2 MPagesNav:3') },
   home: {

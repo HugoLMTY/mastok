@@ -29,6 +29,37 @@ export interface MLayoutTexts {
   zone: string
   /** `aria-label` of a context menu with no title. */
   contextMenu: string
+  /** `aria-label` of a menu bar whose zone has no label. */
+  menuBar: string
+  /** The pin button of a menu row: its tooltip when the item is in no zone, and when it is pinned. */
+  pin: string
+  unpin: string
+  /** Its `aria-label`; `{title}` is the item's label. */
+  pinLabel: string
+  /** Separators and spacers: their names, `MLayoutMark`, and the row of `MLayoutArrangements`. */
+  markSeparator: string
+  markSpacer: string
+  addSeparator: string
+  addSpacer: string
+  addMarks: string
+  markRemove: string
+  /** `aria-label` of MLayoutArrangements, of its tabs and of the button that opens its panel. */
+  arrangements: string
+  /** The field that saves the screen under a new name, and its button. */
+  arrangementName: string
+  arrangementSave: string
+  /** The name given when the field is left empty; `{n}` is a number. */
+  arrangementDefaultName: string
+  /** `{title}` is the arrangement's name in the next four. */
+  arrangementRename: string
+  arrangementUpdate: string
+  arrangementRemove: string
+  arrangementRemoved: string
+  undo: string
+  /** Said of the active arrangement when the screen no longer matches it. */
+  arrangementChanged: string
+  /** The row that brings back the screen as it was before an arrangement was chosen. */
+  arrangementDraft: string
 }
 
 export const LAYOUT_DEFAULT_TEXTS: MLayoutTexts = {
@@ -47,6 +78,27 @@ export const LAYOUT_DEFAULT_TEXTS: MLayoutTexts = {
   detachLabel: 'Sortir {zone} de la fenêtre',
   zone: 'le menu',
   contextMenu: 'Menu contextuel',
+  menuBar: 'Barre de menus',
+  pin: 'Épingler',
+  unpin: 'Retirer l\'épingle',
+  pinLabel: 'Épingler {title}',
+  markSeparator: 'Séparateur',
+  markSpacer: 'Espace',
+  addSeparator: 'Ajouter un séparateur',
+  addSpacer: 'Ajouter un espace',
+  addMarks: 'Ajouter',
+  markRemove: 'Retirer',
+  arrangements: 'Dispositions',
+  arrangementName: 'Nom de la disposition',
+  arrangementSave: 'Enregistrer',
+  arrangementDefaultName: 'Disposition {n}',
+  arrangementRename: 'Renommer {title}',
+  arrangementUpdate: 'Mettre à jour {title} avec l\'écran',
+  arrangementRemove: 'Supprimer {title}',
+  arrangementRemoved: '« {title} » supprimée',
+  undo: 'Annuler',
+  arrangementChanged: 'modifiée',
+  arrangementDraft: 'Disposition non enregistrée',
 }
 
 /** The French table (the same as `LAYOUT_DEFAULT_TEXTS`). */
@@ -69,6 +121,27 @@ export const MLAYOUT_TEXTS_EN: MLayoutTexts = {
   detachLabel: 'Take {zone} out of the window',
   zone: 'the menu',
   contextMenu: 'Context menu',
+  menuBar: 'Menu bar',
+  pin: 'Pin',
+  unpin: 'Unpin',
+  pinLabel: 'Pin {title}',
+  markSeparator: 'Separator',
+  markSpacer: 'Space',
+  addSeparator: 'Add a separator',
+  addSpacer: 'Add a space',
+  addMarks: 'Add',
+  markRemove: 'Remove',
+  arrangements: 'Arrangements',
+  arrangementName: 'Arrangement name',
+  arrangementSave: 'Save',
+  arrangementDefaultName: 'Arrangement {n}',
+  arrangementRename: 'Rename {title}',
+  arrangementUpdate: 'Update {title} with the screen',
+  arrangementRemove: 'Remove {title}',
+  arrangementRemoved: 'Removed “{title}”',
+  undo: 'Undo',
+  arrangementChanged: 'changed',
+  arrangementDraft: 'Unsaved arrangement',
 }
 
 const MLAYOUT_TEXTS_BY: Record<MastokLocale, MLayoutTexts> = { fr: MLAYOUT_TEXTS_FR, en: MLAYOUT_TEXTS_EN }
@@ -88,6 +161,6 @@ export function useMLayoutTexts(own?: () => Partial<MLayoutTexts> | undefined): 
   return computed(() => ({ ...(MLAYOUT_TEXTS_BY[locale.value]), ...(provided ? toValue(provided) : {}), ...(own?.() ?? {}) }))
 }
 
-/** `{zone}` and `{title}` → their values. */
-export const fillLayoutText = (text: string, values: { zone?: string; title?: string }): string =>
-  text.replaceAll('{zone}', values.zone ?? '').replaceAll('{title}', values.title ?? '').replace(/\s+/g, ' ').trim()
+/** `{zone}`, `{title}` and `{n}` → their values. */
+export const fillLayoutText = (text: string, values: { zone?: string; title?: string; n?: number }): string =>
+  text.replaceAll('{zone}', values.zone ?? '').replaceAll('{title}', values.title ?? '').replaceAll('{n}', String(values.n ?? '')).replace(/\s+/g, ' ').trim()

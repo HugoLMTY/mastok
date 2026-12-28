@@ -1,6 +1,6 @@
 <template>
   <article class="s-page">
-    <p class="s-label">{{ entryOf(page.entry).path }}<template v-if="page.kind === 'directive'"> · {{ t.directive }}</template></p>
+    <p class="s-label">{{ entryOf(page.entry).path }}<template v-if="page.kind !== 'component'"> · {{ page.kind === 'directive' ? t.directive : t.functions }}</template></p>
     <h1>{{ page.name }}</h1>
     <p class="s-lead"><Inline :text="tr(page.summary)" /></p>
 
@@ -14,6 +14,7 @@
     </section>
 
     <ApiSection v-if="entry" :entry="entry" :name="page.name" />
+    <FunctionSection v-if="page.kind === 'function'" :page="page" />
 
     <section v-if="related.length" class="s-related">
       <h2>{{ t.related }}</h2>
@@ -50,6 +51,7 @@ import { ExternalLink } from '@lucide/vue'
 import ApiSection from './ApiSection.vue'
 import CopyButton from './CopyButton.vue'
 import DemoCard from './DemoCard.vue'
+import FunctionSection from './FunctionSection.vue'
 import Inline from './Inline.vue'
 import { highlight } from './highlight'
 import { t, tr } from './i18n'

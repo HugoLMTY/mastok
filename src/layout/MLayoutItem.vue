@@ -11,6 +11,10 @@
   `cancelled: true` on Escape or pointercancel. A press that did not move taps on `click`; a drag never taps. With a DOM layout
   nothing is emitted here, so a stream is never doubled.
 
+  A dock or rail tile says the item's `short` name when it has one (the label stays in the tooltip and `aria-label`); a
+  launcher row says the label. A `menu` item carries `aria-haspopup`, a small corner mark, and its open look while its menu
+  is open. An item with no icon (a zone with `accepts`) is its name alone, centred, two lines at most.
+
   Props
   - item (an ItemView) zone (the zone id it is used in)
   - variant `dock` (icon over label, equal columns) · `rail` (icon over label, a glass tile) · `launcher` (a labelled row,
@@ -36,6 +40,8 @@
         'is-focused': item.focused,
         'is-modified': item.modified,
         'is-solid': solid,
+        'ml-item--menu': isMenu,
+        'ml-item--text': !hasIcon,
         'ml-item--drag': isHandle,
       },
     ]"
@@ -44,6 +50,7 @@
     :aria-label="ariaLabel"
     :aria-pressed="pressed"
     :aria-expanded="expanded"
+    :aria-haspopup="isMenu ? 'menu' : undefined"
     :aria-keyshortcuts="item.key ? keyAria(item.key) : undefined"
     :title="itemTitle(item)"
     v-bind="dataAttrs"
@@ -53,14 +60,16 @@
     @pointerup="onPointerUp"
     @pointercancel="onPointerCancel"
   >
-    <span class="ml-item__icon">
+    <span v-if="hasIcon" class="ml-item__icon">
       <SlotRender v-if="iconSlot" :slot="iconSlot" :args="{ item, active: item.active, size: iconSize }" />
       <MLayoutIcon v-else :name="item.icon" :label="item.label" :size="iconSize" :stroke-width="1.9" :icons="icons" />
       <i v-if="item.modified" class="ml-item__dot" aria-hidden="true" />
     </span>
-    <span v-if="showLabel" class="ml-item__label">{{ item.label }}</span>
+    <i v-if="!hasIcon && item.modified" class="ml-item__dot" aria-hidden="true" />
+    <span v-if="showLabel" class="ml-item__label">{{ name }}</span>
     <b v-if="item.badge !== null" class="ml-item__badge" :style="badgeStyle">{{ item.badge }}</b>
     <i v-if="variant === 'launcher' && !compact" class="ml-item__state" aria-hidden="true" />
+    <i v-if="isMenu" class="ml-item__menu" aria-hidden="true" />
   </button>
 </template>
 
@@ -69,6 +78,7 @@ import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import type { ItemView } from 'gesture-os/layout'
 import { layoutKey, useLayoutItem } from 'gesture-os/layout/vue'
 import SlotRender from './SlotRender'
+import { arrangeOf } from './arrange'
 import { MLayoutIcon, type MLayoutIconResolver } from './icons'
 import { useMLayoutTexts } from './texts'
 import { itemTitle, keyAria, launcherActiveKey, layoutSlotsKey, tintOf } from './shared'
@@ -95,7 +105,11 @@ const iconSlot = computed(() => slots?.icon)
 
 /** Compact items are icon only (the label is the tooltip and the aria-label), unless armed: then they say it. */
 const compact = computed(() => props.item.compact && !props.item.armed)
-const showLabel = computed(() => !compact.value)
+const hasIcon = computed(() => props.item.icon !== '')
+const showLabel = computed(() => !compact.value || !hasIcon.value)
+/** The visible name: `short` on tiles; a launcher row has the room for the label, and an armed item says its question. */
+const name = computed(() => (props.item.armed || (props.variant === 'launcher' && !compact.value) ? props.item.label : (props.item.short ?? props.item.label)))
+const isMenu = computed(() => props.item.type === 'menu')
 const iconSize = computed(() => props.size ?? (props.variant === 'dock' ? 21 : props.variant === 'launcher' ? (compact.value ? 18 : 16) : 19))
 const activeLook = inject(launcherActiveKey, null)
 /** An active item is a solid fill; an armed one too (it says « Confirmer ? »). A launcher can show an active item as
@@ -117,6 +131,8 @@ const dataAttrs = computed(() => ({
   'data-active': props.item.active ? '' : undefined,
   'data-armed': props.item.armed ? '' : undefined,
   'data-focused': props.item.focused ? '' : undefined,
+  // the user may pick it up (nothing when the layout is not being arranged)
+  ...arrangeOf(layout)?.sourceAttrs(props.item.id, props.zone),
 }))
 const ariaLabel = computed(() => {
   let label = props.item.ariaLabel ?? props.item.label   // the spoken name, when the spec gives one
@@ -226,7 +242,9 @@ function onClick(e: MouseEvent) {
     if (ownsDrag.value) layout.emit(props.item.id, 'tap', { source: (e as PointerEvent).pointerType === 'touch' ? 'touch' : 'mouse', zone: props.zone, at: { x: e.clientX, y: e.clientY } })
     return
   }
-  layout.emit(props.item.id, 'tap', { source: 'key', zone: props.zone })
+  // a menu hangs from this button, so it is told where it is
+  const r = isMenu.value ? el.value?.getBoundingClientRect() : undefined
+  layout.emit(props.item.id, 'tap', { source: 'key', zone: props.zone, ...(r ? { anchor: { x: r.left, y: r.top, width: r.width, height: r.height } } : {}) })
 }
 </script>
 
@@ -477,6 +495,108 @@ function onClick(e: MouseEvent) {
 }
 .ml-item--launcher.is-armed .ml-item__icon {
   background: transparent;
+}
+
+/* ---- a menu button: a corner mark, and a ground while open where the look is not solid ---- */
+.ml-item__menu {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-bottom: 5px solid currentColor;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.ml-item--launcher .ml-item__menu {
+  right: 3px;
+  bottom: 3px;
+}
+/* A dock tile is a wide column: in its corner the mark reads as the next tile's. It sits at the icon's foot instead. */
+.ml-item--dock:not(.ml-item--text) .ml-item__menu {
+  top: calc(50% - 2px);
+  right: auto;
+  bottom: auto;
+  left: calc(50% + 12px);
+}
+.ml-item--dock:not(.ml-item--text):not(:has(.ml-item__label)) .ml-item__menu {
+  top: calc(50% + 5px);
+}
+.ml-item--menu.is-active:not(.is-solid) {
+  background: var(--muted);
+}
+/* ---- no icon: the name alone ---- */
+.ml-item--text {
+  justify-content: center;
+}
+.ml-item--text .ml-item__label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.ml-item--launcher.ml-item--text .ml-item__label {
+  flex: 0 1 auto;
+}
+
+/* ---- compact density (asked for, a fine pointer only): the app's `--ml-*` sizes still win ---- */
+@media (pointer: fine) {
+  [data-m-density='compact'] .ml-item--dock {
+    gap: 1px;
+    height: var(--ml-dock-tile-h, 40px);
+    border-radius: 10px;
+  }
+  [data-m-density='compact'] .ml-item--dock .ml-item__label {
+    font-size: 10px;
+  }
+  [data-m-density='compact'] .ml-item--dock:not(.ml-item--text) .ml-item__menu {
+    top: calc(50% - 3px);
+    left: calc(50% + 10px);
+  }
+  [data-m-density='compact'] .ml-item--dock:not(.ml-item--text):not(:has(.ml-item__label)) .ml-item__menu {
+    top: calc(50% + 3px);
+  }
+  [data-m-density='compact'] .ml-item--rail {
+    gap: 1px;
+    width: var(--ml-rail-w, 44px);
+    min-height: var(--ml-rail-h, 40px);
+    padding: 3px 1px;
+  }
+  [data-m-density='compact'] .ml-item--rail:where(.ml-item--glass) {
+    border-radius: 10px;
+  }
+  [data-m-density='compact'] .ml-item--rail.ml-item--compact {
+    min-height: var(--ml-rail-h-compact, calc(var(--ml-rail-h, 40px) - 6px));
+  }
+  /* a narrow tile's name reaches its bottom corners: the menu mark goes up */
+  [data-m-density='compact'] .ml-item--rail .ml-item__menu {
+    top: 3px;
+    right: 3px;
+    bottom: auto;
+    border-left-width: 4px;
+    border-top: 4px solid currentColor;
+    border-bottom: 0;
+  }
+  [data-m-density='compact'] .ml-item--dock .ml-item__icon svg,
+  [data-m-density='compact'] .ml-item--rail .ml-item__icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  [data-m-density='compact'] .ml-item--launcher {
+    height: 30px;
+    gap: 8px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+  [data-m-density='compact'] .ml-item--launcher:not(.ml-item--compact) .ml-item__icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
