@@ -11,6 +11,7 @@ export default {
   importLine: "import { MLayoutDock } from 'mastok/layout'",
   demos: [
     { kind: 'live', id: 'sides', title: { en: 'Top and bottom', fr: 'En haut et en bas' } },
+    { kind: 'live', id: 'menu', title: { en: 'A menu button', fr: 'Un bouton de menu' }, note: { en: 'Press the button with the corner mark: it opens its menu. It shows its short name, and the full name in its tooltip.', fr: 'Appuyez sur le bouton marqué d’un coin : il ouvre son menu. Il affiche son nom court, et le nom complet dans son infobulle.' } },
   ],
   related: ['MLayout', 'MLayoutItem', 'MLayoutStrip'],
   doc: 'layout.md#renderers-and-items',
