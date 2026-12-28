@@ -39,7 +39,31 @@ export const itemsOfEntries = (entries: readonly EntryView[]): ItemView[] =>
 
 /** A fingerprint of which items a zone shows, in which order: it changes with a mode, not with a state. */
 export const entriesSignature = (entries: readonly EntryView[]): string =>
-  entries.map((e) => (e.type === 'item' ? e.item.id : e.type === 'group' ? `[${e.items.map((i) => i.id).join(',')}]` : '|')).join(' ')
+  entries.map((e) => (e.type === 'item' ? e.item.id : e.type === 'group' ? `[${e.items.map((i) => i.id).join(',')}]` : e.type === 'spacer' ? '~' : '|')).join(' ')
+
+/**
+ * A key per entry. A mark is named after its kind and the item that follows it, not after `at`: its index changes when
+ * something is put before it, and a mark drawn anew would open its room a second time.
+ */
+export function entryKeys(entries: readonly EntryView[]): string[] {
+  const seen = new Map<string, number>()
+  const keys: string[] = new Array<string>(entries.length)
+  let following = 'end'
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i]!
+    let key: string
+    if (e.type === 'item') key = following = e.item.id
+    else if (e.type === 'group') { following = e.items[0]?.id ?? String(i); key = `g${following}` }
+    else {
+      const base = `${e.type}>${following}`
+      const n = seen.get(base) ?? 0
+      seen.set(base, n + 1)
+      key = n === 0 ? base : `${base}>${n}`
+    }
+    keys[i] = key
+  }
+  return keys
+}
 
 export const isMac = (): boolean => {
   if (typeof navigator === 'undefined') return false
@@ -86,6 +110,16 @@ export function tintOf(color: string | null): Tint {
   if (known) return known
   if (!/^[a-z][a-z0-9-]*$/.test(color)) return PRIMARY_TINT
   return { fill: `var(--${color})`, ink: `var(--${color}-foreground, var(--primary-foreground))` }
+}
+
+/** Is this row (or entry) the break between two capsules? */
+export const isBreak = (row: { place?: boolean; mark?: string; entry?: EntryView } | undefined): boolean =>
+  !!row && (row.place ? row.mark === 'spacer' : row.entry?.type === 'spacer')
+
+/** Where a drawn row stands in its capsule: the classes of its piece of glass. A break has none. */
+export function capClasses(rows: readonly { place?: boolean; mark?: string; entry?: EntryView }[], i: number): Record<string, boolean> | null {
+  if (isBreak(rows[i])) return null
+  return { 'ml-cap': true, 'is-first': i === 0 || isBreak(rows[i - 1]), 'is-last': i === rows.length - 1 || isBreak(rows[i + 1]) }
 }
 
 export const sideAxis = (zone: ZoneView): 'x' | 'y' => (zone.side === 'left' || zone.side === 'right' ? 'x' : 'y')

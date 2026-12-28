@@ -1,0 +1,393 @@
+/*
+ * Separators and spacers, and the capsules of a zone that accepts items (`MLayoutDock`, `MLayoutRail`). Such a zone is
+ * not one pane of glass nor one per tile: each entry draws its own piece (`.ml-cap`, rounded at `is-first` / `is-last`),
+ * and the pieces that touch read as one capsule. A spacer draws none, so the glass is cut there. The entries stay flat
+ * siblings, so splitting or joining capsules never moves a tile into another parent.
+ *
+ * --ml-break (22px)       the empty space of a spacer
+ * --ml-cap-radius         the corners of a capsule (rail 14px, dock 18px)
+ * --ml-line-inset (8px)   how far a separator's line stays from the edges of a rail's capsule
+ * .ml-break-grow          on an ancestor: a spacer also takes the room left in its zone
+ */
+.ml-dock--caps,
+.ml-rail--caps {
+  isolation: isolate;
+}
+.ml-cap {
+  position: relative;
+  --ml-cap-in: 0px;
+}
+/* Painted in the zone's own stacking context, so under every tile: no piece blurs the active fill of the one before. */
+.ml-cap::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--ml-cap-in);
+  box-sizing: border-box;
+  pointer-events: auto;
+  border: 0 solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  box-shadow: var(--glass-shadow, 0 12px 32px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.07));
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px) saturate(160%) brightness(0.72));
+  backdrop-filter: var(--glass-filter, blur(18px) saturate(160%) brightness(0.72));
+  transition: border-radius 0.2s ease;
+}
+.ml-rail__slot-in.ml-cap::before {
+  corner-shape: squircle;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ml-cap::before {
+    background: var(--card);
+  }
+}
+.ml-cap > * {
+  pointer-events: auto;
+}
+
+/*
+ * Where two pieces join, each box runs 48px past the joint and is clipped there: its edge highlight and its shadow are
+ * then those of a long pane, and nothing shows across the joint. The shadow keeps 48px on the free sides.
+ */
+.ml-rail__slot-in.ml-cap {
+  --ml-cap-in: 16px;
+  --ml-cap-r: 14px;
+  padding-inline: 17px;
+}
+.ml-rail__slot-in.ml-cap::before {
+  top: calc(var(--ml-cap-in) - 48px);
+  bottom: calc(var(--ml-cap-in) - 48px);
+  border-inline-width: 1px;
+  clip-path: inset(48px -48px);
+}
+.ml-rail__slot-in.ml-cap.is-first {
+  padding-top: 17px;
+}
+.ml-rail__slot-in.ml-cap.is-first::before {
+  top: var(--ml-cap-in);
+  border-top-width: 1px;
+  border-top-left-radius: var(--ml-cap-radius, var(--ml-cap-r));
+  border-top-right-radius: var(--ml-cap-radius, var(--ml-cap-r));
+  clip-path: inset(-48px -48px 48px);
+}
+.ml-rail__slot-in.ml-cap.is-last {
+  padding-bottom: 17px;
+}
+.ml-rail__slot-in.ml-cap.is-last::before {
+  bottom: var(--ml-cap-in);
+  border-bottom-width: 1px;
+  border-bottom-left-radius: var(--ml-cap-radius, var(--ml-cap-r));
+  border-bottom-right-radius: var(--ml-cap-radius, var(--ml-cap-r));
+  clip-path: inset(48px -48px -48px);
+}
+.ml-rail__slot-in.ml-cap.is-first.is-last::before {
+  clip-path: none;
+}
+/* a continuous corner reads tighter than a circular one of the same radius */
+@supports (corner-shape: squircle) {
+  .ml-rail__slot-in.ml-cap {
+    --ml-cap-r: 18px;
+  }
+}
+/* The tiles of a capsule touch and fill its width; only the capsule's own ends are round. */
+.ml-rail__slot-in.ml-cap .ml-item--rail,
+.ml-rail__slot-in.ml-cap .ml-rail__group > .ml-item {
+  border-radius: 0;
+}
+.ml-rail__slot-in.ml-cap.is-first > .ml-item--rail,
+.ml-rail__slot-in.ml-cap.is-first .ml-rail__group > .ml-item:first-child {
+  border-top-left-radius: calc(var(--ml-cap-radius, var(--ml-cap-r)) - 1px);
+  border-top-right-radius: calc(var(--ml-cap-radius, var(--ml-cap-r)) - 1px);
+  corner-shape: squircle;
+}
+.ml-rail__slot-in.ml-cap.is-last > .ml-item--rail,
+.ml-rail__slot-in.ml-cap.is-last .ml-rail__group > .ml-item:last-child {
+  border-bottom-left-radius: calc(var(--ml-cap-radius, var(--ml-cap-r)) - 1px);
+  border-bottom-right-radius: calc(var(--ml-cap-radius, var(--ml-cap-r)) - 1px);
+  corner-shape: squircle;
+}
+
+.ml-dock__row.ml-dock__row--caps {
+  gap: 0;
+  align-items: stretch;
+}
+.ml-cap--dock {
+  display: flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  transition:
+    padding 0.24s ease,
+    flex-grow 0.24s ease,
+    flex-basis 0.24s ease,
+    max-width 0.24s ease,
+    opacity 0.2s ease;
+}
+.ml-cap--dock.ml-cap--tile {
+  flex: 1 1 0;
+}
+.ml-cap--dock.ml-cap {
+  /* the pad of a dock plus the pixel its border takes: the dock is as high as one pane of glass */
+  padding: calc(var(--ml-dock-pad, 4px) + 1px) 0 calc(var(--ml-dock-pad, 4px) + 1px) var(--ml-dock-gap, 2px);
+}
+.ml-cap--dock > .ml-item,
+.ml-cap--dock > .ml-dock__group > .ml-item {
+  flex: 1 1 0;
+}
+.ml-cap--dock::before {
+  left: -48px;
+  right: -48px;
+  border-block-width: 1px;
+  clip-path: inset(-48px 48px);
+}
+.ml-cap--dock.ml-cap.is-first {
+  padding-left: calc(var(--ml-dock-pad, 4px) + 1px);
+}
+.ml-cap--dock.is-first::before {
+  left: 0;
+  border-left-width: 1px;
+  border-top-left-radius: var(--ml-cap-radius, 18px);
+  border-bottom-left-radius: var(--ml-cap-radius, 18px);
+  clip-path: inset(-48px 48px -48px -48px);
+}
+.ml-cap--dock.ml-cap.is-last {
+  padding-right: calc(var(--ml-dock-pad, 4px) + 1px);
+}
+.ml-cap--dock.is-last::before {
+  right: 0;
+  border-right-width: 1px;
+  border-top-right-radius: var(--ml-cap-radius, 18px);
+  border-bottom-right-radius: var(--ml-cap-radius, 18px);
+  clip-path: inset(-48px -48px -48px 48px);
+}
+.ml-cap--dock.is-first.is-last::before {
+  clip-path: none;
+}
+
+/* ---- the marks ---- */
+.ml-dock__break {
+  flex: 0 0 var(--ml-break, 22px);
+  align-self: stretch;
+}
+.ml-dock__row > .ml-dock__break {
+  transition: flex-basis 0.24s ease, flex-grow 0.24s ease, max-width 0.24s ease;
+}
+/* In an arranged dock the pieces come and go, not the tiles in them. */
+.ml-dock__row > :is(.ml-cap--dock, .ml-cap--dock.ml-cap).mla-enter-from,
+.ml-dock__row > :is(.ml-cap--dock, .ml-cap--dock.ml-cap).mla-leave-to,
+.ml-dock__row > .ml-dock__break.mla-enter-from,
+.ml-dock__row > .ml-dock__break.mla-leave-to {
+  flex-grow: 0;
+  flex-basis: 0;
+  padding-inline: 0;
+  opacity: 0;
+}
+/* a break keeps no max-width to go to 0: from `none` it would close at once */
+.ml-dock__row > :is(.ml-cap--dock, .ml-cap--dock.ml-cap).mla-enter-from,
+.ml-dock__row > :is(.ml-cap--dock, .ml-cap--dock.ml-cap).mla-leave-to {
+  max-width: 0;
+}
+.ml-rail__break {
+  height: var(--ml-break, 22px);
+}
+/* In a rail of tiles (not accepting) the break is the whole distance: the gaps around it are taken back. */
+.ml-rail:not(.ml-rail--caps) .ml-rail__slot--break {
+  margin-bottom: 0;
+}
+.ml-rail:not(.ml-rail--caps) .ml-rail__slot--break:not(:first-child) {
+  margin-top: calc(var(--ml-rail-gap, 8px) * -1);
+}
+.ml-rail:not(.ml-rail--caps) .ml-rail__col:has(> .ml-rail__slot--break:last-child) {
+  margin-bottom: 0;
+}
+.ml-rail--caps .ml-rail__slot {
+  margin-bottom: 0;
+}
+.ml-rail--caps .ml-rail__col {
+  margin-bottom: 0;
+}
+/* A separator in a rail's capsule: a hairline across, on the pixel between two tiles. */
+.ml-cap__line {
+  position: relative;
+  height: 1px;
+  width: var(--ml-rail-w, 56px);
+}
+.ml-cap__line::after {
+  content: '';
+  position: absolute;
+  inset: 0 var(--ml-line-inset, 8px);
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+@media (pointer: fine) {
+  [data-m-density='compact'] .ml-cap__line {
+    width: var(--ml-rail-w, 44px);
+  }
+}
+.ml-launcher__break {
+  height: max(0px, calc(var(--ml-break, 22px) - 8px));
+}
+
+/* A spacer that takes the room left (asked for by the app). */
+.ml-break-grow .ml-dock-wrap:has(.ml-dock__break),
+.ml-break-grow .ml-dock:has(.ml-dock__break) {
+  max-width: var(--ml-dock-max, 100%);
+}
+.ml-break-grow .ml-dock-wrap:has(.ml-dock__break) {
+  width: 100%;
+}
+.ml-break-grow .ml-dock__row .ml-dock__break {
+  flex: 1 1 var(--ml-break, 22px);
+}
+.ml-break-grow .ml-dock__row:has(.ml-dock__break) .ml-cap--tile {
+  flex: 0 0 auto;
+}
+.ml-break-grow .ml-dock__row:has(.ml-dock__break) .ml-item--dock {
+  flex: 0 0 var(--ml-dock-tile-w, 64px);
+}
+.ml-break-grow .ml-rail:has(.ml-rail__slot--break) {
+  display: flex;
+  flex-direction: column;
+  bottom: var(--ml-rail-bottom, calc(var(--ml-covered-bottom, var(--ml-inset-bottom, 0px)) + var(--ml-edge, 8px)));
+}
+.ml-break-grow .ml-rail:has(.ml-rail__slot--break) .ml-rail__col {
+  flex: 1 1 auto;
+}
+.ml-break-grow .ml-rail__slot--break {
+  flex: 1 0 auto;
+}
+.ml-break-grow .ml-rail__slot--break .ml-rail__slot-in > .ml-rail__break {
+  flex: 1 0 var(--ml-break, 22px);
+}
+
+/* ---- the handle of a mark, while its zone is arranged ---- */
+/* what holds it lies above its neighbours, which it overlaps */
+:is(.ml-rail__slot, .ml-cap--dock, .ml-dock__break, .ml-launcher__gap, .ml-launcher__break):has(.mla-mark) {
+  position: relative;
+  z-index: 2;
+}
+:is(.ml-dock__break, .ml-launcher__gap, .ml-launcher__break) {
+  position: relative;
+}
+.mla-mark {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  --mla-grab: 12px;
+}
+@media (pointer: coarse) {
+  .mla-mark {
+    --mla-grab: 24px;
+  }
+}
+.ml-rail__slot-in > .mla-mark {
+  left: 16px;
+  right: 16px;
+  width: calc(100% - 32px);
+  top: 50%;
+  height: max(var(--mla-grab), calc(100% - 32px));
+  transform: translateY(-50%);
+}
+.ml-rail:not(.ml-rail--caps) .ml-rail__slot-in > .mla-mark {
+  height: max(var(--mla-grab), calc(100% - 32px));
+}
+.ml-rail__slot-in {
+  position: relative;
+}
+:is(.ml-cap--dock, .ml-dock__break) > .mla-mark {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: max(var(--mla-grab), 100%);
+  height: 100%;
+  transform: translateX(-50%);
+}
+:is(.ml-launcher__gap, .ml-launcher__break) > .mla-mark {
+  left: 0;
+  width: 100%;
+  top: 50%;
+  height: max(var(--mla-grab), 100%);
+  transform: translateY(-50%);
+}
+@media (hover: hover) {
+  .mla-mark:hover {
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+}
+.mla-mark:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.mla-mark[data-gos-dragging] {
+  opacity: 0;
+}
+
+/* ---- the place a dragged mark would take: what it will be ---- */
+.mla-place.mla-place--mark-separator,
+.mla-place.mla-place--mark-spacer {
+  border-radius: 8px;
+}
+.mla-place--mark-separator {
+  border: 0;
+  background: color-mix(in srgb, var(--primary, var(--foreground)) 70%, var(--foreground)) !important;
+}
+.mla-place--rail.mla-place--mark-separator {
+  height: 3px;
+  width: calc(var(--ml-rail-w, 56px) - 12px);
+  margin: -1px auto;
+}
+.mla-place--rail.mla-place--mark-spacer {
+  height: var(--ml-break, 22px);
+}
+.mla-place--dock.mla-place--mark-separator {
+  flex: none;
+  width: 3px;
+  height: var(--ml-dock-sep-h, 28px);
+  margin: 0 var(--ml-dock-sep-gap, 3px);
+}
+.mla-place--dock.mla-place--mark-spacer {
+  flex: 0 0 var(--ml-break, 22px);
+}
+.mla-place--launcher.mla-place--mark-separator {
+  height: 3px;
+}
+.mla-place--launcher.mla-place--mark-spacer {
+  height: var(--ml-break, 22px);
+}
+@media (pointer: fine) {
+  [data-m-density='compact'] .mla-place--rail.mla-place--mark-separator {
+    height: 3px;
+    width: calc(var(--ml-rail-w, 44px) - 12px);
+  }
+  [data-m-density='compact'] .mla-place--rail.mla-place--mark-spacer {
+    height: var(--ml-break, 22px);
+    width: var(--ml-rail-w, 44px);
+  }
+  [data-m-density='compact'] .mla-place--dock.mla-place--mark-separator {
+    height: var(--ml-dock-sep-h, 28px);
+  }
+  [data-m-density='compact'] .mla-place--launcher.mla-place--mark-spacer {
+    height: var(--ml-break, 22px);
+  }
+}
+
+.mla-ghost--mark {
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-cap::before,
+  .ml-cap--dock,
+  .ml-dock__row > .ml-dock__break {
+    transition: none !important;
+  }
+}

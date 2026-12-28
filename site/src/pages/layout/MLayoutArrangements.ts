@@ -13,6 +13,6 @@ export default {
     { kind: 'live', id: 'saved', title: { en: 'Arrange, save and switch', fr: 'Arranger, enregistrer, changer' } },
     { kind: 'live', id: 'presets', title: { en: 'Presets from the layout file', fr: 'Les préréglages du fichier' }, note: { en: 'Choose Modelling or Review: the zones change. Move a tile, and a dot says the screen differs from the preset.', fr: 'Choisissez Modélisation ou Relecture : les zones changent. Déplacez une tuile, et un point indique que l’écran diffère du préréglage.' } },
   ],
-  related: ['MLayout', 'MLayoutPin'],
+  related: ['MLayout', 'MLayoutPin', 'MLayoutMark'],
   doc: 'arrange.md#named-arrangements-mlayoutarrangements',
 } satisfies ComponentPage

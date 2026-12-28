@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { MLayout } from 'mastok/layout'
+import { MLayout, type LayoutMove } from 'mastok/layout'
 import { icons } from './data/use-layout'
 import { act, t, useNewerLayout } from './data/use-newer-layout'
 
@@ -25,7 +25,9 @@ const spec = {
 const host = ref<HTMLElement>()
 const { layout, unsupported, tr, needsNewer } = useNewerLayout(host, spec)
 const last = ref('')
-function moved(move: { item: string; to: string | null }) {
+function moved(move: LayoutMove) {
+  // A separator or a spacer moved: nothing to name here.
+  if (move.mark !== undefined) return
   last.value = `${move.item} → ${move.to ?? tr('removed', 'retiré')}`
 }
 const reset = () => (layout.value as unknown as { resetItems(): void }).resetItems()

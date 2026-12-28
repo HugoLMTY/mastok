@@ -159,7 +159,8 @@ describe('the drag', () => {
     await settle()
     await carry(row('c'), 120, 720, () => zone('bottom'))
     const dock = zone('bottom').querySelector('.ml-dock__row')!
-    expect([...dock.children].map((e) => (e.classList.contains('mla-place') ? '·' : (e as HTMLElement).dataset.mlItem))).toEqual(['a', '·', 'b'])
+    // an accepting zone wraps each entry in its piece of glass
+    expect([...dock.children].map((e) => (e.querySelector('.mla-place') ? '·' : e.querySelector<HTMLElement>('[data-ml-item]')?.dataset.mlItem))).toEqual(['a', '·', 'b'])
     expect($('.mla-place.is-over')).not.toBeNull()
     await up(120, 720, zone('bottom'))
     expect(entries('bottom')).toEqual(['a', 'c', 'b'])

@@ -32,7 +32,7 @@ import { computed, inject, onScopeDispose, shallowRef } from 'vue'
 import type { ItemView, LayoutCore } from 'gesture-os/layout'
 import { layoutKey } from 'gesture-os/layout/vue'
 import { MFloatIcon } from '../icons'
-import { acceptsItems, arrangeOf, placeableItem, type LayoutMove } from './arrange'
+import { acceptsItems, arrangeOf, placeableItem, type LayoutItemMove } from './arrange'
 import type { LayoutPinZone } from './shared'
 import { fillLayoutText as fill, useMLayoutTexts, type MLayoutTexts } from './texts'
 
@@ -46,7 +46,7 @@ const t = useMLayoutTexts(() => props.texts)
 const version = shallowRef(0)
 onScopeDispose(layout.subscribe(() => { version.value++ }))
 
-const state = computed<{ pinned: boolean; label: string; move: LayoutMove } | null>(() => {
+const state = computed<{ pinned: boolean; label: string; move: LayoutItemMove } | null>(() => {
   void version.value
   if (!placeableItem(layout, props.item) || props.zone === false) return null
   const item = layout.item(props.item) as unknown as ItemView | null

@@ -10,7 +10,7 @@ export default {
   },
   importLine: "import { useLayoutArrange, arrangeOf } from 'mastok/layout'",
   functions: ['useLayoutArrange', 'arrangeOf'],
-  types: ['LayoutArrangeOptions', 'LayoutMove', 'LayoutArrange'],
+  types: ['LayoutArrangeOptions', 'LayoutMove', 'LayoutItemMove', 'LayoutMarkMove', 'LayoutArrange'],
   demos: [
     {
       kind: 'live',
@@ -22,6 +22,6 @@ export default {
       },
     },
   ],
-  related: ['MLayout', 'MLayoutPin', 'MLayoutArrangements'],
+  related: ['MLayout', 'MLayoutPin', 'MLayoutMark', 'MLayoutArrangements'],
   doc: 'arrange.md#zones-you-draw-yourself',
 } satisfies ComponentPage

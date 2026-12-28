@@ -19,7 +19,8 @@
   Props    layout · icons · texts · inset · railTop · launcherBottom · launcherActive · panelDefaults · panelProps
            menubar (true) · density (`'compact'`, for this layout and its windows)
   Arranging `arrange` (true, or `{ sources, place, arranged }`): tiles, menu rows and menu bar titles can be dragged into the
-           zones that `accepts`; a tile dragged out of such a zone is removed. Emits `arranged({ item, from, to, index })`.
+           zones that `accepts`; a tile dragged out of such a zone is removed. Separators and spacers are dragged too. Emits `arranged(move)`: `{ item, from, to, index }`, or
+           `{ mark, at, from, to, index }` for a separator or a spacer.
   Emits    insets ({ top, right, bottom, left }: how far the docks, rails, strips and sheets cover the view, live)
   Slots    strip-<zoneId> | strip ({ zone, owner }) · panel-<panelId> | panel ({ id, item }) · icon ({ item, active, size })
            sheet-header-<panelId> ({ id, item, close, titleId, detent, setDetent }): the header row of that panel's sheet, in
@@ -29,6 +30,7 @@
            --ml-launcher-bottom · --ml-launcher-lift · --ml-dock-h · --ml-launcher-width · --ml-dock-max · --ml-strip-max · --ml-sheet-max · --ml-lane-gap
            sizes: --ml-rail-w (56px) · --ml-rail-h (52px) · --ml-rail-h-compact · --ml-rail-gap (8px) · --ml-rail-group-h (43px) · --ml-rail-group-w (--ml-rail-w) · --ml-rail-sep (6px)
                   --ml-dock-tile-h (52px) · --ml-dock-pad (4px) · --ml-dock-gap (2px) · --ml-dock-sep-h (28px) · --ml-dock-sep-gap (3px)
+           --ml-break (22px, a spacer) · --ml-cap-radius · --ml-line-inset (8px); class ml-break-grow on an ancestor
            --mmb-h (44px, the menu bar: the rail and the launcher stay clear of it)
            set by MLayout: --ml-covered-top|right|bottom|left (the same as the `insets` event, in px)
            --glass-filter / --glass-shadow (the same as MFloat)

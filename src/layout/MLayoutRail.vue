@@ -7,7 +7,7 @@
   <div
     ref="el"
     class="ml-rail"
-    :class="[`ml-rail--${side}`, { 'is-hidden': !shown, 'is-focused': zone.focused, 'is-mla-taking': arrange.taking.value, 'is-mla-settling': arrange.settling.value }]"
+    :class="[`ml-rail--${side}`, { 'ml-rail--caps': capsules, 'is-hidden': !shown, 'is-focused': zone.focused, 'is-mla-taking': arrange.taking.value, 'is-mla-settling': arrange.settling.value }]"
     :inert="!shown"
     role="toolbar"
     aria-orientation="vertical"
@@ -18,12 +18,21 @@
     <!-- Each entry sits in a slot that opens and closes its room (rows 0fr <-> 1fr, its gap with it), so when a tile comes or
          goes (a mode, `hideBelow`, `fit`) the column's length glides instead of stepping. -->
     <TransitionGroup tag="div" name="ml-slot" class="ml-rail__col">
-      <div v-for="row in slots" :key="row.key" class="ml-rail__slot">
-        <div class="ml-rail__slot-in">
-          <i v-if="row.place" class="mla-place mla-place--rail" :class="{ 'is-over': row.over }" aria-hidden="true" />
-          <i v-else-if="row.entry.type === 'separator'" class="ml-rail__gap" aria-hidden="true" />
-          <MLayoutItem v-else-if="row.entry.type === 'item'" :item="row.entry.item" :zone="zone.id" variant="rail" :icons="icons" />
-          <div v-else class="ml-rail__group ml-glass" role="group">
+      <div v-for="(row, i) in slots" :key="row.key" class="ml-rail__slot" :class="{ 'ml-rail__slot--break': isBreak(row) }">
+        <div class="ml-rail__slot-in" :class="capsules ? capClasses(slots, i) : null">
+          <i v-if="row.place" class="mla-place mla-place--rail" :class="[{ 'is-over': row.over }, row.mark ? `mla-place--mark-${row.mark}` : '']" aria-hidden="true" />
+          <template v-else-if="row.entry.type === 'separator'">
+            <template v-if="!hiddenLine(i)">
+              <i :class="capsules ? 'ml-cap__line' : 'ml-rail__gap'" aria-hidden="true" />
+              <MLayoutMarkHandle :zone="zone.id" :entry="row.entry" />
+            </template>
+          </template>
+          <template v-else-if="row.entry.type === 'spacer'">
+            <i class="ml-rail__break" aria-hidden="true" />
+            <MLayoutMarkHandle :zone="zone.id" :entry="row.entry" />
+          </template>
+          <MLayoutItem v-else-if="row.entry.type === 'item'" :item="row.entry.item" :zone="zone.id" variant="rail" :grouped="capsules" :icons="icons" />
+          <div v-else class="ml-rail__group" :class="{ 'ml-glass': !capsules }" role="group">
             <MLayoutItem v-for="item in row.entry.items" :key="item.id" :item="item" :zone="zone.id" variant="rail" grouped :icons="icons" />
           </div>
         </div>
@@ -34,13 +43,15 @@
 
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
-import type { EntryView, LayoutCore, ZoneView } from 'gesture-os/layout'
+import type { LayoutCore, ZoneView } from 'gesture-os/layout'
 import { layoutKey, useLayoutZone } from 'gesture-os/layout/vue'
 import MLayoutGrip from './MLayoutGrip.vue'
 import MLayoutItem from './MLayoutItem.vue'
+import MLayoutMarkHandle from './MLayoutMarkHandle.vue'
 import type { MLayoutIconResolver } from './icons'
 import { useZoneArrange } from './useZoneArrange'
-import { useRetainedEntries, zonePlaceKey } from './shared'
+import { capClasses, isBreak, useRetainedEntries, zonePlaceKey } from './shared'
+import './capsules.css'
 
 const props = defineProps<{ zone: ZoneView; icons?: MLayoutIconResolver }>()
 const zoneAttrs = computed(() => ({ 'data-ml-zone': props.zone.id }))
@@ -57,14 +68,22 @@ const rows = useRetainedEntries(() => props.zone.entries)
 const layout = inject(layoutKey, null) as LayoutCore | null
 const arrange = useZoneArrange(layout, () => props.zone)
 const shown = computed(() => props.zone.visible || arrange.taking.value)
-const slots = computed(() => arrange.rows(arrange.on.value ? props.zone.entries : rows.value, keyOf))
+const slots = computed(() => arrange.rows(arrange.on.value ? props.zone.entries : rows.value))
+/** A rail that accepts items is drawn as capsules; another one as a column of tiles, each with its own glass. */
+const capsules = computed(() => layout?.spec.zones[props.zone.id]?.accepts !== undefined && !placeable)
+/** A separator at the edge of its capsule has nothing to separate. */
+function hiddenLine(i: number): boolean {
+  if (!capsules.value) return false
+  const at = capClasses(slots.value, i)
+  return !!at && (at['is-first']! || at['is-last']!)
+}
 /** The 1 px between the items of a group (`.ml-rail__group > .ml-item + .ml-item`) and the group's own 1 px borders. */
 const GROUP_GAP = 1
 const GROUP_BORDER = 2
 const fits = () => layout?.spec.zones[props.zone.id]?.fit === 'end'
 /** The space the slots keep between two entries: the margin of one that is not opening or closing (it animates), else the variable. */
 function gapOf(col: HTMLElement): number {
-  const settled = Array.from(col.children).find((c) => !/\bml-slot-(enter|leave)/.test(c.className)) as HTMLElement | undefined
+  const settled = Array.from(col.children).find((c) => !/\bml-slot-(enter|leave)|\bml-rail__slot--break/.test(c.className)) as HTMLElement | undefined
   const margin = settled ? Number.parseFloat(getComputedStyle(settled).marginBottom) : Number.NaN
   return Number.isFinite(margin) ? margin : Number.parseFloat(getComputedStyle(col).getPropertyValue('--ml-rail-gap')) || 0
 }
@@ -84,9 +103,15 @@ function reportExtents() {
   // The core counts the room from the host's edges minus the zones and obstacles over it: add what the rail itself keeps
   // from the top (its offset beyond what covers the top already) and the margin at the bottom.
   const padding = Math.max(0, rail.offsetTop - layout.insets().top) + edge
-  layout.setItemExtents(props.zone.id, extents, {
-    gap: gapOf(col), groupGap: GROUP_GAP, groupPadding: GROUP_BORDER, separator, padding,
-  })
+  // a break is the whole distance between its neighbours, whatever it is drawn with
+  const spacer = Number.parseFloat(style.getPropertyValue('--ml-break')) || 22
+  // capsules: the tiles touch, a separator is its line, and each capsule keeps 1px of border at both ends
+  const marks = { gap: gapOf(col), groupGap: GROUP_GAP, groupPadding: GROUP_BORDER, separator, padding }
+  if (capsules.value) {
+    const count = 1 + slots.value.filter((r) => isBreak(r)).length
+    Object.assign(marks, { gap: 0, groupPadding: 0, separator: 1, padding: padding + 2 * count })
+  }
+  layout.setItemExtents(props.zone.id, extents, { ...marks, spacer })
 }
 let observer: ResizeObserver | null = null
 onMounted(() => {
@@ -98,8 +123,6 @@ onMounted(() => {
 })
 onUpdated(reportExtents)
 onBeforeUnmount(() => observer?.disconnect())
-
-const keyOf = (e: EntryView, i: number) => (e.type === 'item' ? e.item.id : e.type === 'group' ? `g${e.items[0]?.id ?? i}` : `s${i}`)
 </script>
 
 <style>

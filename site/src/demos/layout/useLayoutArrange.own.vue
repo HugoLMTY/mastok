@@ -53,7 +53,7 @@ const over = computed(() => arrange.value?.drag.value?.over ?? null)
 /** The toolbar's tiles, with a gap where the one in the hand would land. */
 const tiles = computed(() => {
   const list: (string | null)[] = inToolbar.value.map((i) => i.id)
-  const held = arrange.value?.drag.value?.item.id
+  const held = arrange.value?.drag.value?.item?.id
   if (over.value && held) {
     const others = list.filter((id) => id !== held)
     const before = others[over.value.slot]

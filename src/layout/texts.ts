@@ -36,6 +36,13 @@ export interface MLayoutTexts {
   unpin: string
   /** Its `aria-label`; `{title}` is the item's label. */
   pinLabel: string
+  /** Separators and spacers: their names, `MLayoutMark`, and the row of `MLayoutArrangements`. */
+  markSeparator: string
+  markSpacer: string
+  addSeparator: string
+  addSpacer: string
+  addMarks: string
+  markRemove: string
   /** `aria-label` of MLayoutArrangements, of its tabs and of the button that opens its panel. */
   arrangements: string
   /** The field that saves the screen under a new name, and its button. */
@@ -75,6 +82,12 @@ export const LAYOUT_DEFAULT_TEXTS: MLayoutTexts = {
   pin: 'Épingler',
   unpin: 'Retirer l\'épingle',
   pinLabel: 'Épingler {title}',
+  markSeparator: 'Séparateur',
+  markSpacer: 'Espace',
+  addSeparator: 'Ajouter un séparateur',
+  addSpacer: 'Ajouter un espace',
+  addMarks: 'Ajouter',
+  markRemove: 'Retirer',
   arrangements: 'Dispositions',
   arrangementName: 'Nom de la disposition',
   arrangementSave: 'Enregistrer',
@@ -112,6 +125,12 @@ export const MLAYOUT_TEXTS_EN: MLayoutTexts = {
   pin: 'Pin',
   unpin: 'Unpin',
   pinLabel: 'Pin {title}',
+  markSeparator: 'Separator',
+  markSpacer: 'Space',
+  addSeparator: 'Add a separator',
+  addSpacer: 'Add a space',
+  addMarks: 'Add',
+  markRemove: 'Remove',
   arrangements: 'Arrangements',
   arrangementName: 'Arrangement name',
   arrangementSave: 'Save',

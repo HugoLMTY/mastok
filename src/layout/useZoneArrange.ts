@@ -3,10 +3,11 @@
  * the dashed place among them. Internal to Mastok.
  */
 import { computed } from 'vue'
-import type { EntryView, LayoutCore, ZoneView } from 'gesture-os/layout'
-import { arrangeOf, without } from './arrange'
+import type { EntryView, LayoutCore, LayoutMark, ZoneView } from 'gesture-os/layout'
+import { arrangeOf, without, withoutMark } from './arrange'
+import { entryKeys } from './shared'
 
-export type ArrangeRow = { place: false; key: string; entry: EntryView } | { place: true; key: string; over: boolean }
+export type ArrangeRow = { place: false; key: string; entry: EntryView } | { place: true; key: string; over: boolean; mark?: LayoutMark }
 
 export function useZoneArrange(layout: LayoutCore | null, zone: () => ZoneView) {
   const arrange = computed(() => (layout ? arrangeOf(layout) : undefined))
@@ -17,20 +18,30 @@ export function useZoneArrange(layout: LayoutCore | null, zone: () => ZoneView) 
   const settling = computed(() => !!arrange.value?.settling.value)
   const attrs = computed<Record<string, string>>(() => (on.value ? arrange.value!.targetAttrs(zone().id) : {}))
 
-  /** `entries` with the dragged item taken out of a zone that gives it away, and the place where it would land. */
-  function rows(entries: readonly EntryView[], keyOf: (e: EntryView, i: number) => string): ArrangeRow[] {
-    const all: ArrangeRow[] = entries.map((entry, i) => ({ place: false, key: keyOf(entry, i), entry }))
+  /** `entries` with the carried item or mark taken out of the zone that gives it away, and the place where it would land. */
+  function rows(entries: readonly EntryView[]): ArrangeRow[] {
+    const keys = entryKeys(entries)
+    const all: ArrangeRow[] = entries.map((entry, i) => ({ place: false, key: keys[i]!, entry }))
     const d = drag.value
     if (!on.value || !d) return all
     const over = d.over?.zone === zone().id ? d.over : null
     let out = all
     if (d.moved) {
-      const kept = without(entries, d.item.id)
-      out = kept.map((entry) => ({ place: false, key: keyOf(entry, entries.findIndex((e) => e === entry || (e.type === 'group' && entry.type === 'group' && e.items.some((i) => i.id === entry.items[0]?.id)))), entry }))
-      if (over) out.splice(over.slot, 0, { place: true, key: `mla-place:${over.slot}`, over: true })
+      // an entry that survives keeps the key it had, so it does not leave and come back
+      if (d.mark === undefined) {
+        const firstId = (e: EntryView): string | undefined => (e.type === 'group' ? e.items[0]?.id : undefined)
+        out = without(entries, d.item.id).map((entry) => {
+          const i = entries.findIndex((e) => e === entry || (e.type === 'group' && entry.type === 'group' && e.items.some((x) => x.id === firstId(entry))))
+          return { place: false, key: keys[i]!, entry }
+        })
+      } else if (d.from === zone().id && d.at !== null) {
+        const kept = new Set(withoutMark(entries, d.at))
+        out = all.filter((r) => r.place || kept.has(r.entry))
+      }
+      if (over) out = [...out.slice(0, over.slot), { place: true, key: `mla-place:${over.slot}`, over: true, mark: d.mark }, ...out.slice(over.slot)]
     }
     // an empty zone shows where to aim
-    if (taking.value && out.length === 0) out = [{ place: true, key: 'mla-place:0', over: false }]
+    if (taking.value && d.mark === undefined && out.length === 0) out = [{ place: true, key: 'mla-place:0', over: false }]
     return out
   }
 

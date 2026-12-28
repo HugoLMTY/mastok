@@ -6,6 +6,7 @@ People use an application in their own way. With arranging on, they can pick a c
 - [What can be picked up](#what-can-be-picked-up)
 - [Where it can go](#where-it-can-go)
 - [Taking an item out](#taking-an-item-out)
+- [Separators and spacers](#separators-and-spacers)
 - [The pin of a menu row](#the-pin-of-a-menu-row)
 - [Named arrangements](#named-arrangements-mlayoutarrangements)
 - [Keeping it](#keeping-it)
@@ -53,8 +54,9 @@ That is enough: a row of the *Edit* menu can be dragged into the dock or the rai
 | `sources(item, zone)` | which items can be picked up (`zone` is `null` for a menu row). Without it, every item that can be placed. |
 | `place(move)` | called before Mastok changes the layout. Return `false` when the application did it itself, or refuses it. |
 | `arranged(move)` | called after Mastok changed the layout. `<MLayout>` also emits `arranged` with the move. |
+| `marks` | `false` stops the person from adding, moving and removing separators and spacers. The ones in the zones are still drawn. Default `true`. |
 
-A move is `{ item, from, to, index }`. `from` is `null` when the item was in no zone, and a removal has `to: null` and `index: -1`.
+A move of an item is `{ item, from, to, index }` (`LayoutItemMove`). `from` is `null` when the item was in no zone, and a removal has `to: null` and `index: -1`. A move of a separator or a spacer is `{ mark, at, from, to, index }` (`LayoutMarkMove`): it has no `item`, and `at` is its place in the list of the zone it leaves (absent for a new one). `LayoutMove` is one of the two, so test `move.mark === undefined` before you read `move.item`.
 
 ### Zones you draw yourself
 
@@ -83,6 +85,57 @@ Dropping calls `layout.addItem` for an item that is in no zone and `layout.moveI
 ## Taking an item out
 
 A tile taken from an accepting zone and released over no accepting zone is removed (`layout.removeItem`). While it is out, the ghost under the pointer carries a `pin-off` badge, so the person sees what releasing will do. A menu row, a title of the menu bar or a tile of a zone that does not accept, released nowhere, simply goes back.
+
+## Separators and spacers
+
+A zone may hold two kinds of break besides its items. A **separator** (`"|"` in the zone's list) is a thin line between two tiles that stay together. A **spacer** (`"~"`) is an empty space. The layout file, the snapshot and the named arrangements all carry them, and gesture-os decides where they may go (`addMark`, `moveMark`, `removeMark`, `canPlaceMark`). They need a gesture-os whose layout knows spacers.
+
+```json
+"left": { "kind": "rail", "side": "left", "accepts": true, "items": ["undo", "|", "redo", "~", "library", "|", "details"] }
+```
+
+### How a zone draws them
+
+The rule is the zone's `accepts`:
+
+| Zone | Separator | Spacer |
+| --- | --- | --- |
+| Rail or dock with `accepts` | a hairline inside a capsule | the break between two capsules |
+| Rail without `accepts` | the gap it always was | a longer gap, with no other change |
+| Dock without `accepts` | as before | an empty space in its one pane of glass |
+| Launcher | a line or gap, as before | a wider gap |
+| Strip, menu bar | not drawn | not drawn |
+
+In a rail or a dock that accepts items, tiles with nothing between them share one capsule of glass, the tiles touch and fill its width, and only its ends are rounded. The colour of an active tile fills the capsule's width. A zone with no spacer is a single capsule. A dock that can leave its window (`place`) keeps its single pane. A separator at the edge of a capsule is not drawn. Splitting and joining capsules is animated, and happens at once with reduced motion.
+
+| CSS variable | Default | |
+| --- | --- | --- |
+| `--ml-break` | `22px` | the empty space of a spacer |
+| `--ml-cap-radius` | 18px (14px in a rail where `corner-shape: squircle` is not supported) | the corners of a capsule |
+| `--ml-line-inset` | `8px` | the distance between a separator's line and the edges of a rail's capsule |
+
+By default a spacer has a fixed size. Put the class `ml-break-grow` on an ancestor of `<MLayout>` and a spacer also takes the room left in its zone: the rail then runs from its top to just above the dock, and the dock spreads to `--ml-dock-max`, its tiles keeping the width `--ml-dock-tile-w` (64px).
+
+### Adding, moving and removing
+
+While arranging is on, the person can do the following in any zone that accepts items:
+
+- drag a separator or a spacer along its zone, or into another one. It is grabbed over at least 12px with a mouse and 24px with a finger;
+- drag it out of every zone to remove it, or focus it and press `Delete` or `Backspace`;
+- add one from `MLayoutMark`, by dragging it into a zone or by pressing it.
+
+The dashed place shows what the drop will be, and no place is offered where gesture-os would refuse it (two marks side by side, a separator at the end of a zone).
+
+`MLayoutMark` is the source of new marks. A press puts the mark between the last two tiles of its `zone`, or else of the zone the person changed last, or else of the first zone that has a place. It is disabled when no zone has one.
+
+```vue
+<MLayoutMark mark="separator" :layout="layout" />
+<MLayoutMark mark="spacer" :layout="layout" zone="left" />
+```
+
+Props `mark` (`'separator'` or `'spacer'`), `zone`, `layout`, `texts`. CSS variable `--ml-mark-h` (36px, 44px on a coarse pointer).
+
+`MLayoutArrangements` shows both sources in its panel (*Add: Separator, Space*) when you give it the `layout`, arranging is on and a zone accepts items. The panel steps aside while a mark is dragged out of it. `:marks="false"` leaves the row out.
 
 ## The pin of a menu row
 
@@ -128,7 +181,7 @@ The layout file may bring starting arrangements. They come first in the list and
 
 Each names the items of some zones, and the other zones keep theirs. See the layout guide of gesture-os for the exact rules.
 
-Props `arrangements`, `tabs`, `texts`, `density`. CSS variables `--mla-h` (36px; 26px with [compact density](density.md) and a fine pointer, 44px on a coarse one), `--mla-gap`, `--mla-radius`, `--mla-font`, `--mla-width`.
+Props `arrangements`, `tabs`, `texts`, `density`, `layout` and `marks` (see [Separators and spacers](#separators-and-spacers)). CSS variables `--mla-h` (36px; 26px with [compact density](density.md) and a fine pointer, 44px on a coarse one), `--mla-gap`, `--mla-radius`, `--mla-font`, `--mla-width`.
 
 The component registers no shortcut of its own. To bind keys, register commands with the gesture-os commands of your application:
 
@@ -166,4 +219,4 @@ The keyboard cannot drag. The pin is its way in: `Shift+Enter` on a focused menu
 
 No keyboard drag. No drop into a strip, a collapsed launcher or a zone that has left its window. Removing by drag works only from an accepting zone. Disabled tiles may not be picked up.
 
-`playground/` has a `?arrange=1` page (`node playground/drive-arrange.cjs <dir>` checks it).
+`playground/` has a `?arrange=1` page (`node playground/drive-arrange.cjs <dir>` checks it), and `?arrange=1&marks=1` shows separators and spacers (`node playground/drive-marks.cjs <dir>`).

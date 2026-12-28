@@ -10,7 +10,9 @@
   updated with what is on screen (the active one, once changed) and removed, with a few seconds to undo. Presets can only
   be applied. The panel closes on Escape (the focus goes back to its button), on a press outside and after a choice.
 
-  Props  arrangements · tabs (3; 0: none) · texts · density
+  Props  arrangements · layout (default: the provided one; only for the row below) · marks (true: a row « Ajouter :
+         Séparateur · Espace » in the panel while the layout is arranged and has a zone that accepts items) ·
+         tabs (3; 0: none) · texts · density
   CSS    --mla-h (36px; compact 26px) · --mla-gap · --mla-radius · --mla-font · --mla-width (300px)
 
   ```vue
@@ -43,7 +45,7 @@
     </button>
 
     <Transition name="mla-panel">
-      <div v-if="open" ref="panel" class="mla__panel" :class="{ 'mla__panel--start': atStart }" role="dialog" :aria-label="t.arrangements">
+      <div v-if="open" ref="panel" class="mla__panel" :class="{ 'mla__panel--start': atStart, 'mla__panel--away': carrying }" role="dialog" :aria-label="t.arrangements">
         <TransitionGroup tag="ul" name="mla-row" class="mla__list">
           <li v-for="row in rows" :key="row.key" class="mla__slot">
             <div class="mla__slot-in">
@@ -78,6 +80,11 @@
             </div>
           </li>
         </TransitionGroup>
+        <div v-if="showMarks" class="mla__marks" role="group" :aria-label="t.addMarks">
+          <span class="mla__marks-name">{{ t.addMarks }}</span>
+          <MLayoutMark mark="separator" :layout="layout!" :texts="texts" />
+          <MLayoutMark mark="spacer" :layout="layout!" :texts="texts" />
+        </div>
         <form class="mla__save" @submit.prevent="save">
           <input v-model="newName" class="mla__field mla__new" :placeholder="t.arrangementName" :aria-label="t.arrangementName" />
           <button type="submit" class="mla__text">{{ t.arrangementSave }}</button>
@@ -88,16 +95,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import type { Arrangement, Arrangements } from 'gesture-os/layout'
+import { computed, inject, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import type { Arrangement, Arrangements, LayoutCore } from 'gesture-os/layout'
+import { layoutKey } from 'gesture-os/layout/vue'
+import { acceptsItems, arrangeOf } from './arrange'
+import MLayoutMark from './MLayoutMark.vue'
 import { densityAttr, useMastokDensity, type MastokDensity } from '../density'
 import { MFloatIcon } from '../icons'
 import { fillLayoutText as fill, useMLayoutTexts, type MLayoutTexts } from './texts'
 
 const props = withDefaults(
-  defineProps<{ arrangements: Arrangements; tabs?: number; texts?: Partial<MLayoutTexts>; density?: MastokDensity }>(),
-  { tabs: 3, texts: undefined, density: undefined },
+  defineProps<{ arrangements: Arrangements; layout?: LayoutCore; marks?: boolean; tabs?: number; texts?: Partial<MLayoutTexts>; density?: MastokDensity }>(),
+  { layout: undefined, marks: true, tabs: 3, texts: undefined, density: undefined },
 )
+
+/** The row of new separators and spacers: with a layout that is being arranged and has a zone that accepts items. */
+const injected = inject(layoutKey, null) as LayoutCore | null
+const layout = computed(() => props.layout ?? injected)
+const showMarks = computed(() => {
+  const l = layout.value
+  return props.marks && !!l && !!arrangeOf(l)?.marks && Object.keys(l.spec.zones).some((z) => acceptsItems(l, z))
+})
+/** A new mark is being dragged out of the panel: it steps aside, the zones may be under it. */
+const carrying = computed(() => {
+  const d = layout.value ? arrangeOf(layout.value)?.drag.value : null
+  return !!d && d.mark !== undefined && d.from === null && d.moved
+})
 
 const UNDO_MS = 6000
 const t = useMLayoutTexts(() => props.texts)
@@ -278,6 +301,30 @@ onScopeDispose(close)
 }
 .mla__dot.is-on {
   opacity: 1;
+}
+.mla__panel:not(.mla-panel-enter-active, .mla-panel-leave-active) {
+  transition: opacity 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mla__panel:not(.mla-panel-enter-active, .mla-panel-leave-active) {
+    transition: none;
+  }
+}
+.mla__panel.mla__panel--away {
+  opacity: 0;
+  pointer-events: none;
+}
+.mla__marks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.mla__marks-name {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
 .mla__panel {
   position: absolute;
