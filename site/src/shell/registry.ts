@@ -12,7 +12,7 @@ export const ENTRIES: { id: Entry; path: string; title: Text; summary: Text }[] 
     id: 'layout',
     path: 'mastok/layout',
     title: { en: 'Menus', fr: 'Menus' },
-    summary: { en: 'The menus of a view: dock, rail, strips, launcher, bottom sheet.', fr: 'Les menus d’une vue : dock, rail, bandeaux, lanceur, tiroir du bas.' },
+    summary: { en: 'The menus of a view: menu bar, dock, rail, strips, launcher, bottom sheet, which people can arrange, at a comfortable or compact size.', fr: 'Les menus d’une vue : barre de menus, dock, rail, bandeaux, lanceur, tiroir du bas, que la personne peut arranger, en taille confortable ou compacte.' },
   },
   {
     id: 'pages',
@@ -72,7 +72,7 @@ export interface Page extends ComponentPage {
 const modules = import.meta.glob<ComponentPage | undefined>('../pages/*/*.ts', { eager: true, import: 'default' })
 const generated = import.meta.glob<Api>('../generated/api.json', { eager: true, import: 'default' })
 
-export const api: Api = Object.values(generated)[0] ?? { components: {}, types: {} }
+export const api: Api = Object.values(generated)[0] ?? { components: {}, types: {}, functions: {} }
 
 // Inside an entry: the order of the exports (the order of api.json), then the directives.
 const exportOrder = Object.keys(api.components)

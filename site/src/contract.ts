@@ -34,7 +34,12 @@ export interface ComponentPage {
   /** `MFloat`, or a directive as it is written in a template: `v-float-opener`. */
   name: string
   entry: Entry
-  kind: 'component' | 'directive'
+  /** `function`: composables and functions, documented from `api.functions` instead of `api.components`. */
+  kind: 'component' | 'directive' | 'function'
+  /** The functions a `function` page documents, in order. */
+  functions?: string[]
+  /** Types whose members a `function` page shows too. */
+  types?: string[]
   /** One or two sentences: what it does for the person using the app. */
   summary: Text
   /** The exact import line. */
@@ -79,4 +84,14 @@ export interface TypePage {
   refs: Record<string, TypeRef>
 }
 
-export interface Api { components: Record<string, ApiEntry>; types: Record<string, TypePage> }
+/** A function as `scripts/api.mjs` reads it from the sources. */
+export interface FunctionEntry {
+  doc: string
+  signature: string
+  args: { name: string; type: string; default?: string; required: boolean; doc: string }[]
+  file: string
+  line: number
+  refs: Record<string, TypeRef>
+}
+
+export interface Api { components: Record<string, ApiEntry>; types: Record<string, TypePage>; functions: Record<string, FunctionEntry> }
