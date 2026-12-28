@@ -18,6 +18,8 @@
 
   Props    layout · icons · texts · inset · railTop · launcherBottom · launcherActive · panelDefaults · panelProps
            menubar (true) · density (`'compact'`, for this layout and its windows)
+  Arranging `arrange` (true, or `{ sources, place, arranged }`): tiles, menu rows and menu bar titles can be dragged into the
+           zones that `accepts`; a tile dragged out of such a zone is removed. Emits `arranged({ item, from, to, index })`.
   Emits    insets ({ top, right, bottom, left }: how far the docks, rails, strips and sheets cover the view, live)
   Slots    strip-<zoneId> | strip ({ zone, owner }) · panel-<panelId> | panel ({ id, item }) · icon ({ item, active, size })
            sheet-header-<panelId> ({ id, item, close, titleId, detent, setDetent }): the header row of that panel's sheet, in
@@ -61,9 +63,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onScopeDispose, provide, shallowRef, useSlots, type CSSProperties } from 'vue'
+import { computed, effectScope, inject, onScopeDispose, provide, shallowRef, useSlots, watch, type CSSProperties } from 'vue'
 import type { Insets, LayoutCore, LayoutView, ZoneView } from 'gesture-os/layout'
 import { layoutKey } from 'gesture-os/layout/vue'
+import { arrangeOf, useLayoutArrange, type LayoutArrangeOptions, type LayoutMove } from './arrange'
 import MLayoutPanels from './MLayoutPanels.vue'
 import MLayoutPlace from './MLayoutPlace.vue'
 import MLayoutZone from './MLayoutZone.vue'
@@ -85,7 +88,7 @@ export interface SheetHeaderSlotProps {
   detent: number
   setDetent: (index: number) => void
 }
-const emit = defineEmits<{ insets: [insets: Insets] }>()
+const emit = defineEmits<{ insets: [insets: Insets]; arranged: [move: LayoutMove] }>()
 const props = withDefaults(defineProps<{
   /** Draw the `menubar` zones (default). `false`: the app places `MMenuBar` itself. */
   menubar?: boolean
@@ -106,7 +109,9 @@ const props = withDefaults(defineProps<{
   /** `MFloat` props for every window, and per panel id (`width`, `size`, `fit`, `scrollable`…). */
   panelDefaults?: Record<string, unknown>
   panelProps?: Record<string, Record<string, unknown>>
-}>(), { menubar: true, density: undefined, layout: undefined, icons: undefined, texts: undefined, inset: undefined, railTop: undefined, launcherBottom: undefined, launcherActive: undefined, panelDefaults: undefined, panelProps: undefined })
+  /** Lets the user arrange the layout (drag items into the zones that `accepts`). Off by default. */
+  arrange?: boolean | LayoutArrangeOptions
+}>(), { arrange: false,  menubar: true, density: undefined, layout: undefined, icons: undefined, texts: undefined, inset: undefined, railTop: undefined, launcherBottom: undefined, launcherActive: undefined, panelDefaults: undefined, panelProps: undefined })
 
 defineSlots<{
   [name: `strip-${string}`]: (props: { zone: ZoneView; owner: string | null }) => unknown
@@ -119,6 +124,16 @@ defineSlots<{
 
 const layout: LayoutCore = props.layout ?? (inject(layoutKey, null) as LayoutCore)
 if (!layout) throw new Error('mastok/layout: give MLayout a layout (prop) or call provideLayout() in an ancestor')
+// Arranging, found by the layout itself (MContextMenu and MMenuBar sit beside this component).
+watch(() => !!props.arrange, (on, _, onCleanup) => {
+  if (!on) return
+  const scope = effectScope()
+  scope.run(() => useLayoutArrange(layout, () => (typeof props.arrange === 'object' ? props.arrange : {})))
+  onCleanup(() => scope.stop())
+}, { immediate: true })
+// `@arranged` also tells of the moves of an arranging the app turned on itself (`useLayoutArrange`).
+watch(() => arrangeOf(layout), (arrange, _, onCleanup) => { if (arrange) onCleanup(arrange.on((move) => emit('arranged', move))) }, { immediate: true, flush: 'sync' })
+
 // `inject` never reads the component's own provide: the children (items, zones) get the layout from here.
 provide(layoutKey, layout)
 

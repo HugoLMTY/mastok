@@ -7,23 +7,24 @@
   <div
     ref="el"
     class="ml-rail"
-    :class="[`ml-rail--${side}`, { 'is-hidden': !zone.visible, 'is-focused': zone.focused }]"
-    :inert="!zone.visible"
+    :class="[`ml-rail--${side}`, { 'is-hidden': !shown, 'is-focused': zone.focused, 'is-mla-taking': arrange.taking.value, 'is-mla-settling': arrange.settling.value }]"
+    :inert="!shown"
     role="toolbar"
     aria-orientation="vertical"
     :aria-label="zone.label ?? undefined"
-    v-bind="zoneAttrs"
+    v-bind="{ ...zoneAttrs, ...arrange.attrs.value }"
   >
     <MLayoutGrip v-if="placeable" axis="y" tile />
     <!-- Each entry sits in a slot that opens and closes its room (rows 0fr <-> 1fr, its gap with it), so when a tile comes or
          goes (a mode, `hideBelow`, `fit`) the column's length glides instead of stepping. -->
     <TransitionGroup tag="div" name="ml-slot" class="ml-rail__col">
-      <div v-for="(entry, i) in rows" :key="keyOf(entry, i)" class="ml-rail__slot">
+      <div v-for="row in slots" :key="row.key" class="ml-rail__slot">
         <div class="ml-rail__slot-in">
-          <i v-if="entry.type === 'separator'" class="ml-rail__gap" aria-hidden="true" />
-          <MLayoutItem v-else-if="entry.type === 'item'" :item="entry.item" :zone="zone.id" variant="rail" :icons="icons" />
+          <i v-if="row.place" class="mla-place mla-place--rail" :class="{ 'is-over': row.over }" aria-hidden="true" />
+          <i v-else-if="row.entry.type === 'separator'" class="ml-rail__gap" aria-hidden="true" />
+          <MLayoutItem v-else-if="row.entry.type === 'item'" :item="row.entry.item" :zone="zone.id" variant="rail" :icons="icons" />
           <div v-else class="ml-rail__group ml-glass" role="group">
-            <MLayoutItem v-for="item in entry.items" :key="item.id" :item="item" :zone="zone.id" variant="rail" grouped :icons="icons" />
+            <MLayoutItem v-for="item in row.entry.items" :key="item.id" :item="item" :zone="zone.id" variant="rail" grouped :icons="icons" />
           </div>
         </div>
       </div>
@@ -38,6 +39,7 @@ import { layoutKey, useLayoutZone } from 'gesture-os/layout/vue'
 import MLayoutGrip from './MLayoutGrip.vue'
 import MLayoutItem from './MLayoutItem.vue'
 import type { MLayoutIconResolver } from './icons'
+import { useZoneArrange } from './useZoneArrange'
 import { useRetainedEntries, zonePlaceKey } from './shared'
 
 const props = defineProps<{ zone: ZoneView; icons?: MLayoutIconResolver }>()
@@ -53,6 +55,9 @@ const rows = useRetainedEntries(() => props.zone.entries)
 // `fit: "end"`: the core leaves out the last items that do not fit, from the lengths measured here (it measures nothing
 // itself). What is not drawn cannot be measured, so the core keeps the last length of an item that was left out.
 const layout = inject(layoutKey, null) as LayoutCore | null
+const arrange = useZoneArrange(layout, () => props.zone)
+const shown = computed(() => props.zone.visible || arrange.taking.value)
+const slots = computed(() => arrange.rows(arrange.on.value ? props.zone.entries : rows.value, keyOf))
 /** The 1 px between the items of a group (`.ml-rail__group > .ml-item + .ml-item`) and the group's own 1 px borders. */
 const GROUP_GAP = 1
 const GROUP_BORDER = 2

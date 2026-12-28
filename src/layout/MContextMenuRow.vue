@@ -16,7 +16,7 @@
     :aria-expanded="submenu ? (entry.type === 'submenu' && entry.open ? 'true' : 'false') : undefined"
     :aria-keyshortcuts="item.key ? keyAria(item.key) : undefined"
     :style="tintStyle"
-    v-bind="{ 'data-mcm-id': item.id }"
+    v-bind="rowAttrs"
     @click.stop="onClick"
     @pointerenter="onEnter"
     @contextmenu.prevent
@@ -50,8 +50,9 @@
     <svg v-if="submenu && inline" class="mcm-row__chevron mcm-row__chevron--down" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     <svg v-else-if="submenu" class="mcm-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
     <span v-else-if="item.keyLabel" class="mcm-row__key" aria-hidden="true">{{ item.keyLabel }}</span>
-    <span v-if="endSlot && endMenu" class="mcm-row__end" @click.stop @contextmenu.stop.prevent>
-      <SlotRender :slot="endSlot" :args="{ item, entry, menu: endMenu, focused }" />
+    <span v-if="(endSlot || pin) && endMenu" class="mcm-row__end" @click.stop @contextmenu.stop.prevent>
+      <SlotRender v-if="endSlot" :slot="endSlot" :args="{ item, entry, menu: endMenu, focused }" />
+      <MLayoutPin v-if="pin" :item="item.id" :zone="pin" :layout="layout ?? undefined" />
     </span>
   </div>
 </template>
@@ -59,7 +60,10 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import type { ItemView, MenuEntry } from 'gesture-os/layout'
+import { layoutKey } from 'gesture-os/layout/vue'
+import { arrangeOf } from './arrange'
 import { MLayoutIcon, type MLayoutIconResolver } from './icons'
+import MLayoutPin from './MLayoutPin.vue'
 import SlotRender from './SlotRender'
 import { keyAria, menuRowEndKey, tintOf } from './shared'
 
@@ -86,6 +90,9 @@ const item = computed(() => props.entry.item)
 const rowEnd = inject(menuRowEndKey, null)
 const endSlot = computed(() => rowEnd?.slot())
 const endMenu = computed(() => rowEnd?.menu() ?? null)
+const pin = computed(() => rowEnd?.pin())
+const layout = inject(layoutKey, null)
+const rowAttrs = computed(() => ({ 'data-mcm-id': item.value.id, ...(layout ? arrangeOf(layout)?.sourceAttrs(item.value.id, null) : {}) }))
 const submenu = computed(() => props.entry.type === 'submenu')
 const isSwatches = computed(() => item.value.input === 'swatches' && !!item.value.swatches)
 const inline = computed(() => props.entry.type === 'submenu' && props.entry.mode === 'inline')

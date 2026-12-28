@@ -78,6 +78,7 @@ import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import type { ItemView } from 'gesture-os/layout'
 import { layoutKey, useLayoutItem } from 'gesture-os/layout/vue'
 import SlotRender from './SlotRender'
+import { arrangeOf } from './arrange'
 import { MLayoutIcon, type MLayoutIconResolver } from './icons'
 import { useMLayoutTexts } from './texts'
 import { itemTitle, keyAria, launcherActiveKey, layoutSlotsKey, tintOf } from './shared'
@@ -130,6 +131,8 @@ const dataAttrs = computed(() => ({
   'data-active': props.item.active ? '' : undefined,
   'data-armed': props.item.armed ? '' : undefined,
   'data-focused': props.item.focused ? '' : undefined,
+  // the user may pick it up (nothing when the layout is not being arranged)
+  ...arrangeOf(layout)?.sourceAttrs(props.item.id, props.zone),
 }))
 const ariaLabel = computed(() => {
   let label = props.item.ariaLabel ?? props.item.label   // the spoken name, when the spec gives one
@@ -510,6 +513,16 @@ function onClick(e: MouseEvent) {
   right: 3px;
   bottom: 3px;
 }
+/* A dock tile is a wide column: in its corner the mark reads as the next tile's. It sits at the icon's foot instead. */
+.ml-item--dock:not(.ml-item--text) .ml-item__menu {
+  top: calc(50% - 2px);
+  right: auto;
+  bottom: auto;
+  left: calc(50% + 12px);
+}
+.ml-item--dock:not(.ml-item--text):not(:has(.ml-item__label)) .ml-item__menu {
+  top: calc(50% + 5px);
+}
 .ml-item--menu.is-active:not(.is-solid) {
   background: var(--muted);
 }
@@ -539,6 +552,13 @@ function onClick(e: MouseEvent) {
   }
   [data-m-density='compact'] .ml-item--dock .ml-item__label {
     font-size: 10px;
+  }
+  [data-m-density='compact'] .ml-item--dock:not(.ml-item--text) .ml-item__menu {
+    top: calc(50% - 3px);
+    left: calc(50% + 10px);
+  }
+  [data-m-density='compact'] .ml-item--dock:not(.ml-item--text):not(:has(.ml-item__label)) .ml-item__menu {
+    top: calc(50% + 3px);
   }
   [data-m-density='compact'] .ml-item--rail {
     gap: 1px;

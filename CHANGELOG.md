@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-Menu bar, menu buttons and a compact density. The menu bar and menu buttons need a gesture-os with the `menubar` zone and `menu` items.
+Menu bar, menu buttons, a compact density and a layout the user arranges. The menu bar and menu buttons need a gesture-os with the `menubar` zone and `menu` items.
 
 - Layout: new `MMenuBar` draws a zone `kind: "menubar"`; `MLayout` draws it by itself (new prop `menubar`, `false` to place `MMenuBar` yourself). New text `menuBar`. See [docs/layout.md](docs/layout.md#menu-bar-and-menu-buttons).
 - Layout: `MContextMenu` hangs from the button that opened it (`menu.item`), flipping when there is no room; `--mcm-anchor-gap`; `data-mcm-anchored`, `data-mcm-zone`. Right click menus are unchanged.
 - Layout: new slot `row-end` of `MContextMenu`, at the end of every item and submenu row.
 - Layout: docks and rails show an item's `short` name; `menu` items there have `aria-haspopup`, `aria-expanded`, a corner mark and an open look; an item with no icon shows its name alone.
+- Layout: the user can arrange the layout. New prop `arrange` of `MLayout` and `useLayoutArrange`: tiles, menu bar titles and menu rows are dragged into the zones that `accepts` them (dashed places, `pin-off` badge when a tile is taken out), events `arranged`, option `place`. New prop `pin` of `MContextMenu` and `MLayoutPin` (`Shift+Enter` on a row). New `MLayoutArrangements` for named arrangements (needs a gesture-os with `createArrangements`). New texts, icons `layout-panel-left`, `refresh-cw`. Nothing changes without them. See [docs/layout.md](docs/layout.md#letting-the-user-arrange-the-layout).
+- Layout: in a dock, the corner mark of a menu button sits at the foot of its icon, not in the far corner of the tile.
 - New opt-in `compact` density (`createMastok({ density })`, prop `density` of `MLayout`, `MContextMenu`, `MMenuBar`, `MFloat`, `provideMastokDensity`, `useMastokDensity`), for a fine pointer only. Nothing changes without it.
 
 ## 0.6.0-rc.22 (2026-12-27)

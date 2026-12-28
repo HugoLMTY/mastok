@@ -109,7 +109,7 @@ CSS variables: `--mmb-h` (44px), `--mmb-pad` (6px), `--mmb-gap` (2px), `--mmb-ra
 
 ## Context menu
 
-`MContextMenu` (`mastok/layout`) draws `layout.menu.view()` (the `menus` of the layout file, opened by right click, long press or `Shift+F10`): `<MContextMenu :layout="layout" :icons="resolveIcon" />`, anywhere in the page (it teleports to the body, above the floating windows). Dark or light glass from the theme variables (`--card`, `--foreground`, `--muted-foreground`, `--primary`, `--destructive`), rows of 44 px with the icon column, the label and the shortcut (`keyLabel`), a check mark for an active toggle, an armed `confirm` entry in the danger colour, submenus on hover or tap; a round swatch before the title (`view.swatch`) and in place of an entry's icon (`swatch`), small muted `header` lines, `note` lines (normal-weight muted text that wraps, with an optional icon), swatch rows (`input: 'swatches'`: round colour buttons, the current one ringed, a click calls `activate(id, { value })`, Left / Right / Enter by the keyboard), accordion submenus (`mode: 'inline'`: a chevron that turns, the entries unfolded under the row, a click toggles, no hover-open), `color` (`danger` paints label and icon, other names tint the icon), `input: 'color'` entries (a dot on the right with a native colour picker, opened by click or Enter, its `change` calls `activate(id, { value })`, the menu not closing on outside presses meanwhile) and `keepOpen` entries (the menu stays open). It clicks into `layout.menu.activate`, forwards the keys to `layout.menu.key` while open and closes on a press outside, Escape, blur, resize and scroll. Props `layout`, `icons`, `texts`, `density`; slot `row-end`; events `open`, `close`.
+`MContextMenu` (`mastok/layout`) draws `layout.menu.view()` (the `menus` of the layout file, opened by right click, long press or `Shift+F10`): `<MContextMenu :layout="layout" :icons="resolveIcon" />`, anywhere in the page (it teleports to the body, above the floating windows). Dark or light glass from the theme variables (`--card`, `--foreground`, `--muted-foreground`, `--primary`, `--destructive`), rows of 44 px with the icon column, the label and the shortcut (`keyLabel`), a check mark for an active toggle, an armed `confirm` entry in the danger colour, submenus on hover or tap; a round swatch before the title (`view.swatch`) and in place of an entry's icon (`swatch`), small muted `header` lines, `note` lines (normal-weight muted text that wraps, with an optional icon), swatch rows (`input: 'swatches'`: round colour buttons, the current one ringed, a click calls `activate(id, { value })`, Left / Right / Enter by the keyboard), accordion submenus (`mode: 'inline'`: a chevron that turns, the entries unfolded under the row, a click toggles, no hover-open), `color` (`danger` paints label and icon, other names tint the icon), `input: 'color'` entries (a dot on the right with a native colour picker, opened by click or Enter, its `change` calls `activate(id, { value })`, the menu not closing on outside presses meanwhile) and `keepOpen` entries (the menu stays open). It clicks into `layout.menu.activate`, forwards the keys to `layout.menu.key` while open and closes on a press outside, Escape, blur, resize and scroll. Props `layout`, `icons`, `texts`, `density`, [`pin`](#the-pin-of-a-menu-row); slot `row-end`; events `open`, `close`.
 
 ### Hung from its button
 
@@ -136,6 +136,90 @@ Slot props: `item` (the `ItemView`), `entry`, `menu` (the open `MenuView`), `foc
 A zone whose spec has a `place` key (`"page"` or `"view"`) can be taken out of the application's window and drawn on the page (`MSpacePage`). The application gives its layout the place that `gesture-os/apps` hands it: `createLayout(host, spec, { place: ctx.place })`. `MLayout` then draws a **handle** at the start of the dock and of the strip (a grip in a 32 px column, 44 on a coarse pointer), at the head of a rail and in the launcher's stack (a small glass tile); a press on it calls the place's `grab` (a mouse's main button, a finger). The handle is there only while the zone is in its window and `place.can` allows it (never under the `wall` profile). The zone is **moved, not recreated**: its component is teleported into the element the page gives it (`<Teleport :disabled>`), so its state, its focus and its DOM node stay the same, and its buttons keep working outside (the application's own handlers answer). A zone with no `place` key is not affected. Hidden while out when the window's own rules hide it (`data-ml-place-gone`). Texts: `detach`, `detachLabel` (`MLayoutTexts`).
 
 **Not done:** the keyboard cannot take a zone out of its window (the handle takes a press, not a key). The windows of a `panels` zone of the layout file (`MLayout`) do not leave their window yet: the file has no key to say so (an `MFloat` with `place` does, see [MFloat](float.md#a-window-that-leaves-its-window)).
+
+## Letting the user arrange the layout
+
+The user picks an item up and drops it into a zone, pins it from a menu, and keeps sets of zones under names. The rules are gesture-os's (`accepts`, `canPlace`, `addItem`, `moveItem`, `removeItem`, [named arrangements](https://github.com/HugoLMTY/GestureOs)); Mastok draws them. Named arrangements need a gesture-os with `createArrangements`.
+
+### Turning it on
+
+It is off by default. Turn it on once per layout:
+
+```vue
+<MLayout :layout="layout" arrange />
+<MLayout :layout="layout" :arrange="{ sources, place }" @arranged="onArranged" />
+```
+
+or, for an application that draws zones itself, `useLayoutArrange(layout, { sources, place, arranged })` from `mastok/layout` (it lasts until the calling scope is disposed, or `stop()`; use it or the prop, not both). It returns `sourceAttrs(item, zone | null)` and `targetAttrs(zone)` to spread on your own elements, `apply(move)` and `on(listener)`. `MLayout`, `MMenuBar` and `MContextMenu` find the arranging by the layout itself, so nothing has to be passed between them.
+
+| Option | |
+| --- | --- |
+| `sources(item, zone)` | which items can be picked up (`zone` is `null` for a menu row). Default: all that can be placed. |
+| `place(move)` | called before Mastok changes the layout. Return `false` when the application did it itself, or refuses it. |
+| `arranged(move)` | after Mastok changed the layout; `<MLayout>` also emits `arranged` with it. |
+
+A move is `{ item, from, to, index }`. `from` is `null` when the item was in no zone; a removal has `to: null` and `index: -1`.
+
+### What can be picked up
+
+Every item drawn in a button zone (dock, rail, launcher, menu bar title) and every row of an open `MContextMenu` that is an item of the spec, submenu rows included (a `menu` item dropped into a zone becomes a menu button). Never a header, a note, an inline menu, an entry with an `input`, an item with `drag: true` (the application's own handle) nor an entry made by a provider.
+
+With a mouse, press and move. With a finger or a pen, hold, then move. A press that does not move stays a tap. A tile held and released without moving is still the item's `hold` (300 ms, the application's handler runs) and nothing moves; a tile held (400 ms) then moved is dragged, and the item's own press is cancelled. Scrolling a menu with a quick swipe still scrolls it.
+
+### Where it can go
+
+The zones for which `layout.canPlace(item, zone)` holds: the zones with `accepts`. While the drag lasts, each draws a **dashed place** where the item would land, and its tiles glide aside. An accepting zone that is empty, and so not drawn, shows a dashed band on its side. The others do not react. A menu open when the drag started closes once the item is dropped in a zone. `Escape` puts everything back. A collapsed launcher is not a target, and neither is a strip.
+
+Dropping calls `layout.addItem` for an item in no zone and `layout.moveItem` otherwise, so an item taken from the menu bar or from a zone that does not accept **moves** to the zone it is dropped in.
+
+**Removing**: a tile taken from an accepting zone and released over no accepting zone is removed (`layout.removeItem`); the ghost carries a `pin-off` badge while it is out. A menu row, a menu bar title or a tile of a zone that does not accept, released nowhere, goes back.
+
+### The pin of a menu row
+
+```vue
+<MContextMenu :layout="layout" pin />
+<MContextMenu :layout="layout" pin="left" />
+<MContextMenu :layout="layout" :pin="(item) => item.icon ? 'bottom' : null" />
+```
+
+A small button at the end of each row that can be placed does the same without dragging: `true` pins into the first zone of the view that can take the item, a zone id or a function chooses. It shows on the hovered or focused row (always on a touch screen), stays visible once the item is in an accepting zone, and then removes it. The menu stays open and the row is not run. No button when no zone can take the item, or when a zone that does not accept holds it. From the keyboard, `Shift+Enter` on the focused row presses it. It goes through `place` when arranging is on, and works without it. `MLayoutPin` (`item`, `zone`, `layout`, `texts`) is the button alone, for the `row-end` slot or a list of your own.
+
+### Named arrangements: `MLayoutArrangements`
+
+```ts
+const arrangements = createArrangements(layout, { initial: read() })
+```
+
+```vue
+<MLayoutArrangements :arrangements="arrangements" />
+```
+
+The application makes and persists the `Arrangements`; the component draws it. The first `tabs` (default 3, `0` for none) are toggle buttons, the active one marked and dotted once the screen differs from it; if the active one is further down it takes the last place. A button opens a panel (a non-modal dialog, since it holds fields and buttons): choose one, save the screen under a new name, rename in place (`Enter` confirms, `Escape` gives up), update the active one with the screen, remove with an **Undo** line for a few seconds, and go back to the unsaved arrangement that choosing put aside. Presets (the `arrangements` of the layout file) come first and can only be chosen. `Escape` or a press outside closes it.
+
+Props `arrangements`, `tabs`, `texts`, `density`. CSS variables `--mla-h` (36px, 26px compact with a fine pointer), `--mla-gap`, `--mla-radius`, `--mla-font`, `--mla-width`.
+
+It registers no shortcut of its own. To bind keys, register commands with the gesture-os commands of your application:
+
+```ts
+arrangements.state().list.slice(0, 9).forEach((_, i) => {
+  commands.command(`arrangement.${i + 1}`, () => { const a = arrangements.state().list[i]; if (a) arrangements.choose(a.id) })
+})
+// bindings: { 'Alt+1': 'arrangement.1', ... }
+```
+
+### Keeping it
+
+```ts
+const saved = localStorage.getItem('layout')
+if (saved) layout.restore(JSON.parse(saved))
+const arrangements = createArrangements(layout, { initial: JSON.parse(localStorage.getItem('arrangements') ?? 'null') ?? undefined })
+layout.subscribe(() => localStorage.setItem('layout', JSON.stringify(layout.snapshot())))
+arrangements.subscribe(() => localStorage.setItem('arrangements', JSON.stringify(arrangements.toJSON())))
+```
+
+### Not covered
+
+No keyboard drag (the pin and `Shift+Enter` are the keyboard's way, and they cannot choose an index). No drop into a strip, a collapsed launcher or a window that left the page. Removing by drag works only from an accepting zone. Disabled tiles may not be picked up. `playground/` has a `?arrange=1` page (`node playground/drive-arrange.cjs <dir>` checks it).
 
 ## Compact density
 

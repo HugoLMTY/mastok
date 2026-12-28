@@ -6,7 +6,10 @@ import type { UseLayoutPlace } from 'gesture-os/layout/vue'
 export const layoutSlotsKey: InjectionKey<Slots> = Symbol('mastok.mlayout.slots')
 
 /** The `#row-end` slot of MContextMenu and the menu it is open on: rows read them here (accordions nest rows deeply). */
-export const menuRowEndKey: InjectionKey<{ slot: () => Slot | undefined; menu: () => MenuView | null }> = Symbol('mastok.mcontextmenu.row-end')
+export const menuRowEndKey: InjectionKey<{ slot: () => Slot | undefined; menu: () => MenuView | null; pin: () => LayoutPinZone | undefined }> = Symbol('mastok.mcontextmenu.row-end')
+
+/** Where the pin of a menu row puts its item: the first zone that can take it (`true`), a zone, or the app's choice. */
+export type LayoutPinZone = boolean | string | ((item: ItemView) => string | null)
 
 /** Extra props of the floating windows (`MFloat`), for every window and per panel id. */
 export interface MLayoutPanelOptions {

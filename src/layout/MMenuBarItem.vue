@@ -30,6 +30,7 @@
 import { computed, inject, ref } from 'vue'
 import type { ItemView } from 'gesture-os/layout'
 import { layoutKey, useLayoutItem } from 'gesture-os/layout/vue'
+import { arrangeOf } from './arrange'
 import { itemTitle, keyAria } from './shared'
 
 const props = defineProps<{ item: ItemView; zone: string; tabbable: boolean }>()
@@ -48,6 +49,7 @@ const dataAttrs = computed(() => ({
   'data-ml-zone': props.zone,
   'data-active': props.item.active ? '' : undefined,
   'data-focused': props.item.focused ? '' : undefined,
+  ...arrangeOf(layout)?.sourceAttrs(props.item.id, props.zone),
 }))
 
 /** A tap from the keyboard: the layout opens (or closes) the menu, against this button. */

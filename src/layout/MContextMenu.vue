@@ -34,6 +34,8 @@
   the keys of the window go to `layout.menu.key()` and are kept from the page when it used them.
 
   Props    layout (default: the one `provideLayout` gave) · icons · texts · density (`'compact'`: desktop sizes for a fine pointer)
+  Pin      `pin`: a pin button (MLayoutPin) at the end of each row whose item can be placed; Shift+Enter presses it on the
+           focused row. While a row is dragged (the layout is being arranged) the menu fades and lets the pointer through.
   Slots    row-end ({ item, entry, menu, focused }): drawn at the end of every item and submenu row, after its shortcut or
            chevron. A click in it neither activates the row nor closes the menu. With a fine pointer it shows on the hovered
            or focused row; give an element of your content `data-keep` to keep it always shown (a pin that is set).
@@ -80,18 +82,22 @@ import type { LayoutCore, ItemView, MenuEntry, MenuView, ZoneView } from 'gestur
 import { layoutKey } from 'gesture-os/layout/vue'
 import MContextMenuPanel, { type MenuOpener, type OpenerSide } from './MContextMenuPanel.vue'
 import { densityAttr, useMastokDensity, type MastokDensity } from '../density'
-import { menuRowEndKey } from './shared'
+import { arrangeOf } from './arrange'
+import { menuRowEndKey, type LayoutPinZone } from './shared'
 import { useMLayoutIcons, type MLayoutIconResolver } from './icons'
 import { useMLayoutTexts, type MLayoutTexts } from './texts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The layout (`createLayout`). Default: the one the app provided with `provideLayout`. */
   layout?: LayoutCore
   icons?: MLayoutIconResolver
   texts?: Partial<MLayoutTexts>
   /** `compact`: the tighter measures of a mouse-driven application. Wins over the app's `createMastok({ density })`. */
   density?: MastokDensity
-}>()
+  /** A pin button at the end of each row whose item can be placed: `true` (the first zone that takes it), a zone id, or
+   *  `(item) => zone | null`. */
+  pin?: LayoutPinZone
+}>(), { layout: undefined, icons: undefined, texts: undefined, density: undefined, pin: undefined })
 const emit = defineEmits<{ open: []; close: [] }>()
 defineSlots<{ 'row-end'?: (props: { item: ItemView; entry: MenuEntry; menu: MenuView; focused: boolean }) => unknown }>()
 
@@ -109,7 +115,11 @@ const root = shallowRef<HTMLElement | null>(null)
 
 const density = useMastokDensity(() => props.density)
 const slots = useSlots()
-provide(menuRowEndKey, { slot: () => slots['row-end'], menu: () => menu.value })
+provide(menuRowEndKey, { slot: () => slots['row-end'], menu: () => menu.value, pin: () => props.pin })
+// the rows and their pins read the layout from here (the menu is placed beside MLayout, not inside it)
+provide(layoutKey, layout)
+/** A row is being dragged: the menu steps out of the way of the zones. */
+const dragging = computed(() => !!arrangeOf(layout)?.drag.value)
 
 /** The buttons of an item that Mastok drew (MMenuBar, MLayoutItem), the one in the menu's zone first. */
 function openerElement(id: string, zone: string | null): HTMLElement | null {
@@ -142,6 +152,7 @@ const rootAttrs = computed(() => ({
   'data-mcm-anchored': opener.value ? '' : undefined,
   'data-mcm-zone': opener.value ? zoneOfMenu.value?.kind : undefined,
   'data-m-density': densityAttr(density.value),
+  'data-mla-dragging': dragging.value ? '' : undefined,
 }))
 
 type SubmenuEntry = Extract<MenuEntry, { type: 'submenu' }>
@@ -252,11 +263,25 @@ function onOpener(t: EventTarget | null): boolean {
 function onPointerDown(ev: Event): void {
   if (!insideMenu(ev.target) && !onOpener(ev.target)) closeUnlessPicker()
 }
+/** Shift+Enter on the focused row presses its pin (a row-end control is out of the keyboard's reach). */
+function toggleFocusedPin(): boolean {
+  const id = menu.value?.focus
+  if (!id || props.pin === undefined || props.pin === false) return false
+  for (const r of root.value?.querySelectorAll<HTMLElement>('[data-mcm-id]') ?? []) {
+    if (r.dataset.mcmId !== id) continue
+    const button = r.querySelector<HTMLElement>('.ml-pin')
+    button?.click()
+    return !!button
+  }
+  return false
+}
 function onKeyDown(ev: KeyboardEvent): void {
+  if (dragging.value) return   // Escape is the drag's
   if (ev.ctrlKey || ev.metaKey || ev.altKey) { return }
   if (ev.key === 'Tab') { close(); return }
   // Enter / Space on a control of a `row-end` slot that has the DOM focus is that control's
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target instanceof Element && insideMenu(ev.target) && ev.target.closest('.mcm-row__end')) return
+  if (ev.key === 'Enter' && ev.shiftKey && toggleFocusedPin()) { ev.preventDefault(); ev.stopPropagation(); return }
   if ((ev.key === 'Enter' || ev.key === ' ') && openFocusedPicker()) { ev.preventDefault(); ev.stopPropagation(); return }
   if (layout.menu.key(ev.key)) { ev.preventDefault(); ev.stopPropagation() }
 }
@@ -288,3 +313,20 @@ const off = layout.menu.subscribe((v) => {
 if (menu.value) listen()
 onScopeDispose(() => { off(); unlisten(); clearTimer(); if (pickerTimer !== undefined) clearTimeout(pickerTimer) })
 </script>
+
+<style>
+.mcm-root {
+  transition: opacity 0.18s ease;
+}
+.mcm-root[data-mla-dragging] {
+  opacity: 0.2;
+}
+.mcm-root[data-mla-dragging] * {
+  pointer-events: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcm-root {
+    transition: none;
+  }
+}
+</style>

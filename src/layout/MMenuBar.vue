@@ -43,6 +43,7 @@
 import { computed, inject, onScopeDispose, provide, ref, shallowRef, watch } from 'vue'
 import type { ItemView, LayoutCore, MenuView, ZoneView } from 'gesture-os/layout'
 import { layoutKey } from 'gesture-os/layout/vue'
+import { arrangeOf } from './arrange'
 import MLayoutReveal from './MLayoutReveal.vue'
 import MMenuBarItem from './MMenuBarItem.vue'
 import { densityAttr, useMastokDensity, type MastokDensity } from '../density'
@@ -123,6 +124,7 @@ watch(() => ours(menu.value)?.item, (id) => {
 })
 
 function onEnter(item: ItemView, button: HTMLElement): void {
+  if (arrangeOf(layout)?.drag.value) return   // the pointer is carrying something, not browsing the menus
   const m = ours(menu.value)
   const zone = view.value?.id
   if (!m || !zone || m.item === item.id || !item.enabled) return

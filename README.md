@@ -170,7 +170,7 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Getting started](docs/getting-started.md) | Install, theme, first window, language |
 | [Sandbox](https://gesture-os.com/docs/#/sandbox/panels~mastok) | Tick the blocks you want and get a starter project where each one is drawn by its mastok component |
 | [Windows](docs/float.md) | MFloat, obstacles, Escape, resize handle |
-| [Layout](docs/layout.md) | Menu bar, dock, rail, strip, panels, sheet, context menu |
+| [Layout](docs/layout.md) | Menu bar, dock, rail, strip, panels, sheet, context menu, arranging by the user |
 | [Home](docs/home.md) | Tiles, pages, overview |
 | [Pages](docs/pages.md) | Sliding pages and their bar of dots |
 | [Apps](docs/apps.md) | Stage, switcher, icons |

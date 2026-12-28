@@ -4,17 +4,28 @@
   cross-fades when a mode (or a `show` condition) changes it. Drawn by MLayout in the lane of its side (`top` / `bottom`).
 -->
 <template>
-  <MLayoutReveal :show="zone.visible" :class="{ 'ml-reveal--top': zone.side === 'top' }" class="ml-dock-wrap">
+  <MLayoutReveal :show="zone.visible || arrange.taking.value" :class="{ 'ml-reveal--top': zone.side === 'top' }" class="ml-dock-wrap">
     <nav
       ref="el"
       class="ml-dock ml-glass"
-      :class="{ 'is-focused': zone.focused, 'ml-dock--placeable': placeable }"
+      :class="{ 'is-focused': zone.focused, 'ml-dock--placeable': placeable, 'is-mla-taking': arrange.taking.value, 'is-mla-settling': arrange.settling.value }"
       role="toolbar"
       :aria-label="zone.label ?? undefined"
-      v-bind="zoneAttrs"
+      v-bind="{ ...zoneAttrs, ...arrange.attrs.value }"
     >
       <MLayoutGrip v-if="placeable" axis="x" />
-      <Transition name="ml-swap" mode="out-in">
+      <!-- While the user may arrange it, each tile comes and goes alone (the others glide), and a dashed place opens. -->
+      <TransitionGroup v-if="arrange.on.value" tag="div" name="mla" class="ml-dock__row">
+        <template v-for="row in arrange.rows(zone.entries, keyOf)" :key="row.key">
+          <i v-if="row.place" class="mla-place mla-place--dock" :class="{ 'is-over': row.over }" aria-hidden="true" />
+          <i v-else-if="row.entry.type === 'separator'" class="ml-dock__sep" aria-hidden="true" />
+          <MLayoutItem v-else-if="row.entry.type === 'item'" :item="row.entry.item" :zone="zone.id" variant="dock" grouped :icons="icons" />
+          <span v-else class="ml-dock__group" role="group">
+            <MLayoutItem v-for="item in row.entry.items" :key="item.id" :item="item" :zone="zone.id" variant="dock" grouped :icons="icons" />
+          </span>
+        </template>
+      </TransitionGroup>
+      <Transition v-else name="ml-swap" mode="out-in">
         <div v-if="rows.length > 0" :key="signature" class="ml-dock__row">
           <template v-for="(entry, i) in rows" :key="keyOf(entry, i)">
             <i v-if="entry.type === 'separator'" class="ml-dock__sep" aria-hidden="true" />
@@ -31,12 +42,13 @@
 
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
-import type { EntryView, ZoneView } from 'gesture-os/layout'
-import { useLayoutZone } from 'gesture-os/layout/vue'
+import type { EntryView, LayoutCore, ZoneView } from 'gesture-os/layout'
+import { layoutKey, useLayoutZone } from 'gesture-os/layout/vue'
 import MLayoutGrip from './MLayoutGrip.vue'
 import MLayoutItem from './MLayoutItem.vue'
 import MLayoutReveal from './MLayoutReveal.vue'
 import type { MLayoutIconResolver } from './icons'
+import { useZoneArrange } from './useZoneArrange'
 import { entriesSignature, useRetainedEntries, zonePlaceKey } from './shared'
 
 const props = defineProps<{ zone: ZoneView; icons?: MLayoutIconResolver }>()
@@ -45,6 +57,7 @@ const zoneAttrs = computed(() => ({ 'data-ml-zone': props.zone.id }))
 const placeable = inject(zonePlaceKey, null) !== null
 const el = ref<HTMLElement | null>(null)
 useLayoutZone(() => props.zone.id, el)
+const arrange = useZoneArrange(inject(layoutKey, null) as LayoutCore | null, () => props.zone)
 /** The buttons stay drawn while the dock closes, and are there when it opens again (no empty dock in between). */
 const rows = useRetainedEntries(() => props.zone.entries)
 const signature = computed(() => entriesSignature(rows.value))
