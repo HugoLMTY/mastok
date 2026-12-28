@@ -171,6 +171,9 @@ Known bugs, and how to get around them, are in [TODO.md](TODO.md).
 | [Sandbox](https://gesture-os.com/docs/#/sandbox/panels~mastok) | Tick the blocks you want and get a starter project where each one is drawn by its mastok component |
 | [Windows](docs/float.md) | MFloat, obstacles, Escape, resize handle |
 | [Layout](docs/layout.md) | Menu bar, dock, rail, strip, panels, sheet, context menu, arranging by the user |
+| [Menu bar and menu buttons](docs/menus.md) | A desktop menu bar, menu buttons in docks and rails, short names, the slot at the end of a row |
+| [Arranging the layout](docs/arrange.md) | Dragging items into zones, the pin of a menu row, named arrangements |
+| [Compact density](docs/density.md) | Tighter menus, bars and tiles for a mouse |
 | [Home](docs/home.md) | Tiles, pages, overview |
 | [Pages](docs/pages.md) | Sliding pages and their bar of dots |
 | [Apps](docs/apps.md) | Stage, switcher, icons |

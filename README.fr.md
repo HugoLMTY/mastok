@@ -172,6 +172,9 @@ Les bugs connus, et comment les contourner, sont dans [TODO.md](TODO.md).
 | [Bac à sable](https://gesture-os.com/docs/#/sandbox/panels~mastok) | Cochez les briques voulues et récupérez un projet de départ où chacune est dessinée par son composant mastok |
 | [Fenêtres](docs/float.md) | MFloat, obstacles, Échap, poignée |
 | [Layout](docs/layout.md) | Barre de menus, barre, colonne, bandeau, panneaux, feuille, menu contextuel, disposition arrangée par la personne |
+| [Barre de menus et boutons de menu](docs/menus.md) | Une barre de menus de bureau, des boutons de menu dans la barre et la colonne, noms courts, le slot au bout d’une ligne |
+| [Arranger la disposition](docs/arrange.md) | Glisser des éléments dans les zones, l’épingle d’une ligne de menu, dispositions nommées |
+| [Densité compacte](docs/density.md) | Des menus, barres et tuiles plus serrés pour la souris |
 | [Accueil](docs/home.md) | Tuiles, pages, vue d'ensemble |
 | [Pages](docs/pages.md) | Pages qui glissent et leur barre de points |
 | [Applications](docs/apps.md) | Scène, sélecteur, icônes |

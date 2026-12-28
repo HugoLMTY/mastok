@@ -32,7 +32,9 @@ export function resolveLocale(choice: MastokLocaleChoice | undefined): MastokLoc
 
 /**
  * The Vue plugin that chooses the language of every text of the library:
- * `app.use(createMastok({ locale: 'en' }))`. Pass a ref or a getter to change it live.
+ * `app.use(createMastok({ locale: 'en' }))`. It also chooses the density. Pass a ref or a getter to change either live.
+ *
+ * @param options The language and the density of the whole application.
  */
 export function createMastok(options: MastokOptions = {}): Plugin {
   return {

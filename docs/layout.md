@@ -71,41 +71,15 @@ The overlay is `position: absolute; inset: 0; pointer-events: none` (put it in a
 
 ## Menu bar and menu buttons
 
-This needs a gesture-os whose layout knows the zone `kind: "menubar"`, the item `type: "menu"` with its `short` name, and `menu.open({ item })` (the `menus` and `menu` items of its layout guide). gesture-os decides which menu is open, where a key goes and what is enabled; Mastok draws the bar, the buttons and the panel.
+A layout can put its menus in a desktop menu bar (File, Edit, View) or on a button of a dock or a rail. The whole subject is in [Menu bar and menu buttons](menus.md).
 
 ### The menu bar
 
-```json
-{
-  "zones": { "bar": { "kind": "menubar", "items": ["file", "edit"] } },
-  "items": {
-    "file": { "type": "menu", "label": "File", "items": ["save", "export"] },
-    "edit": { "type": "menu", "label": "Edit the model", "short": "Edit", "items": ["undo", "redo"] }
-  }
-}
-```
-
-```vue
-<MLayout :layout="layout" :icons="resolveIcon" />
-<MContextMenu :layout="layout" :icons="resolveIcon" />  <!-- the panels of the menus -->
-```
-
-`MLayout` draws every `menubar` zone across the whole width of its host, above a top dock (or below a bottom one when the zone says `"side": "bottom"`): a flat bar with a hairline, not a glass pill. Each button shows the item's `short` name, else its `label`. The bar is `role="menubar"`, its buttons `role="menuitem"` with `aria-haspopup="menu"` and `aria-expanded`.
-
-- A tap or click opens the menu under the button, a second one closes it (gesture-os reads the pointer).
-- `Enter`, `Space` and `ArrowDown` open it with the first entry focused. While it is open the keys are the menu's: `←` / `→` pass to the next menu of the bar and wrap, `Escape` closes.
-- With no menu open, the bar is one tab stop: `←` / `→` / `Home` / `End` move between its buttons.
-- With a mouse, while a menu of the bar is open, entering another button opens that one. Hovering a closed bar does nothing, and a finger or pen never opens on hover.
-
-**In a header of the application's own**: `<MLayout :menubar="false" />` draws none, and `<MMenuBar zone="bar" />` goes wherever the application wants (under the same `provideLayout`, or with `:layout`). `zone` is the zone's id or its view; `texts` and `density` are the other props. When the bar is outside the layout's host, say so in the zone: `"insets": false, "keepOut": false`. A zone's cover is measured as its box relative to the host (from the host's top edge for a top zone, from its bottom edge for a bottom one), so a top bar wholly above the host already counts nothing, but a `"side": "bottom"` zone whose element is above the host would count as covering the whole view, and any bar that overlaps the host partly is counted for that part.
-
-CSS variables: `--mmb-h` (44px), `--mmb-pad` (6px), `--mmb-gap` (2px), `--mmb-radius` (8px), `--mmb-font` (14px). In `MLayout`, a rail and the launcher stay clear of the bar by `--mmb-h`. Text: `menuBar`, the bar's name when the zone has no `label`.
+A zone of `kind: "menubar"` is drawn by `MLayout`, or by `MMenuBar` in a header of your own: see [The smallest menu bar](menus.md#the-smallest-menu-bar) and [A bar in a header of your own](menus.md#a-bar-in-a-header-of-your-own).
 
 ### Menu buttons in docks and rails, short names
 
-- An item with a `short` name shows it under its icon in a dock or a rail; the full `label` stays in the tooltip and the `aria-label`. A launcher row keeps the full label.
-- A `type: "menu"` item in a dock, rail or launcher carries `aria-haspopup="menu"`, `aria-expanded`, a small corner mark and the open look while its menu is shown. The panel hangs beside a rail and above a bottom dock.
-- An item with no icon (only a menu bar entry may be written without one in the JSON; elsewhere it comes from `layout.addItem` or an arrangement) shows its short name alone, centred on up to two lines.
+A `menu` item in a dock, a rail or the launcher is a button that opens its menu, and `short` is the name shown where room is short: see [Menu buttons in docks and rails](menus.md#menu-buttons-in-docks-and-rails) and [Short names](menus.md#short-names).
 
 ## Context menu
 
@@ -113,23 +87,11 @@ CSS variables: `--mmb-h` (44px), `--mmb-pad` (6px), `--mmb-gap` (2px), `--mmb-ra
 
 ### Hung from its button
 
-A menu opened by a `menu` item (`view.item`) hangs from that button instead of the pointer: from `view.anchor`, else from the element Mastok drew for the item in that zone (`data-ml-item`). Under a top zone, left edges aligned; above a bottom one; beside a rail or a launcher, tops aligned; under it when the zone is unknown. With no room on that side it flips, then it is kept inside the screen. The space to the button is `--mcm-anchor-gap` (6px). The panel moves when the anchor changes, and a press on the item's own button is not a press outside (gesture-os closes it, or keeps it). The root carries `data-mcm-anchored` and, when known, `data-mcm-zone` (the zone's kind). A button that is not drawn by Mastok (an element of the application given to `layout.item`) is not recognised for that exemption. Menus opened by right click are placed as before.
+A menu opened by a `menu` item hangs from that button instead of the pointer: see [Where a menu hangs](menus.md#where-a-menu-hangs).
 
 ### A button of the application at the end of a row
 
-The slot `row-end` is drawn at the end of every item and submenu row, after the shortcut or the chevron: a pin, a star, an eye.
-
-```vue
-<MContextMenu :layout="layout">
-  <template #row-end="{ item, focused }">
-    <button type="button" :data-keep="pinned.has(item?.id) || undefined" :aria-pressed="pinned.has(item?.id)" @click="togglePin(item?.id)"><Pin :size="14" /></button>
-  </template>
-</MContextMenu>
-```
-
-Slot props: `item` (the `ItemView`), `entry`, `menu` (the open `MenuView`), `focused`. A click or press inside does not activate the row nor close the menu. With a mouse it shows while the row is hovered or focused; put `data-keep` on an element of the slot to keep it visible (a pin that is on). On a touch screen it is always visible. Nothing is drawn and no room is taken without the slot, or when it renders nothing. The keys belong to the menu (`Tab` closes it), so the control cannot be reached by keyboard: give the same action somewhere else.
-
-`playground/` has a `?menubar=1` page (`node playground/drive-menubar.cjs <dir>` checks it) and a `#layout` page (two sample layouts, `node playground/shoot-layout.cjs <dir>` for screenshots).
+The slot `row-end` puts your own button at the end of every item and submenu row: see [Your own button at the end of a row](menus.md#your-own-button-at-the-end-of-a-row).
 
 ### A zone that leaves its window
 
@@ -139,107 +101,36 @@ A zone whose spec has a `place` key (`"page"` or `"view"`) can be taken out of t
 
 ## Letting the user arrange the layout
 
-The user picks an item up and drops it into a zone, pins it from a menu, and keeps sets of zones under names. The rules are gesture-os's (`accepts`, `canPlace`, `addItem`, `moveItem`, `removeItem`, [named arrangements](https://github.com/HugoLMTY/GestureOs)); Mastok draws them. Named arrangements need a gesture-os with `createArrangements`.
+People pick an item up and drop it into a zone, pin it from a menu, and keep sets of zones under names. The whole subject is in [Letting people arrange the layout](arrange.md).
 
 ### Turning it on
 
-It is off by default. Turn it on once per layout:
-
-```vue
-<MLayout :layout="layout" arrange />
-<MLayout :layout="layout" :arrange="{ sources, place }" @arranged="onArranged" />
-```
-
-or, for an application that draws zones itself, `useLayoutArrange(layout, { sources, place, arranged })` from `mastok/layout` (it lasts until the calling scope is disposed, or `stop()`; use it or the prop, not both). It returns `sourceAttrs(item, zone | null)` and `targetAttrs(zone)` to spread on your own elements, `apply(move)` and `on(listener)`. `MLayout`, `MMenuBar` and `MContextMenu` find the arranging by the layout itself, so nothing has to be passed between them.
-
-| Option | |
-| --- | --- |
-| `sources(item, zone)` | which items can be picked up (`zone` is `null` for a menu row). Default: all that can be placed. |
-| `place(move)` | called before Mastok changes the layout. Return `false` when the application did it itself, or refuses it. |
-| `arranged(move)` | after Mastok changed the layout; `<MLayout>` also emits `arranged` with it. |
-
-A move is `{ item, from, to, index }`. `from` is `null` when the item was in no zone; a removal has `to: null` and `index: -1`.
+`<MLayout arrange>`, or `useLayoutArrange` for zones you draw yourself: see [Turning it on](arrange.md#turning-it-on).
 
 ### What can be picked up
 
-Every item drawn in a button zone (dock, rail, launcher, menu bar title) and every row of an open `MContextMenu` that is an item of the spec, submenu rows included (a `menu` item dropped into a zone becomes a menu button). Never a header, a note, an inline menu, an entry with an `input`, an item with `drag: true` (the application's own handle) nor an entry made by a provider.
-
-With a mouse, press and move. With a finger or a pen, hold, then move. A press that does not move stays a tap. A tile held and released without moving is still the item's `hold` (300 ms, the application's handler runs) and nothing moves; a tile held (400 ms) then moved is dragged, and the item's own press is cancelled. Scrolling a menu with a quick swipe still scrolls it.
+Tiles, menu bar titles and menu rows: see [What can be picked up](arrange.md#what-can-be-picked-up).
 
 ### Where it can go
 
-The zones for which `layout.canPlace(item, zone)` holds: the zones with `accepts`. While the drag lasts, each draws a **dashed place** where the item would land, and its tiles glide aside. An accepting zone that is empty, and so not drawn, shows a dashed band on its side. The others do not react. A menu open when the drag started closes once the item is dropped in a zone. `Escape` puts everything back. A collapsed launcher is not a target, and neither is a strip.
-
-Dropping calls `layout.addItem` for an item in no zone and `layout.moveItem` otherwise, so an item taken from the menu bar or from a zone that does not accept **moves** to the zone it is dropped in.
-
-**Removing**: a tile taken from an accepting zone and released over no accepting zone is removed (`layout.removeItem`); the ghost carries a `pin-off` badge while it is out. A menu row, a menu bar title or a tile of a zone that does not accept, released nowhere, goes back.
+The zones that `accepts` the item: see [Where it can go](arrange.md#where-it-can-go) and [Taking an item out](arrange.md#taking-an-item-out).
 
 ### The pin of a menu row
 
-```vue
-<MContextMenu :layout="layout" pin />
-<MContextMenu :layout="layout" pin="left" />
-<MContextMenu :layout="layout" :pin="(item) => item.icon ? 'bottom' : null" />
-```
-
-A small button at the end of each row that can be placed does the same without dragging: `true` pins into the first zone of the view that can take the item, a zone id or a function chooses. It shows on the hovered or focused row (always on a touch screen), stays visible once the item is in an accepting zone, and then removes it. The menu stays open and the row is not run. No button when no zone can take the item, or when a zone that does not accept holds it. From the keyboard, `Shift+Enter` on the focused row presses it. It goes through `place` when arranging is on, and works without it. `MLayoutPin` (`item`, `zone`, `layout`, `texts`) is the button alone, for the `row-end` slot or a list of your own.
+`<MContextMenu pin>` and `MLayoutPin`: see [The pin of a menu row](arrange.md#the-pin-of-a-menu-row).
 
 ### Named arrangements: `MLayoutArrangements`
 
-```ts
-const arrangements = createArrangements(layout, { initial: read() })
-```
-
-```vue
-<MLayoutArrangements :arrangements="arrangements" />
-```
-
-The application makes and persists the `Arrangements`; the component draws it. The first `tabs` (default 3, `0` for none) are toggle buttons, the active one marked and dotted once the screen differs from it; if the active one is further down it takes the last place. A button opens a panel (a non-modal dialog, since it holds fields and buttons): choose one, save the screen under a new name, rename in place (`Enter` confirms, `Escape` gives up), update the active one with the screen, remove with an **Undo** line for a few seconds, and go back to the unsaved arrangement that choosing put aside. Presets (the `arrangements` of the layout file) come first and can only be chosen. `Escape` or a press outside closes it.
-
-Props `arrangements`, `tabs`, `texts`, `density`. CSS variables `--mla-h` (36px, 26px compact with a fine pointer), `--mla-gap`, `--mla-radius`, `--mla-font`, `--mla-width`.
-
-It registers no shortcut of its own. To bind keys, register commands with the gesture-os commands of your application:
-
-```ts
-arrangements.state().list.slice(0, 9).forEach((_, i) => {
-  commands.command(`arrangement.${i + 1}`, () => { const a = arrangements.state().list[i]; if (a) arrangements.choose(a.id) })
-})
-// bindings: { 'Alt+1': 'arrangement.1', ... }
-```
+Sets of zones kept under names: see [Named arrangements](arrange.md#named-arrangements-mlayoutarrangements).
 
 ### Keeping it
 
-```ts
-const saved = localStorage.getItem('layout')
-if (saved) layout.restore(JSON.parse(saved))
-const arrangements = createArrangements(layout, { initial: JSON.parse(localStorage.getItem('arrangements') ?? 'null') ?? undefined })
-layout.subscribe(() => localStorage.setItem('layout', JSON.stringify(layout.snapshot())))
-arrangements.subscribe(() => localStorage.setItem('arrangements', JSON.stringify(arrangements.toJSON())))
-```
+See [Keeping it](arrange.md#keeping-it).
 
 ### Not covered
 
-No keyboard drag (the pin and `Shift+Enter` are the keyboard's way, and they cannot choose an index). No drop into a strip, a collapsed launcher or a window that left the page. Removing by drag works only from an accepting zone. Disabled tiles may not be picked up. `playground/` has a `?arrange=1` page (`node playground/drive-arrange.cjs <dir>` checks it).
+See [Not covered](arrange.md#not-covered).
 
 ## Compact density
 
-For an application driven with a mouse that wants a desktop's tighter measures. Off by default, and only on a fine pointer (`pointer: fine`): a finger keeps the usual sizes.
-
-```ts
-app.use(createMastok({ density: 'compact' }))   // everywhere; a ref or getter is followed
-```
-
-```vue
-<MLayout density="compact" />  <MContextMenu density="comfortable" />  <!-- a prop wins over the app's choice -->
-```
-
-`MLayout`, `MContextMenu`, `MMenuBar` and `MFloat` take the prop; each puts `data-m-density="compact"` on its root, also when it is teleported. `provideMastokDensity` and `useMastokDensity` are exported for a subtree.
-
-| | Comfortable | Compact |
-| --- | --- | --- |
-| Menu rows | 44px | 26px, 12px text, 15px icons, 4px panel padding, radius 8px, 210px wide at least |
-| Menu bar | 44px, 14px text | 28px, 12px text |
-| `MFloat` | by `size` | `--mf-bar` 28px, `--mf-bar-pad` 9px, `--mf-btn` 22px, `--mf-gap` 6px, 12px title |
-| Dock and rail tiles | 56px and up | about 40px, 10px names |
-
-Your own values of the same variables still win: compact only changes the fallbacks of the menus and the menu bar (`--mcm-row-h`, `--mcm-min-width`, `--mmb-*`) and of the dock and rail sizes (`--ml-dock-tile-h`, `--ml-rail-w`, `--ml-rail-h`, `--ml-rail-group-w`, `--ml-rail-group-h`), and sets the `--mf-*` of a window at no added specificity.
+Tighter measures for an application driven with a mouse, off by default: `createMastok({ density: 'compact' })`, or the `density` prop of `MLayout`, `MContextMenu`, `MMenuBar` and `MFloat`. See [Compact density](density.md).

@@ -70,7 +70,11 @@ const SETTLE_MS = 180
 const PRESS = { ...DEFAULT_PRESS, tapPx: 5, holdDragPx: 0 }
 
 const registry = shallowReactive(new WeakMap<object, LayoutArrange>())
-/** The arranging of a layout, `undefined` when it is off. Reactive. */
+/**
+ * The arranging of a layout, `undefined` when it is off. Reactive.
+ *
+ * @param layout The layout asked about.
+ */
 export const arrangeOf = (layout: LayoutCore): LayoutArrange | undefined => registry.get(toRaw(layout))
 
 /** May this item be put in a zone at all (the same rule as gesture-os's `canPlace`, minus the zone)? */
@@ -411,6 +415,9 @@ export function createLayoutArrange(layout: LayoutCore, options: MaybeRefOrGette
 /**
  * Turns arranging on for a layout, until the calling scope is disposed (or `stop()`). `<MLayout arrange>` does the same;
  * use one or the other. An app that draws zones itself spreads `sourceAttrs` and `targetAttrs` on its own elements.
+ *
+ * @param layout The layout the person may arrange.
+ * @param options What can be picked up and what happens to a move. A ref or a getter is read each time.
  */
 export function useLayoutArrange(layout: LayoutCore, options: MaybeRefOrGetter<LayoutArrangeOptions> = {}): LayoutArrange {
   const key = toRaw(layout)
