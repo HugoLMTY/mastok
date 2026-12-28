@@ -11,7 +11,8 @@ export type DemoLayout = NonNullable<InstanceType<typeof MLayout>['$props']['lay
 export const t = (en: string, fr: string) => ({ en, fr })
 export const act = (label: ReturnType<typeof t>, icon: string, more: object = {}) => ({ type: 'action', icon, label, ...more })
 
-export function useNewerLayout(host: Ref<HTMLElement | undefined>, spec: object, options: LayoutOptions = {}) {
+/** `needs`: a member only the required gesture-os has (`canPlaceMark` for spacers). */
+export function useNewerLayout(host: Ref<HTMLElement | undefined>, spec: object, options: LayoutOptions = {}, needs = 'canPlace') {
   const locale = useMastokLocale()
   const layout = shallowRef<DemoLayout>()
   const unsupported = ref(false)
@@ -23,7 +24,7 @@ export function useNewerLayout(host: Ref<HTMLElement | undefined>, spec: object,
       const made = createLayout(host.value!, spec, { ...options, lang: locale.value })
       destroy = () => made.destroy()
       // An older gesture-os places nothing, and knows neither menu bars nor menu buttons.
-      if (!('canPlace' in made)) throw new Error('unsupported')
+      if (!(needs in made)) throw new Error('unsupported')
       layout.value = made as unknown as DemoLayout
       watch(locale, (lang) => made.setLang(lang))
     } catch {

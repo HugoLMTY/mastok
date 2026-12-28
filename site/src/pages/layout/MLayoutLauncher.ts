@@ -5,8 +5,8 @@ export default {
   entry: 'layout',
   kind: 'component',
   summary: {
-    en: 'A stack of labelled buttons in a corner that folds behind a toggle.',
-    fr: 'Une pile de boutons nommés dans un coin, qui se replie derrière un bouton.',
+    en: 'A stack of labelled buttons in a corner that folds behind a toggle. A spacer in its list leaves a wider gap.',
+    fr: 'Une pile de boutons nommés dans un coin, qui se replie derrière un bouton. Un espaceur dans sa liste y laisse un écart plus grand.',
   },
   importLine: "import { MLayoutLauncher } from 'mastok/layout'",
   demos: [

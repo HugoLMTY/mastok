@@ -26,11 +26,17 @@ import './arrange.css'
 
 /** A change that moves an item. `to: null` (and `index: -1`) is a removal. */
 export interface LayoutItemMove {
+  /** The item's id. */
   item: string
+  /** Never set: this is what a mark move has. */
   mark?: undefined
+  /** Never set, for the same reason. */
   at?: undefined
+  /** The zone it left, `null` when it is added. */
   from: string | null
+  /** The zone it goes to, `null` when it is removed. */
   to: string | null
+  /** Where it lands in `to`, `-1` on a removal. */
   index: number
 }
 
@@ -39,11 +45,17 @@ export interface LayoutItemMove {
  * the mark's index in the list of `from`; `index` counts in the list of `to` with the mark taken out.
  */
 export interface LayoutMarkMove {
+  /** A separator or a spacer. */
   mark: LayoutMark
+  /** Never set: this is what an item move has. */
   item?: undefined
+  /** Where the mark was in the list of `from`. */
   at?: number
+  /** The zone it left, `null` when it is added. */
   from: string | null
+  /** The zone it goes to, `null` when it is removed. */
   to: string | null
+  /** Where it lands in `to`. */
   index: number
 }
 

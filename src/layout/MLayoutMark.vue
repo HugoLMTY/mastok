@@ -20,7 +20,15 @@ import { MFloatIcon } from '../icons'
 import { arrangeOf, MARK_ICONS, newMarkMove } from './arrange'
 import { useMLayoutTexts, type MLayoutTexts } from './texts'
 
-const props = defineProps<{ mark: LayoutMark; zone?: string; layout?: LayoutCore; texts?: Partial<MLayoutTexts> }>()
+const props = defineProps<{
+  /** Which of the two it adds. */
+  mark: LayoutMark
+  /** The zone a press adds to. Default: the zone the person arranged last, else the first that has a place. */
+  zone?: string
+  /** Default: the provided layout. */
+  layout?: LayoutCore
+  texts?: Partial<MLayoutTexts>
+}>()
 
 const layout: LayoutCore = props.layout ?? (inject(layoutKey, null) as LayoutCore)
 if (!layout) throw new Error('mastok/layout: give MLayoutMark a layout (prop) or call provideLayout() in an ancestor')

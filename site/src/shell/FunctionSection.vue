@@ -37,10 +37,12 @@
 
   <section v-for="type in members" :key="type.name" class="s-api" :aria-labelledby="`${uid}-${type.name}`">
     <h2 :id="`${uid}-${type.name}`">
-      <a class="s-ref" :href="hrefOf(type)">{{ type.name }}</a> <span class="s-count">{{ type.members?.length }}</span>
+      <a class="s-ref" :href="hrefOf(type)">{{ type.name }}</a> <span v-if="type.members?.length" class="s-count">{{ type.members.length }}</span>
     </h2>
     <p v-if="type.doc"><Inline :text="type.doc" /></p>
-    <table class="s-table s-table--members">
+    <!-- A union has no members of its own: its declaration says what it is. -->
+    <p v-if="!type.members?.length"><TypeCode :code="type.declaration" :refs="type.refs" :self="type.name" /></p>
+    <table v-else class="s-table s-table--members">
       <thead>
         <tr>
           <th scope="col" class="s-col-name">{{ t.name }}</th>

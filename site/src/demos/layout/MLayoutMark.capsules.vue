@@ -11,7 +11,7 @@ const act = (label: ReturnType<typeof t>, icon: string) => ({ type: 'action', la
 const spec = {
   version: 1,
   zones: {
-    bottom: { kind: 'dock', accepts: true, items: ['move'] },
+    bottom: { kind: 'dock', accepts: true, items: ['move', 'rotate', 'scale'] },
     left: { kind: 'rail', side: 'left', accepts: true, items: ['undo', '|', 'redo', '~', 'copy'] },
   },
   items: {
@@ -19,6 +19,8 @@ const spec = {
     undo: act(t('Undo', 'Annuler'), 'undo-2'),
     redo: act(t('Redo', 'Rétablir'), 'redo-2'),
     copy: act(t('Duplicate', 'Dupliquer'), 'copy'),
+    rotate: act(t('Rotate', 'Tourner'), 'rotate-3d'),
+    scale: act(t('Scale', 'Échelle'), 'scaling'),
   },
 }
 

@@ -105,7 +105,16 @@ import { MFloatIcon } from '../icons'
 import { fillLayoutText as fill, useMLayoutTexts, type MLayoutTexts } from './texts'
 
 const props = withDefaults(
-  defineProps<{ arrangements: Arrangements; layout?: LayoutCore; marks?: boolean; tabs?: number; texts?: Partial<MLayoutTexts>; density?: MastokDensity }>(),
+  defineProps<{
+    arrangements: Arrangements
+    /** Needed for the row of new separators and spacers. Default: the provided layout. */
+    layout?: LayoutCore
+    /** `false` leaves out the row that adds separators and spacers. */
+    marks?: boolean
+    tabs?: number
+    texts?: Partial<MLayoutTexts>
+    density?: MastokDensity
+  }>(),
   { layout: undefined, marks: true, tabs: 3, texts: undefined, density: undefined },
 )
 
