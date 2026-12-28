@@ -112,6 +112,7 @@ In a rail or a dock that accepts items, tiles with nothing between them share on
 | --- | --- | --- |
 | `--ml-break` | `22px` | the empty space of a spacer |
 | `--ml-cap-radius` | 18px (14px in a rail where `corner-shape: squircle` is not supported) | the corners of a capsule |
+| `--ml-cap-highlight` | `inset 0 1px 0 rgb(255 255 255 / 0.07)` | the lit top edge of a capsule's glass (the inset part of `--glass-shadow` does not show there) |
 | `--ml-line-inset` | `8px` | the distance between a separator's line and the edges of a rail's capsule |
 
 By default a spacer has a fixed size. Put the class `ml-break-grow` on an ancestor of `<MLayout>` and a spacer also takes the room left in its zone: the rail then runs from its top to just above the dock, and the dock spreads to `--ml-dock-max`, its tiles keeping the width `--ml-dock-tile-w` (64px).

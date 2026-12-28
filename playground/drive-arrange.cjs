@@ -82,7 +82,7 @@ async function mouse(browser, theme) {
   const leftShown = () => page.locator('.ml [data-ml-zone="left"]:not([data-ml-item])').first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0.5 })
   check(!(await leftShown().catch(() => false)), 'the empty left rail is not drawn at rest')
   await carry(page, row('mirror'), before.move.right + 2, before.move.cy)
-  const dockRow = await page.locator('.ml [data-ml-zone="bottom"] .ml-dock__row').evaluate((el) => [...el.children].map((c) => (c.classList.contains('mla-place') ? '·' : c.dataset.mlItem)))
+  const dockRow = await page.locator('.ml [data-ml-zone="bottom"] .ml-dock__row').evaluate((el) => [...el.children].map((c) => (c.matches('.mla-place, :has(> .mla-place)') ? '·' : (c.dataset.mlItem ?? c.querySelector('[data-ml-item]')?.dataset.mlItem))))
   check(same(dockRow, ['move', '·', 'fit']), `the dashed place opens at the pointed index (${dockRow.join(' ')})`)
   const during = { move: await rect(page, tile('bottom', 'move')), fit: await rect(page, tile('bottom', 'fit')) }
   check(during.move.width < before.move.width - 10 && during.fit.x > before.fit.x + 10, `the tiles move aside (move ${before.move.width}→${during.move.width} wide, fit ${before.fit.x}→${during.fit.x})`)

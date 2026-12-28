@@ -17,22 +17,38 @@
   position: relative;
   --ml-cap-in: 0px;
 }
-/* Painted in the zone's own stacking context, so under every tile: no piece blurs the active fill of the one before. */
-.ml-cap::before {
+/*
+ * A piece is two boxes of one shape. `::before` is the glass; `::after` is its shadow, one level further down, so every
+ * shadow lies under every piece of glass. A box that is both blurred and clipped is painted on its own layer, and two such
+ * layers do not meet exactly on a joint: the shadows showed a thin dark or light line through every one of them. Both are
+ * in the zone's own stacking context, so under every tile: no piece blurs the active fill of the one before.
+ */
+.ml-cap::before,
+.ml-cap::after {
   content: '';
   position: absolute;
-  z-index: -1;
   inset: var(--ml-cap-in);
   box-sizing: border-box;
-  pointer-events: auto;
-  border: 0 solid color-mix(in srgb, var(--foreground) 14%, transparent);
-  background: color-mix(in srgb, var(--card) 58%, transparent);
-  box-shadow: var(--glass-shadow, 0 12px 32px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.07));
-  -webkit-backdrop-filter: var(--glass-filter, blur(18px) saturate(160%) brightness(0.72));
-  backdrop-filter: var(--glass-filter, blur(18px) saturate(160%) brightness(0.72));
+  border: 0 solid transparent;
   transition: border-radius 0.2s ease;
 }
-.ml-rail__slot-in.ml-cap::before {
+.ml-cap::before {
+  z-index: -1;
+  pointer-events: auto;
+  border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  /* the lit top edge of the glass: the one of `--glass-shadow` falls on the shadow's box, which the glass covers */
+  box-shadow: var(--ml-cap-highlight, inset 0 1px 0 rgb(255 255 255 / 0.07));
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px) saturate(160%) brightness(0.72));
+  backdrop-filter: var(--glass-filter, blur(18px) saturate(160%) brightness(0.72));
+}
+.ml-cap::after {
+  z-index: -2;
+  pointer-events: none;
+  box-shadow: var(--glass-shadow, 0 12px 32px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.07));
+}
+.ml-rail__slot-in.ml-cap::before,
+.ml-rail__slot-in.ml-cap::after {
   corner-shape: squircle;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -53,7 +69,8 @@
   --ml-cap-r: 14px;
   padding-inline: 17px;
 }
-.ml-rail__slot-in.ml-cap::before {
+.ml-rail__slot-in.ml-cap::before,
+.ml-rail__slot-in.ml-cap::after {
   top: calc(var(--ml-cap-in) - 48px);
   bottom: calc(var(--ml-cap-in) - 48px);
   border-inline-width: 1px;
@@ -62,7 +79,8 @@
 .ml-rail__slot-in.ml-cap.is-first {
   padding-top: 17px;
 }
-.ml-rail__slot-in.ml-cap.is-first::before {
+.ml-rail__slot-in.ml-cap.is-first::before,
+.ml-rail__slot-in.ml-cap.is-first::after {
   top: var(--ml-cap-in);
   border-top-width: 1px;
   border-top-left-radius: var(--ml-cap-radius, var(--ml-cap-r));
@@ -72,14 +90,16 @@
 .ml-rail__slot-in.ml-cap.is-last {
   padding-bottom: 17px;
 }
-.ml-rail__slot-in.ml-cap.is-last::before {
+.ml-rail__slot-in.ml-cap.is-last::before,
+.ml-rail__slot-in.ml-cap.is-last::after {
   bottom: var(--ml-cap-in);
   border-bottom-width: 1px;
   border-bottom-left-radius: var(--ml-cap-radius, var(--ml-cap-r));
   border-bottom-right-radius: var(--ml-cap-radius, var(--ml-cap-r));
   clip-path: inset(48px -48px -48px);
 }
-.ml-rail__slot-in.ml-cap.is-first.is-last::before {
+.ml-rail__slot-in.ml-cap.is-first.is-last::before,
+.ml-rail__slot-in.ml-cap.is-first.is-last::after {
   clip-path: none;
 }
 /* a continuous corner reads tighter than a circular one of the same radius */
@@ -135,7 +155,8 @@
 .ml-cap--dock > .ml-dock__group > .ml-item {
   flex: 1 1 0;
 }
-.ml-cap--dock::before {
+.ml-cap--dock::before,
+.ml-cap--dock::after {
   left: -48px;
   right: -48px;
   border-block-width: 1px;
@@ -144,7 +165,8 @@
 .ml-cap--dock.ml-cap.is-first {
   padding-left: calc(var(--ml-dock-pad, 4px) + 1px);
 }
-.ml-cap--dock.is-first::before {
+.ml-cap--dock.is-first::before,
+.ml-cap--dock.is-first::after {
   left: 0;
   border-left-width: 1px;
   border-top-left-radius: var(--ml-cap-radius, 18px);
@@ -154,14 +176,16 @@
 .ml-cap--dock.ml-cap.is-last {
   padding-right: calc(var(--ml-dock-pad, 4px) + 1px);
 }
-.ml-cap--dock.is-last::before {
+.ml-cap--dock.is-last::before,
+.ml-cap--dock.is-last::after {
   right: 0;
   border-right-width: 1px;
   border-top-right-radius: var(--ml-cap-radius, 18px);
   border-bottom-right-radius: var(--ml-cap-radius, 18px);
   clip-path: inset(-48px -48px -48px 48px);
 }
-.ml-cap--dock.is-first.is-last::before {
+.ml-cap--dock.is-first.is-last::before,
+.ml-cap--dock.is-first.is-last::after {
   clip-path: none;
 }
 
@@ -386,6 +410,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ml-cap::before,
+  .ml-cap::after,
   .ml-cap--dock,
   .ml-dock__row > .ml-dock__break {
     transition: none !important;
